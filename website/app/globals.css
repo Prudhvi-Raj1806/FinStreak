@@ -1,26 +1,113 @@
 @import "tailwindcss";
 
+/* FinStreak: clean fintech. One accent (green), one radius (14px), light by default, dark by system. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --bg: #fbfdfb;
+  --surface: #ffffff;
+  --soft: #edf5ef;
+  --ink: #0c1a14;
+  --dim: #55665c;
+  --rule: #dde8e0;
+  --accent: #0a7d44;
+  --accent-text: #0a7d44;
+  --on-accent: #ffffff;
+  --r: 14px;
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #08120d;
+    --surface: #0f1c15;
+    --soft: #15261c;
+    --ink: #eef6f0;
+    --dim: #98ab9f;
+    --rule: #20362a;
+    --accent: #0e8350;
+    --accent-text: #5fd39a;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-soft: var(--soft);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  background: var(--bg);
+  scrollbar-color: var(--rule) var(--bg);
+  scrollbar-width: thin;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "ss01", "cv11";
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+:where(a, button, input, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r);
+}
+section[id] { scroll-margin-top: 5rem; }
+
+h1, h2, h3 {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  line-height: 1.04;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  white-space: nowrap;
+  min-height: 3rem;
+  padding: 0 1.4rem;
+  border-radius: var(--r);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.18s, border-color 0.18s;
+}
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-ghost { border: 1px solid var(--rule); background: var(--surface); }
+.btn-ghost:hover { border-color: var(--ink); }
+.btn-white { background: #fff; color: #0a6a3a; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+
+/* App screens are always light, like the real app */
+.app {
+  --a-ink: #0c1a14;
+  --a-dim: #62736a;
+  --a-soft: #edf5ef;
+  --a-rule: #dfe9e2;
+  --a-acc: #0a7d44;
+  color: var(--a-ink);
+  background: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

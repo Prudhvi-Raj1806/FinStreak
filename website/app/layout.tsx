@@ -1,36 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
+const geist = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
 });
 
 export const metadata: Metadata = {
-  title: {
-    default: "FinStreak — Your money. Your clarity. Your future.",
-    template: "%s · FinStreak",
-  },
+  title: "FinStreak - Your money habits, built one day at a time",
   description:
-    "FinStreak helps you track spending, budgets, goals and loans in one place, and see your money health at a glance.",
-  icons: { icon: "/favicon.png" },
+    "FinStreak is a daily money-habit app for how India actually earns. Spend two minutes a day on your R-Streak and watch your FinScore rise.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col bg-[#F9F9F7] text-[#141613]">
-        {children}
-      </body>
+    <html lang="en" className={geist.variable}>
+      <body className="min-h-dvh">{children}</body>
     </html>
   );
 }
