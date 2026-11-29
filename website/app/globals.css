@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* FinStreak: white page, money green, gold and lime accents. One light theme. */
+/*
+ * FinStreak colour system. Light is the default. Dark is a deep green.
+ * A visitor's choice (data-theme on <html>) wins; otherwise the system setting applies.
+ */
 :root {
   color-scheme: light;
   --bg: #fbfdfb;
@@ -15,6 +18,43 @@
   --gold: #d4a72c;
   --lime: #b8e05a;
   --r: 14px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #071510;
+  --surface: #0d211a;
+  --soft: #133127;
+  --ink: #eaf5ee;
+  --dim: #9db3a6;
+  --rule: #213d31;
+  --accent: #0a7d44;
+  --accent-text: #5fd39a;
+  --on-accent: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #071510;
+    --surface: #0d211a;
+    --soft: #133127;
+    --ink: #eaf5ee;
+    --dim: #9db3a6;
+    --rule: #213d31;
+    --accent: #0a7d44;
+    --accent-text: #5fd39a;
+    --on-accent: #ffffff;
+  }
+}
+
+/* Show the variant that matches the active theme. */
+.only-dark { display: none; }
+:root[data-theme="dark"] .only-light { display: none; }
+:root[data-theme="dark"] .only-dark { display: inline-block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .only-light { display: none; }
+  :root:not([data-theme="light"]) .only-dark { display: inline-block; }
 }
 
 @theme inline {
@@ -51,7 +91,7 @@ body {
 }
 ::selection { background: var(--accent); color: var(--on-accent); }
 :where(a, button, input, summary):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 3px;
   border-radius: var(--r);
 }
@@ -82,7 +122,7 @@ h1, h2, h3 {
 .btn:active { transform: translateY(1px) scale(0.98); }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary:hover { filter: brightness(1.08); }
-.btn-ghost { border: 1px solid var(--rule); background: var(--surface); }
+.btn-ghost { border: 1px solid var(--rule); background: var(--surface); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--ink); }
 .btn-white { background: #fff; color: #0a6a3a; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }

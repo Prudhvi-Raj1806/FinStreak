@@ -75,7 +75,6 @@ export function HabitStage() {
 
         <div className="flex flex-col items-center md:col-span-6 md:items-end">
           <StoryPhone step="hero" scale={phoneScale} tilt className="max-md:![transform:none]" />
-          <p className="mt-4 text-xs text-dim">Sample data.</p>
         </div>
       </div>
     </section>

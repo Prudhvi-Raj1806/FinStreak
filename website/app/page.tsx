@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { SiteFooter } from "@/components/site-chrome";
+import { Logo, SiteFooter } from "@/components/site-chrome";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { HabitStage } from "@/components/motion/HabitStage";
 import { StepStage } from "@/components/motion/StepStage";
 import { Problem } from "@/components/motion/Problem";
@@ -12,12 +13,13 @@ function Header() {
     <header className="sticky top-0 z-20 border-b border-rule bg-bg/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <a href="/" aria-label="FinStreak home">
-          <Image src="/brand/finstreak-lockup.svg" alt="FinStreak" width={170} height={30} priority unoptimized />
+          <Logo />
         </a>
         <nav className="flex items-center gap-5 text-sm font-medium text-ink">
           <a href="#how" className="hidden hover:text-accent-text sm:inline">How it works</a>
           <a href="#finscore" className="hidden hover:text-accent-text sm:inline">FinScore</a>
           <a href="#pricing" className="hidden hover:text-accent-text sm:inline">Pricing</a>
+          <ThemeToggle />
           <a href="#download" className="rounded-full bg-accent px-4 py-2 text-on-accent transition-colors hover:brightness-110">
             Join the Waitlist
           </a>

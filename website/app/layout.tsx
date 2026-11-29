@@ -62,10 +62,14 @@ const jsonLd = {
   ],
 };
 
+/** Runs before the first paint so a saved theme never flashes the wrong colours. Static text only. */
+const themeScript = `(function(){try{var t=localStorage.getItem('finstreak-theme');if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${poppins.variable} h-full`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${poppins.variable} h-full`}>
       <body className="min-h-dvh">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
