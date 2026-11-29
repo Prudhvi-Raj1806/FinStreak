@@ -68,7 +68,7 @@ export function HabitStage() {
               style={{ y: jarY }}
               className="mt-10 w-40 max-md:![transform:none] md:absolute md:left-0 md:top-0 md:mt-0 md:w-36"
             >
-              <Image src="/art/jar.png" alt="" width={200} height={380} className="h-auto w-full" />
+              <Image src="/art/savings-jar.svg" alt="" width={200} height={380} unoptimized className="h-auto w-full" />
             </motion.div>
           </motion.div>
         </div>

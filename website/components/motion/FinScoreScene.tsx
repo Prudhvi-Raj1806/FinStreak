@@ -53,7 +53,7 @@ export function FinScoreScene() {
           </div>
 
           <motion.div style={{ scale: artScale }} className="mt-12 w-56">
-            <Image src="/art/chart.png" alt="" width={280} height={300} className="h-auto w-full" />
+            <Image src="/art/financial-growth.svg" alt="" width={280} height={300} unoptimized className="h-auto w-full" />
           </motion.div>
         </div>
 

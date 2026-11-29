@@ -25,7 +25,7 @@ export function StreakScene() {
 
       <div className="[perspective:1000px]">
         <motion.div style={{ rotateX: tilt }} className="rounded-[var(--r)] border border-rule bg-surface p-7">
-          <Image src="/art/calendar.png" alt="" width={399} height={285} className="h-auto w-full" />
+          <Image src="/art/consistency-calendar.svg" alt="" width={399} height={285} unoptimized className="h-auto w-full" />
           <p className="mt-8 font-display text-7xl font-semibold tracking-tight tnum">
             <CountUp to={18} />{" "}
             <span className="text-xl font-medium tracking-normal text-dim">Day R-Streak</span>
