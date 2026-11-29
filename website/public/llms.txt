@@ -1,0 +1,10 @@
+# FinStreak
+
+> FinStreak is a personal finance app for how India earns. It tracks accounts, spending, budgets, loans and goals, and builds a daily money habit through R-Streak and a FinScore.
+
+## Pages
+
+- [Home](https://finstreak.app/): what FinStreak does, how it works, FinScore, R-Streak and pricing.
+- [Privacy](https://finstreak.app/privacy): how FinStreak handles personal data.
+- [Terms](https://finstreak.app/terms): terms of use.
+- [Delete your account](https://finstreak.app/account-deletion): how to delete an account.

@@ -44,7 +44,7 @@ export default function DashboardPage() {
     <div className="flex flex-1 flex-col">
       <header className="border-b border-[#E5E7EB] bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <Image src="/logo-lockup.png" alt="FinStreak" width={150} height={39} priority />
+          <Image src="/brand/finstreak-lockup.svg" alt="FinStreak" width={170} height={30} priority unoptimized />
           {user ? (
             <button
               onClick={handleSignOut}
@@ -62,10 +62,11 @@ export default function DashboardPage() {
         ) : user === null ? (
           <div className="w-full max-w-md rounded-3xl border border-[#E5E7EB] bg-white p-10 text-center shadow-sm">
             <Image
-              src="/logo-mark.png"
+              src="/brand/finstreak-app-icon.svg"
               alt=""
               width={56}
               height={56}
+              unoptimized
               className="mx-auto"
             />
             <h1 className="mt-6 text-2xl font-bold tracking-tight text-[#141613]">Sign in to FinStreak</h1>

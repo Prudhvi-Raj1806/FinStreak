@@ -8,7 +8,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-10 border-b border-[#E5E7EB] bg-[#F9F9F7]/90 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <Link href="/" aria-label="FinStreak home">
-          <Image src="/logo-lockup.png" alt="FinStreak" width={150} height={39} priority />
+          <Image src="/brand/finstreak-lockup.svg" alt="FinStreak" width={170} height={30} priority unoptimized />
         </Link>
         <nav className="flex items-center gap-6 text-sm font-medium text-[#141613]">
           <a href="#features" className="hidden hover:text-[#3C8B47] sm:inline">Features</a>
