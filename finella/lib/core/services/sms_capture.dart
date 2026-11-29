@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:ui';
 import 'package:another_telephony/telephony.dart';
 import 'package:flutter/widgets.dart';
@@ -8,6 +7,7 @@ import 'email_parser_service.dart' show ParsedTransaction;
 import 'notification_service.dart';
 import 'sms_parser_service.dart';
 import 'transaction_importer.dart';
+import '../platform/platform_check.dart';
 
 /// SharedPreferences key holding a queue of raw bank SMS captured by the
 /// background isolate (JSON-encoded {sender, body, date}). The main isolate
@@ -107,7 +107,7 @@ class SmsCapture {
 
   /// Shared parse+validate. Returns null for non-bank / non-transaction SMS.
   static ParsedTransaction? _parse(String? sender, String? body, int? dateMs) {
-    if (!Platform.isAndroid) return null;
+    if (!isAndroidPlatform) return null;
     final from = sender ?? '';
     final text = body ?? '';
     if (from.isEmpty || text.isEmpty) return null;

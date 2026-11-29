@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:another_telephony/telephony.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'email_parser_service.dart' show ParsedTransaction;
 import 'sms_parser_service.dart';
+import '../platform/platform_check.dart';
 
 /// Reads recent bank SMS from the device inbox (Android only) and parses them
 /// into [ParsedTransaction]s. The real-time background listener is intentionally
@@ -15,21 +15,21 @@ class SmsService {
 
   /// Requests the SMS permission. Always false off-Android.
   Future<bool> requestPermission() async {
-    if (!Platform.isAndroid) return false;
+    if (!isAndroidPlatform) return false;
     final status = await Permission.sms.request();
     return status.isGranted;
   }
 
   /// Whether SMS access is already granted (async — the getter is a Future).
   Future<bool> isGranted() async {
-    if (!Platform.isAndroid) return false;
+    if (!isAndroidPlatform) return false;
     return Permission.sms.isGranted;
   }
 
   /// Bank SMS (filtered to known bank senders). With [day] set, only that
   /// calendar day's messages are read; otherwise the last 90 days.
   Future<List<SmsMessage>> fetchBankSMS({DateTime? day}) async {
-    if (!Platform.isAndroid) return [];
+    if (!isAndroidPlatform) return [];
     if (!await requestPermission()) return [];
 
     final SmsFilter dateFilter;

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -86,14 +87,18 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  await GoogleSignIn.instance.initialize(
-    serverClientId: _googleServerClientId,
-  );
+  if (!kIsWeb) {
+    await GoogleSignIn.instance.initialize(
+      serverClientId: _googleServerClientId,
+    );
+  }
 
   // Local notifications for the daily reconcile reminder. Scheduling happens
   // later (Home/after reconcile) once we know if today is already reconciled.
-  await NotificationService.instance.init();
-  await NotificationService.instance.requestPermissions();
+  if (!kIsWeb) {
+    await NotificationService.instance.init();
+    await NotificationService.instance.requestPermissions();
+  }
 
   final prefs = await SharedPreferences.getInstance();
   runApp(

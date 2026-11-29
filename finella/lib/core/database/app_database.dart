@@ -1,8 +1,5 @@
-import 'dart:io';
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:path/path.dart' as p;
+import 'connection/native.dart' if (dart.library.js_interop) 'connection/web.dart';
 
 part 'app_database.g.dart';
 
@@ -173,7 +170,7 @@ class GoalContributions extends Table {
   GoalContributions,
 ])
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(_openConnection());
+  AppDatabase() : super(openDatabaseConnection());
 
   @override
   int get schemaVersion => 12;
@@ -266,10 +263,3 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
-LazyDatabase _openConnection() {
-  return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'finella.db'));
-    return NativeDatabase.createInBackground(file);
-  });
-}

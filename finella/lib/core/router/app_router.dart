@@ -149,12 +149,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.reconcileSuccess,
+        // These screens need the reconcile result passed via `extra`. A direct
+        // load or refresh has none, so send the user back to reconcile.
+        redirect: (context, state) =>
+            state.extra is ReconcileResult ? null : RouteNames.reconcile,
         builder: (context, state) =>
             ReconcileSuccessScreen(result: state.extra as ReconcileResult),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.reconcileMismatch,
+        redirect: (context, state) =>
+            state.extra is ReconcileResult ? null : RouteNames.reconcile,
         builder: (context, state) =>
             ReconcileMismatchScreen(result: state.extra as ReconcileResult),
       ),

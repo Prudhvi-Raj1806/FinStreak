@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:another_telephony/telephony.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'sms_capture.dart';
 import 'transaction_importer.dart';
+import '../platform/platform_check.dart';
 
 /// Real-time bank-SMS listener (Android only).
 ///
@@ -28,7 +28,7 @@ class SmsRealtimeService {
   Future<void> start() async {
     await drainPending(); // pick up SMS captured before this launch
     if (_listening) return;
-    if (!Platform.isAndroid) return;
+    if (!isAndroidPlatform) return;
     if (!await Permission.sms.isGranted) {
       debugPrint('SmsRealtimeService: SMS permission not granted — not listening');
       return;

@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +8,7 @@ import '../../../core/services/gmail_auth_service.dart';
 import '../../../core/services/sms_service.dart';
 import '../../auth/viewmodel/auth_view_model.dart';
 import 'reset_pin_screen.dart';
+import '../../../core/platform/platform_check.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -182,7 +182,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const _Divider(),
-              if (Platform.isAndroid) ...[
+              if (isAndroidPlatform) ...[
                 _SettingsRow(
                   icon: Icons.sms_outlined,
                   iconBg: const Color(0xFFEAF5E4),
