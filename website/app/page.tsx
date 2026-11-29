@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Logo, SiteFooter } from "@/components/site-chrome";
+import { DASHBOARD_URL, Logo, SiteFooter } from "@/components/site-chrome";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { HabitStage } from "@/components/motion/HabitStage";
 import { StepStage } from "@/components/motion/StepStage";
@@ -19,6 +19,7 @@ function Header() {
           <a href="#how" className="hidden hover:text-accent-text sm:inline">How it works</a>
           <a href="#finscore" className="hidden hover:text-accent-text sm:inline">FinScore</a>
           <a href="#pricing" className="hidden hover:text-accent-text sm:inline">Pricing</a>
+          <a href={DASHBOARD_URL} className="hover:text-accent-text">Sign in</a>
           <ThemeToggle />
           <a href="#download" className="rounded-full bg-accent px-4 py-2 text-on-accent transition-colors hover:brightness-110">
             Join the Waitlist

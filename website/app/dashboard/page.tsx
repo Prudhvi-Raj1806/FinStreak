@@ -28,10 +28,14 @@ export default function DashboardPage() {
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
-      const code = (e as { code?: string }).code;
-      if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") {
-        setError("Sign-in did not complete. Please try again.");
+      const code = (e as { code?: string }).code ?? "unknown";
+      console.error("FinStreak sign-in failed:", e);
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+      if (code === "auth/popup-blocked") {
+        setError("Your browser blocked the sign-in window. Allow pop-ups for this site and try again.");
+        return;
       }
+      setError(`Sign-in did not complete (${code}). Please try again.`);
     } finally {
       setBusy(false);
     }
