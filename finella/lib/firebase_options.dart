@@ -45,7 +45,7 @@ class DefaultFirebaseOptions {
     appId: '1:503765405760:web:b4e7cb11a9ce390c34cfa5',
     messagingSenderId: '503765405760',
     projectId: 'finella-dev',
-    authDomain: 'finella-dev.firebaseapp.com',
+    authDomain: 'dashboard.finstreak.app',
     storageBucket: 'finella-dev.firebasestorage.app',
   );
 

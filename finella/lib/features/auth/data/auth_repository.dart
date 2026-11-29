@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'user_profile.dart';
@@ -121,6 +122,7 @@ class AuthRepository {
   /// Requires [GoogleSignIn.instance.initialize] to have been called once at
   /// startup (with the OAuth *web* client id as `serverClientId`).
   Future<User?> signInWithGoogle() async {
+    if (kIsWeb) return _signInWithGoogleWeb();
     final google = GoogleSignIn.instance;
     if (!google.supportsAuthenticate()) {
       throw const GoogleSignInUnsupportedException();
@@ -131,6 +133,15 @@ class AuthRepository {
 
     final credential = GoogleAuthProvider.credential(idToken: idToken);
     final cred = await _auth.signInWithCredential(credential);
+    final user = cred.user;
+    if (user != null) await _saveGoogleProfile(user);
+    return user;
+  }
+
+  /// Web: Firebase's own Google popup flow (the google_sign_in v7 native
+  /// flow isn't available in the browser).
+  Future<User?> _signInWithGoogleWeb() async {
+    final cred = await _auth.signInWithPopup(GoogleAuthProvider());
     final user = cred.user;
     if (user != null) await _saveGoogleProfile(user);
     return user;
