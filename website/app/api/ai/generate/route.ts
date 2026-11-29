@@ -14,6 +14,10 @@ const MODELS = [
 const MAX_PROMPT_CHARS = 12000;
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT ?? 300);
 
+// Abort a slow Gemini call so it falls through to the next model (or fails)
+// instead of pinning the function until the platform's hard timeout.
+const GEMINI_TIMEOUT_MS = 20_000;
+
 // POST /api/ai/generate  { prompt: string } -> { text: string }
 // Requires a Firebase ID token. The Gemini key lives only in server env
 // (GEMINI_API_KEY), so it is never shipped inside the mobile app.
@@ -49,6 +53,7 @@ export async function POST(request: Request) {
             "x-goog-api-key": apiKey,
           },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
         },
       );
       if (!res.ok) {

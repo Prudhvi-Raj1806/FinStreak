@@ -1,5 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+// Outbound calls to Razorpay abort after this long so one slow dependency
+// cannot pin a serverless function until the platform's hard timeout.
+const RAZORPAY_TIMEOUT_MS = 10_000;
+
 // Plan prices in paise (INR x 100). Keep in sync with the app's plan list.
 // Prices are decided here on the server, so the app cannot change what is charged.
 export const PLANS = {
@@ -38,6 +42,7 @@ export async function createOrder(params: { uid: string; plan: PlanId }) {
       receipt: `${params.plan}_${Date.now()}`.slice(0, 40),
       notes: { uid: params.uid, plan: params.plan },
     }),
+    signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
   });
 
   if (!res.ok) {
@@ -85,6 +90,7 @@ export async function fetchOrder(orderId: string): Promise<{
     headers: {
       Authorization: "Basic " + Buffer.from(`${keyId}:${keySecret}`).toString("base64"),
     },
+    signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
   });
   if (!res.ok) {
     throw new Error(`Razorpay order lookup failed: ${res.status}`);
