@@ -1,0 +1,19 @@
+/* FinStreak brand tokens (Brand Kit v2, December 2026). Source of truth: logo kit colours. */
+:root {
+  /* Logo colours */
+  --fs-forest-ink: #06251A;   /* wordmark, body text on light */
+  --fs-forest: #064D29;       /* primary dark, app icon */
+  --fs-streak-green: #237D33; /* brand green, buttons */
+  --fs-bright-green: #49B632; /* gradient highlight */
+  --fs-tick-lime: #73D517;    /* the tick only, highlights */
+  --fs-mint: #E5F2E5;         /* tints, panels */
+  --fs-charcoal: #071013;     /* mono black, text */
+  --fs-paper: #FAFAFA;        /* canvas */
+  --fs-white: #FFFFFF;
+
+  /* Type: Open Sans is the interface face (bundled in the app). */
+  --fs-font: "Open Sans", system-ui, sans-serif;
+  --fs-weight-body: 400;
+  --fs-weight-label: 500;
+  --fs-weight-heading: 600;
+}

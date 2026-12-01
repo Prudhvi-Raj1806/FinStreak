@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FinStreak Brand Kit v2</title>
+<style>
+@font-face { font-family: "Open Sans"; src: url("../finella/assets/fonts/OpenSans-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Open Sans"; src: url("../finella/assets/fonts/OpenSans-Medium.ttf"); font-weight: 500; }
+@font-face { font-family: "Open Sans"; src: url("../finella/assets/fonts/OpenSans-SemiBold.ttf"); font-weight: 600; }
+@font-face { font-family: "Open Sans"; src: url("../finella/assets/fonts/OpenSans-Bold.ttf"); font-weight: 700; }
+
+@page { size: 1280px 720px; margin: 0; }
+:root {
+  --forest-ink: #06251A;
+  --forest: #064D29;
+  --streak: #237D33;
+  --bright: #49B632;
+  --lime: #73D517;
+  --mint: #E5F2E5;
+  --charcoal: #071013;
+  --paper: #FAFAFA;
+  --white: #FFFFFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Open Sans", sans-serif; color: var(--charcoal); background: #ccc; }
+.page { width: 1280px; height: 720px; position: relative; overflow: hidden; background: var(--white); page-break-after: always; padding: 64px 72px; }
+.page:last-child { page-break-after: auto; }
+.dark { background: var(--forest); color: var(--white); }
+.paper { background: var(--paper); }
+.kicker { font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--streak); }
+h1 { font-size: 44px; font-weight: 700; color: var(--forest-ink); margin-top: 12px; letter-spacing: -.01em; }
+.dark h1, .dark .kicker { color: var(--white); }
+.dark .kicker { color: var(--lime); }
+h2 { font-size: 22px; font-weight: 600; color: var(--forest-ink); margin-bottom: 10px; }
+p { font-size: 16px; line-height: 1.55; max-width: 560px; color: #33423b; }
+.dark p { color: #d6e9dc; }
+.footer { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; font-size: 12px; color: #6b7a72; }
+.dark .footer { color: #9dc4a8; }
+.grid { display: grid; gap: 24px; }
+.tile { border-radius: 18px; display: flex; align-items: center; justify-content: center; position: relative; }
+.tile img { display: block; }
+.label { font-size: 13px; font-weight: 500; color: #4b5a52; margin-top: 10px; }
+.dark .label { color: #c9e3d0; }
+.x-badge { position: absolute; top: 12px; left: 12px; background: #b42318; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; }
+.ok-badge { position: absolute; top: 12px; left: 12px; background: var(--streak); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 999px; }
+.swatch { border-radius: 16px; overflow: hidden; border: 1px solid #e2ebe5; }
+.swatch .chip { height: 124px; }
+.swatch .info { padding: 14px 16px; background: #fff; }
+.swatch .name { font-size: 16px; font-weight: 700; color: var(--forest-ink); }
+.swatch .hex { font-size: 14px; font-weight: 500; color: #33423b; margin-top: 4px; }
+.swatch .meta { font-size: 12px; color: #6b7a72; margin-top: 6px; line-height: 1.45; }
+table { border-collapse: collapse; font-size: 14px; }
+td, th { padding: 9px 12px; border-bottom: 1px solid #e2ebe5; text-align: left; }
+th { font-weight: 600; color: var(--forest-ink); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.mono { font-family: Consolas, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- 1 · COVER -->
+<section class="page dark" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <img src="logos/lockups/lockup-horizontal-reversed.svg" alt="FinStreak" style="width:520px;">
+  <div style="margin-top:56px;text-align:center;">
+    <div class="kicker">Brand Kit</div>
+    <div style="font-size:18px;color:#d6e9dc;margin-top:10px;">Version 2 · December 2026</div>
+  </div>
+  <div class="footer" style="justify-content:center;"><span>FinStreak Brand Kit · v2</span></div>
+</section>
+
+<!-- 2 · THE MARK -->
+<section class="page paper">
+  <div class="kicker">01 · The mark</div>
+  <h1>F with a lime tick</h1>
+  <div style="display:flex;gap:56px;margin-top:36px;align-items:center;">
+    <div style="flex:1;">
+      <h2>What it is</h2>
+      <p>A slanted, rounded F with a bright lime tick at its lower right. The F is FinStreak. The tick is the daily check-in that keeps a streak going.</p>
+      <p style="margin-top:14px;">Use the mark on its own where the wordmark already appears, or as part of a lockup (section 03). Do not redraw or retype the mark.</p>
+    </div>
+    <div class="tile" style="width:520px;height:400px;background:#fff;border:1px solid #e2ebe5;">
+      <img src="logos/mark/mark-full-colour.svg" alt="F Tick mark" style="width:330px;">
+    </div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>2</span></div>
+</section>
+
+<!-- 3 · COLOUR VERSIONS -->
+<section class="page">
+  <div class="kicker">02 · Colour versions</div>
+  <h1>Pick the version for the background</h1>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:36px;">
+    <div>
+      <div class="tile" style="height:250px;background:#fff;border:1px solid #e2ebe5;"><img src="logos/mark/mark-full-colour.svg" style="width:150px;"></div>
+      <div class="label"><b>Full colour</b> · white and paper backgrounds</div>
+    </div>
+    <div>
+      <div class="tile" style="height:250px;background:var(--forest);"><img src="logos/mark/mark-reversed.svg" style="width:150px;"></div>
+      <div class="label"><b>Reversed</b> · forest and green backgrounds</div>
+    </div>
+    <div>
+      <div class="tile" style="height:250px;background:#fff;border:1px solid #e2ebe5;"><img src="logos/mark/mark-black.svg" style="width:150px;"></div>
+      <div class="label"><b>One colour, black</b> · stamps, print</div>
+    </div>
+    <div>
+      <div class="tile" style="height:250px;background:var(--charcoal);"><img src="logos/mark/mark-white.svg" style="width:150px;"></div>
+      <div class="label"><b>One colour, white</b> · dark photos, single-colour print</div>
+    </div>
+  </div>
+  <div style="margin-top:34px;">
+    <h2>Never place the full-colour mark on green, forest or dark backgrounds. Use the reversed version there.</h2>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>3</span></div>
+</section>
+
+<!-- 4 · LOCKUPS -->
+<section class="page">
+  <div class="kicker">03 · Wordmark and lockups</div>
+  <h1>Horizontal by default, stacked when space is tight</h1>
+  <div class="grid" style="grid-template-columns:1.25fr 1fr;margin-top:34px;">
+    <div>
+      <div class="tile" style="height:200px;background:#fff;border:1px solid #e2ebe5;"><img src="logos/lockups/lockup-horizontal-full-colour.svg" style="width:420px;"></div>
+      <div class="label"><b>Horizontal, full colour</b> · default, on white and paper</div>
+      <div class="tile" style="height:200px;background:var(--forest);margin-top:24px;"><img src="logos/lockups/lockup-horizontal-reversed.svg" style="width:420px;"></div>
+      <div class="label"><b>Horizontal, reversed</b> · on forest or green</div>
+    </div>
+    <div>
+      <div class="tile" style="height:440px;background:#fff;border:1px solid #e2ebe5;"><img src="logos/lockups/lockup-stacked-full-colour.svg" style="width:230px;"></div>
+      <div class="label"><b>Stacked</b> · square or narrow spaces, profile images, covers</div>
+    </div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>4</span></div>
+</section>
+
+<!-- 5 · COLOUR -->
+<section class="page paper">
+  <div class="kicker">04 · Colour</div>
+  <h1>The palette, taken from the logo</h1>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:34px;">
+    <div class="swatch"><div class="chip" style="background:#06251A"></div><div class="info"><div class="name">Forest Ink</div><div class="hex">#06251A</div><div class="meta">RGB 6 · 37 · 26<br>Wordmark, body text on light</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#064D29"></div><div class="info"><div class="name">Forest</div><div class="hex">#064D29</div><div class="meta">RGB 6 · 77 · 41<br>Primary dark, app icon</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#237D33"></div><div class="info"><div class="name">Streak Green</div><div class="hex">#237D33</div><div class="meta">RGB 35 · 125 · 51<br>Brand green, buttons</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#73D517"></div><div class="info"><div class="name">Tick Lime</div><div class="hex">#73D517</div><div class="meta">RGB 115 · 213 · 23<br>The tick only, highlights</div></div></div>
+    <div class="swatch"><div class="chip" style="background:#E5F2E5"></div><div class="info"><div class="name">Mint</div><div class="hex">#E5F2E5</div><div class="meta">RGB 229 · 242 · 229<br>Tints, panels</div></div></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);margin-top:20px;">
+    <div class="swatch"><div class="chip" style="height:60px;background:#071013"></div><div class="info"><div class="name">Charcoal</div><div class="hex">#071013</div><div class="meta">Mono black, text</div></div></div>
+    <div class="swatch"><div class="chip" style="height:60px;background:#FAFAFA"></div><div class="info"><div class="name">Paper</div><div class="hex">#FAFAFA</div><div class="meta">Canvas</div></div></div>
+    <div class="swatch"><div class="chip" style="height:60px;background:#FFFFFF"></div><div class="info"><div class="name">White</div><div class="hex">#FFFFFF</div><div class="meta">Reversed mark</div></div></div>
+    <div class="swatch"><div class="chip" style="height:60px;background:#49B632"></div><div class="info"><div class="name">Bright Green</div><div class="hex">#49B632</div><div class="meta">Gradient top, highlights only</div></div></div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>5</span></div>
+</section>
+
+<!-- 6 · TYPOGRAPHY -->
+<section class="page">
+  <div class="kicker">05 · Typography</div>
+  <h1>One typeface for the interface</h1>
+  <div style="display:flex;gap:64px;margin-top:34px;">
+    <div style="flex:1;">
+      <h2>Open Sans</h2>
+      <p>Open Sans is bundled in the app and used for all interface text.</p>
+      <div style="margin-top:26px;">
+        <div style="font-size:34px;font-weight:600;color:var(--forest-ink);">Your money. Your clarity.</div>
+        <div class="label">SemiBold 600 · headings</div>
+        <div style="font-size:22px;font-weight:500;color:var(--forest-ink);margin-top:22px;">Save to goal · Pay bill</div>
+        <div class="label">Medium 500 · labels and buttons</div>
+        <div style="font-size:16px;font-weight:400;color:#33423b;margin-top:22px;line-height:1.55;max-width:560px;">Every rupee you track builds the streak. Check in each day and watch your progress grow.</div>
+        <div class="label">Regular 400 · body text</div>
+      </div>
+    </div>
+    <div style="width:360px;">
+      <h2>Wordmark</h2>
+      <p>The wordmark is supplied as outlines in the logo files. Do not retype it in any font.</p>
+      <div class="tile" style="height:150px;background:#fff;border:1px solid #e2ebe5;margin-top:18px;"><img src="logos/lockups/lockup-horizontal-full-colour.svg" style="width:240px;"></div>
+    </div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>6</span></div>
+</section>
+
+<!-- 7 · CLEAR SPACE AND SIZES -->
+<section class="page paper">
+  <div class="kicker">06 · Clear space and minimum size</div>
+  <h1>Keep it clear</h1>
+  <div style="display:flex;gap:64px;margin-top:34px;align-items:flex-start;">
+    <div>
+      <div style="position:relative;width:440px;height:330px;background:#fff;border:2px dashed #237D33;border-radius:6px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:44px;border:1px dotted #9bb8a4;"></div>
+        <img src="logos/mark/mark-full-colour.svg" style="width:210px;">
+      </div>
+      <div class="label" style="max-width:440px;">Keep an empty margin of one quarter of the mark's height on every side. Nothing else enters that area.</div>
+    </div>
+    <div style="flex:1;">
+      <h2>Minimum sizes</h2>
+      <table style="margin-top:10px;">
+        <tr><th>Asset</th><th>On screen</th><th>In print</th></tr>
+        <tr><td>Horizontal lockup</td><td class="mono">120 px wide</td><td class="mono">30 mm wide</td></tr>
+        <tr><td>Stacked lockup</td><td class="mono">96 px wide</td><td class="mono">24 mm wide</td></tr>
+        <tr><td>F Tick mark on its own</td><td class="mono">24 px</td><td class="mono">8 mm</td></tr>
+      </table>
+      <p style="margin-top:18px;">Below these sizes, use the favicon files (16, 32 and 48 px) instead.</p>
+    </div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>7</span></div>
+</section>
+
+<!-- 8 · MISUSE -->
+<section class="page">
+  <div class="kicker">07 · Misuse</div>
+  <h1>Do not</h1>
+  <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:30px;">
+    <div><div class="tile" style="height:190px;background:#fff;border:1px solid #e2ebe5;overflow:hidden;"><span class="x-badge">✕ Stretch</span><img src="logos/mark/mark-full-colour.svg" style="width:150px;transform:scaleX(1.6);"></div><div class="label">Keep the original proportions.</div></div>
+    <div><div class="tile" style="height:190px;background:#fff;border:1px solid #e2ebe5;overflow:hidden;"><span class="x-badge">✕ Rotate</span><img src="logos/mark/mark-full-colour.svg" style="width:150px;transform:rotate(-18deg);"></div><div class="label">Keep the mark upright.</div></div>
+    <div><div class="tile" style="height:190px;background:#fff;border:1px solid #e2ebe5;overflow:hidden;"><span class="x-badge">✕ Recolour</span><img src="logos/mark/mark-black.svg" style="width:150px;filter:hue-rotate(140deg) saturate(3);"></div><div class="label">Use the approved colour versions only.</div></div>
+    <div><div class="tile" style="height:190px;background:#fff;border:1px solid #e2ebe5;overflow:hidden;"><span class="x-badge">✕ Effects</span><img src="logos/mark/mark-full-colour.svg" style="width:150px;filter:drop-shadow(6px 8px 6px rgba(0,0,0,.5));"></div><div class="label">Use the logo flat: no shadows, glows or bevels.</div></div>
+    <div><div class="tile" style="height:190px;background:var(--forest);overflow:hidden;"><span class="x-badge">✕ Wrong ground</span><img src="logos/mark/mark-full-colour.svg" style="width:150px;"></div><div class="label">Full colour on forest or dark. Use the reversed version.</div></div>
+    <div><div class="tile" style="height:190px;background:#fff;border:1px solid #e2ebe5;overflow:hidden;"><span class="x-badge">✕ Retype</span><div style="font-size:48px;font-weight:700;color:#06251A;letter-spacing:-1px;">FinStreak</div></div><div class="label">Use the logo files, not a typed name.</div></div>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>8</span></div>
+</section>
+
+<!-- 9 · APP ICON AND FAVICONS -->
+<section class="page paper">
+  <div class="kicker">08 · App icon and favicons</div>
+  <h1>Five colourways, rounded preview</h1>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);margin-top:30px;">
+    <div><img src="logos/app-icons/app-icon-green-rounded.png" style="width:170px;border-radius:38px;"><div class="label"><b>Green</b> · primary</div></div>
+    <div><img src="logos/app-icons/app-icon-forest-rounded.png" style="width:170px;border-radius:38px;"><div class="label"><b>Forest</b></div></div>
+    <div><img src="logos/app-icons/app-icon-emerald-rounded.png" style="width:170px;border-radius:38px;"><div class="label"><b>Emerald</b></div></div>
+    <div><img src="logos/app-icons/app-icon-black-rounded.png" style="width:170px;border-radius:38px;"><div class="label"><b>Black</b></div></div>
+    <div><img src="logos/app-icons/app-icon-mint-rounded.png" style="width:170px;border-radius:38px;border:1px solid #d5e6d8;"><div class="label"><b>Mint</b> · light surfaces</div></div>
+  </div>
+  <div style="display:flex;gap:60px;margin-top:40px;align-items:flex-end;">
+    <div>
+      <div class="label" style="margin:0 0 10px;">Favicons</div>
+      <div style="display:flex;gap:26px;align-items:flex-end;">
+        <img src="logos/favicons/favicon-48.png" style="width:48px;"><img src="logos/favicons/favicon-32.png" style="width:32px;"><img src="logos/favicons/favicon-16.png" style="width:16px;">
+      </div>
+    </div>
+    <p style="max-width:560px;">Store and app icons use the square store version (the pack file ending "-store"). Rounded versions are for previews and marketing. Favicons are cut from the green store icon at 16, 32 and 48 px.</p>
+  </div>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>9</span></div>
+</section>
+
+<!-- 10 · FILES -->
+<section class="page">
+  <div class="kicker">09 · Files</div>
+  <h1>What is in the kit</h1>
+  <table style="margin-top:30px;">
+    <tr><th>Folder</th><th>Contents</th><th>Use for</th></tr>
+    <tr><td class="mono">mark/</td><td>F Tick mark: full colour, reversed, one colour black, one colour white (SVG and PNG)</td><td>Icons, social, stamps</td></tr>
+    <tr><td class="mono">lockups/</td><td>Horizontal full colour, horizontal reversed, stacked (SVG and PNG)</td><td>Website header, documents, slides, covers</td></tr>
+    <tr><td class="mono">app-icons/</td><td>Five colourways, rounded and store (SVG and 1024 px PNG)</td><td>App stores, home screen, avatars</td></tr>
+    <tr><td class="mono">favicons/</td><td>16, 32, 48, 180, 192 and 512 px PNG</td><td>Browser tabs, touch icons</td></tr>
+    <tr><td class="mono">tokens/</td><td>Palette and type tokens (CSS variables and JSON)</td><td>App and website build</td></tr>
+  </table>
+  <p style="margin-top:24px;">Use SVG for print and design tools. Use PNG for documents, slides and social media.</p>
+  <div class="footer"><span>FinStreak Brand Kit · v2</span><span>10</span></div>
+</section>
+
+</body>
+</html>

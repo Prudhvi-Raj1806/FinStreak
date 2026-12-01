@@ -1,0 +1,21 @@
+{
+  "name": "FinStreak",
+  "version": "2.0",
+  "date": "2026-12",
+  "colors": {
+    "forestInk": "#06251A",
+    "forest": "#064D29",
+    "streakGreen": "#237D33",
+    "brightGreen": "#49B632",
+    "tickLime": "#73D517",
+    "mint": "#E5F2E5",
+    "charcoal": "#071013",
+    "paper": "#FAFAFA",
+    "white": "#FFFFFF"
+  },
+  "typography": {
+    "interface": "Open Sans",
+    "weights": { "body": 400, "label": 500, "heading": 600 },
+    "wordmark": "Supplied as outlines in logos/lockups. Do not retype."
+  }
+}

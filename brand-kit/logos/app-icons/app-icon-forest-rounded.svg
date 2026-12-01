@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 208 208">
+<title>FinStreak — forest icon</title>
+<desc>Hand-reconstructed smooth vector paths from the supplied logo reference; no raster content.</desc>
+<defs><linearGradient id="background" x1="0%" y1="0%" x2="65%" y2="100%"><stop offset="0%" stop-color="#064d29"/><stop offset="100%" stop-color="#042617"/></linearGradient></defs>
+<rect id="tile" width="208" height="208" rx="42" fill="url(#background)"/>
+<path id="F" fill="#ffffff" d="M 49.5,150 C 50.5,141 58.0,96 61.8,76 C 64.2,62.6 74.5,54 90.5,54 L 135.8,54 C 139.4,54 140.1,55.3 139.6,59 C 138.3,71.1 131,78.3 121.4,78.3 L 94.4,78.3 C 90.4,78.3 87.6,80.7 86.7,84.8 L 83.4,97.7 L 116.3,97.7 C 120.7,97.7 122.5,98.5 122.3,102.2 C 121.6,112.9 115.2,120.8 105.1,120.8 L 84.3,120.8 C 81.2,120.8 79.6,122.6 78.9,126 L 76.2,140.2 C 73.8,150.7 65.6,155.7 55.9,156 C 50.6,156.2 48.7,154.4 49.5,150 Z"/>
+<path id="check" d="M 126,135 L 139,149 L 169,115" fill="none" stroke="#73d517" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
