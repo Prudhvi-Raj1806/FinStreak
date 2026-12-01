@@ -2,9 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+
+import 'api_base.dart';
+import 'razorpay_web_checkout_stub.dart'
+    if (dart.library.js_interop) 'razorpay_web_checkout.dart';
 
 enum PurchaseOutcome { success, cancelled, failed }
 
@@ -20,6 +24,9 @@ class PurchaseResult {
 ///
 /// The app never holds the Razorpay key secret. It only sends the user's ID
 /// token and the plan id; prices are decided on the server.
+///
+/// Phones use the razorpay_flutter SDK. The web dashboard uses Razorpay
+/// Checkout (checkout.js). Both verify on the same server endpoint.
 class PaymentService {
   Future<PurchaseResult> purchase({required String plan}) async {
     final user = FirebaseAuth.instance.currentUser;
@@ -27,7 +34,7 @@ class PaymentService {
       return const PurchaseResult(PurchaseOutcome.failed, 'Please sign in again.');
     }
 
-    final base = dotenv.maybeGet('PAYMENTS_API_BASE') ?? '';
+    final base = apiBaseUrl();
     if (base.isEmpty) {
       return const PurchaseResult(PurchaseOutcome.failed, 'Payments are not set up yet.');
     }
@@ -50,7 +57,40 @@ class PaymentService {
       }
       final order = jsonDecode(orderRes.body) as Map<String, dynamic>;
 
-      // 2. Open Razorpay Checkout and wait for the result.
+      final description =
+          plan == 'yearly' ? 'FinStreak Premium - Yearly' : 'FinStreak Premium - Monthly';
+
+      if (kIsWeb) {
+        // 2. Web: Razorpay Checkout in the page.
+        final outcome = await runWebCheckout(
+          options: {
+            'key': order['keyId'],
+            'amount': order['amount'],
+            'currency': order['currency'],
+            'order_id': order['orderId'],
+            'name': 'FinStreak',
+            'description': description,
+            'prefill': {'email': user.email ?? ''},
+            'theme': {'color': '#2E7D32'},
+          },
+        );
+        if (outcome.cancelled) {
+          return const PurchaseResult(PurchaseOutcome.cancelled);
+        }
+        if (outcome.error != null) {
+          return PurchaseResult(PurchaseOutcome.failed, outcome.error);
+        }
+        // 3. Verify on the server.
+        return _verify(
+          base: base,
+          headers: headers,
+          orderId: outcome.orderId,
+          paymentId: outcome.paymentId,
+          signature: outcome.signature,
+        );
+      }
+
+      // 2. Phone: open Razorpay Checkout and wait for the result.
       final completer = Completer<PurchaseResult>();
       final razorpay = Razorpay();
 
@@ -82,7 +122,7 @@ class PaymentService {
         'currency': order['currency'],
         'order_id': order['orderId'],
         'name': 'FinStreak',
-        'description': plan == 'yearly' ? 'FinStreak Premium - Yearly' : 'FinStreak Premium - Monthly',
+        'description': description,
         'prefill': {'email': user.email ?? ''},
         'theme': {'color': '#2E7D32'},
       });

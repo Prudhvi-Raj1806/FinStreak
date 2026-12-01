@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+
+import 'api_base.dart';
 
 /// Client for FinStreak's AI features: transaction categorisation, merchant-name
 /// cleanup, spending insights and the chat coach. Prompts go to our own API
@@ -17,9 +18,7 @@ class GeminiService {
   final String _baseUrl;
 
   GeminiService()
-      : _baseUrl = dotenv.isInitialized
-            ? (dotenv.maybeGet('PAYMENTS_API_BASE') ?? '')
-            : '' {
+      : _baseUrl = apiBaseUrl() {
     if (!isEnabled) {
       debugPrint('GeminiService: no API base URL set — AI features will fall back.');
     }

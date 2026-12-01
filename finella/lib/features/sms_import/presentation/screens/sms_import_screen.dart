@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,6 +15,58 @@ import '../../../transactions/presentation/widgets/bank_logo.dart';
 
 const _kGreen = Color(0xFF2E7D32);
 const _kBg = Color(0xFFF7FAF4);
+
+/// SMS is read on the phone only. The web dashboard shows the same synced data.
+class _SyncFromPhoneView extends StatelessWidget {
+  const _SyncFromPhoneView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _kBg,
+      appBar: AppBar(
+        backgroundColor: _kBg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_rounded,
+              color: Color(0xFF111827), size: 20),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'SMS Import',
+          style: TextStyle(fontWeight: FontWeight.w700, color: _kGreen),
+        ),
+      ),
+      body: const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.phone_android_rounded, size: 48, color: _kGreen),
+              SizedBox(height: 16),
+              Text(
+                'Sync data from phone',
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF111827)),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'SMS import runs in the FinStreak phone app. '
+                'Your synced transactions show up here.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 enum _Stage { permission, loading, results, empty, importing, success, denied }
 
@@ -317,6 +370,7 @@ class _SmsImportScreenState extends ConsumerState<SmsImportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) return const _SyncFromPhoneView();
     return Scaffold(
       backgroundColor: _kBg,
       appBar: AppBar(

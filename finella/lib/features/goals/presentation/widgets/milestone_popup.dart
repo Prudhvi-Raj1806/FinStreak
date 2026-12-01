@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:confetti/confetti.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 // ══════════════════════════════════════════════════════════════
@@ -125,7 +127,8 @@ Future<void> showMilestonePopup({
       targetAmount: targetAmount,
       milestone: milestone,
       userName: userName,
-      onShare: () => _shareAchievement(goalName, milestone, savedAmount),
+      onShare: () =>
+          _shareAchievement(ctx, goalName, milestone, savedAmount),
       onContinue: () => Navigator.pop(ctx),
     ),
   );
@@ -133,6 +136,7 @@ Future<void> showMilestonePopup({
 
 // ── Share helper ──────────────────────────────────────────────
 void _shareAchievement(
+  BuildContext context,
   String goalName,
   MilestoneData milestone,
   double savedAmount,
@@ -141,6 +145,14 @@ void _shareAchievement(
       'milestone for my $goalName goal on FinStreak! '
       'Saved ₹${_fmt(savedAmount)} so far. '
       '#FinStreak #SavingsGoal #FinancialFreedom';
+  if (kIsWeb) {
+    // Browsers have no system share sheet here, so copy the text instead.
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(content: Text('Achievement copied to clipboard')),
+    );
+    return;
+  }
   Share.share(text);
 }
 

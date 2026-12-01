@@ -87,11 +87,12 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  if (!kIsWeb) {
-    await GoogleSignIn.instance.initialize(
-      serverClientId: _googleServerClientId,
-    );
-  }
+  // Phones pass the web client id as serverClientId. The web needs it as
+  // clientId for the Gmail authorization popup.
+  await GoogleSignIn.instance.initialize(
+    clientId: kIsWeb ? _googleServerClientId : null,
+    serverClientId: kIsWeb ? null : _googleServerClientId,
+  );
 
   // Local notifications for the daily reconcile reminder. Scheduling happens
   // later (Home/after reconcile) once we know if today is already reconciled.

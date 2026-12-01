@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -63,9 +64,13 @@ class OnboardingWelcomeScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 12),
                   _FeatureCard(
-                    icon: Icons.wifi_off_rounded,
-                    title: 'Works offline',
-                    subtitle: 'Track expenses anywhere, anytime.',
+                    icon: kIsWeb
+                        ? Icons.sync_rounded
+                        : Icons.wifi_off_rounded,
+                    title: kIsWeb ? 'Synced everywhere' : 'Works offline',
+                    subtitle: kIsWeb
+                        ? 'Your phone and web show the same data.'
+                        : 'Track expenses anywhere, anytime.',
                   ),
                   SizedBox(height: 12),
                   _FeatureCard(

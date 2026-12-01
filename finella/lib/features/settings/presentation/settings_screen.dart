@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -223,6 +224,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 const _Divider(),
               ],
+              if (!kIsWeb) ...[
               _SettingsRow(
                 icon: Icons.account_balance_outlined,
                 iconBg: const Color(0xFFEAF5E4),
@@ -260,6 +262,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const _Divider(),
+              ],
               _SettingsRow(
                 icon: Icons.mark_email_read_outlined,
                 iconBg: const Color(0xFFEAF5E4),
@@ -379,10 +382,17 @@ class SettingsScreen extends ConsumerWidget {
                 label: 'Reset PIN',
                 trailing: const Icon(Icons.chevron_right_rounded,
                     color: Color(0xFFD1D5DB), size: 20),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ResetPinScreen()),
-                ),
+                onTap: () {
+                  if (kIsWeb) {
+                    _showPhoneOnlyNotice(context, 'Reset PIN');
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ResetPinScreen()),
+                  );
+                },
               ),
+              if (!kIsWeb) ...[
               const _Divider(),
               _SettingsRow(
                 icon: Icons.fingerprint_rounded,
@@ -414,6 +424,7 @@ class SettingsScreen extends ConsumerWidget {
                     ? () => notifier.toggleBiometric(false)
                     : null,
               ),
+              ],
             ]),
 
             const SizedBox(height: 20),
@@ -556,6 +567,30 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+// Web-only notice: some actions can only be done in the phone app.
+void _showPhoneOnlyNotice(BuildContext context, String action) {
+  showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(action,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+      content: const Text(
+        'Do this in the FinStreak phone app. Your data syncs to the web.',
+        style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('OK',
+              style: TextStyle(
+                  color: Color(0xFF2E7D32), fontWeight: FontWeight.w700)),
+        ),
+      ],
+    ),
+  );
 }
 
 // ── Green Switch helper ───────────────────────────────────────

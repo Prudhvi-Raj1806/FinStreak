@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../features/home/presentation/web/web_overview_screen.dart';
 import '../providers/database_providers.dart';
+import '../web/web_shell.dart';
 import '../../features/accounts/presentation/accounts_screen.dart';
 import '../../features/activity/presentation/activity_screen.dart';
 import '../../features/auth/presentation/profile_screen.dart';
@@ -33,6 +36,10 @@ import 'scaffold_with_bottom_nav.dart';
 // after all 5 tabs have been visited (all branch navigators alive at once).
 final appRootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// On the web dashboard, full-screen pages keep the desktop sidebar frame.
+/// The phone app shows the page as it is.
+Widget _webPage(Widget page) => kIsWeb ? WebShell(child: page) : page;
+
 final routerProvider = Provider<GoRouter>((ref) {
   // Rebuild a fresh router per signed-in user so navigation resets to Home on
   // every login (otherwise the old router reopens wherever the last session
@@ -44,15 +51,17 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: RouteNames.home,
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) =>
-            ScaffoldWithBottomNav(navigationShell: shell),
+        builder: (context, state, shell) => kIsWeb
+            ? WebShell(child: shell)
+            : ScaffoldWithBottomNav(navigationShell: shell),
         // Branch order MUST match the bottom-nav tab order:
         // 0 Home · 1 Txns(Activity) · 2 FIN AI · 3 Insights · 4 More
         branches: [
           StatefulShellBranch(routes: [
             GoRoute(
               path: RouteNames.home,
-              builder: (context, state) => const HomeScreen(),
+              builder: (context, state) =>
+                  kIsWeb ? const WebOverviewScreen() : const HomeScreen(),
             ),
           ]),
           StatefulShellBranch(routes: [
@@ -86,49 +95,49 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.goals,
-        builder: (context, state) => const GoalsScreen(),
+        builder: (context, state) => _webPage(const GoalsScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.settings,
-        builder: (context, state) => const SettingsScreen(),
+        builder: (context, state) => _webPage(const SettingsScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.accounts,
-        builder: (context, state) => const AccountsScreen(),
+        builder: (context, state) => _webPage(const AccountsScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.budgets,
-        builder: (context, state) => const BudgetsScreen(),
+        builder: (context, state) => _webPage(const BudgetsScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.profile,
-        builder: (context, state) => const ProfileScreen(),
+        builder: (context, state) => _webPage(const ProfileScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.emailImport,
-        builder: (context, state) => const EmailImportScreen(),
+        builder: (context, state) => _webPage(const EmailImportScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.smsImport,
-        builder: (context, state) => const SmsImportScreen(),
+        builder: (context, state) => _webPage(const SmsImportScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.pdfImport,
-        builder: (context, state) => const PdfImportScreen(),
+        builder: (context, state) => _webPage(const PdfImportScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.premium,
-        pageBuilder: (context, state) => const MaterialPage(
+        pageBuilder: (context, state) => MaterialPage(
           fullscreenDialog: true,
-          child: PremiumScreen(),
+          child: _webPage(const PremiumScreen()),
         ),
       ),
       GoRoute(
@@ -139,12 +148,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.streak,
-        builder: (context, state) => const StreakScreen(),
+        builder: (context, state) => _webPage(const StreakScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.reconcile,
-        builder: (context, state) => const ReconcileScreen(),
+        builder: (context, state) => _webPage(const ReconcileScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
@@ -167,21 +176,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: RouteNames.loans,
-        builder: (context, state) => const LoansScreen(),
+        builder: (context, state) => _webPage(const LoansScreen()),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: '${RouteNames.loanDetail}/:id',
-        builder: (context, state) => LoanDetailScreen(
+        builder: (context, state) => _webPage(LoanDetailScreen(
           loanId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
-        ),
+        )),
       ),
       GoRoute(
         parentNavigatorKey: appRootNavigatorKey,
         path: '${RouteNames.loanReconcile}/:id',
-        builder: (context, state) => LoanReconcileScreen(
+        builder: (context, state) => _webPage(LoanReconcileScreen(
           loanId: int.tryParse(state.pathParameters['id'] ?? '') ?? -1,
-        ),
+        )),
       ),
     ],
   );
