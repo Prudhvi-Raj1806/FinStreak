@@ -100,6 +100,7 @@ ParsedTransaction parsed({
   String? upiRef,
   String? upiVpa,
   String? category,
+  String? memo,
   bool isRecurring = false,
   String currency = 'INR',
 }) {
@@ -112,6 +113,7 @@ ParsedTransaction parsed({
     availableBalance: null,
     bankName: bankName,
     emailId: emailId,
+    memo: memo,
     upiRef: upiRef,
     upiVpa: upiVpa,
     category: category,
@@ -231,6 +233,28 @@ void main() {
       expect(r.saved, 1);
       expect(r.skipped, 1);
       expect(txns.rows, hasLength(1));
+    });
+
+    test('memo keeps ref, vpa and the parser note (card has its own column)',
+        () async {
+      final txns = FakeTxnStore();
+      final intake = buildIntake(txns: txns);
+
+      await intake.commit([
+        parsed(
+          emailId: 'e1',
+          upiRef: 'R1',
+          upiVpa: 'me@upi',
+          memo: 'UPI: 886806593189',
+          accountNumber: 'XX1157',
+        )
+      ], source: 'email');
+
+      final memo = txns.rows.single.memo;
+      expect(memo, contains('Ref: R1'));
+      expect(memo, contains('me@upi'));
+      expect(memo, contains('UPI: 886806593189'));
+      expect(txns.rows.single.cardNumber, 'XX1157');
     });
 
     test('routes a UPI mandate to the recurring list, not the ledger',

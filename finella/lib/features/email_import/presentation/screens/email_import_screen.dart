@@ -1,18 +1,14 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/constants/bank_assets.dart';
-import '../../../../core/database/app_database.dart';
 import '../../../../core/providers/database_providers.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/services/category_classifier.dart';
 import '../../../../core/services/email_parser_service.dart';
 import '../../../../core/services/gmail_auth_service.dart';
 import '../../../../core/services/gmail_service.dart';
+import '../../../../core/services/transaction_intake.dart';
 import '../../../../shared/widgets/merchant_transaction_row.dart';
 import '../../../accounts/models/bank_model.dart';
-import '../../models/detected_account.dart';
 
 const _kPrimary = Color(0xFF2E7D32);
 const _kDarkGreen = Color(0xFF0A3D2E);
@@ -130,188 +126,60 @@ class _EmailImportScreenState extends ConsumerState<EmailImportScreen> {
         return;
       }
 
-      // Offer to create any new accounts these transactions reference.
-      await _maybeCreateDetectedAccounts(parsed);
-      if (!mounted) return;
+      final intake = ref.read(transactionIntakeProvider);
 
+      // Classify against what's already stored (dedup state loaded once).
+      final plan = await intake.prepare(parsed);
+
+      // Auto-create any new accounts these transactions reference, so each row
+      // links to a real account (and shows up bank-wise on Accounts).
+      if (plan.newAccounts.isNotEmpty) {
+        final res = await intake.commit(const [],
+            source: 'email', accounts: plan.newAccounts);
+        if (res.accountsCreated > 0 && mounted) {
+          final n = res.accountsCreated;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Added $n new account${n == 1 ? '' : 's'}'),
+              backgroundColor: const Color(0xFF2E7D32),
+              duration: const Duration(seconds: 2),
+            ),
+          );
+        }
+      }
+
+      if (!mounted) return;
       setState(() {
-        _items = parsed.map((t) => _Selectable(t)).toList();
-        _stage = _Stage.results;
+        _items = plan.fresh.map((t) => _Selectable(t)).toList();
+        _stage = plan.fresh.isEmpty ? _Stage.empty : _Stage.results;
       });
     } catch (_) {
       if (mounted) setState(() => _stage = _Stage.error);
     }
   }
 
-  /// Detects accounts referenced by [parsed] that aren't in the DB yet and
-  /// creates them automatically, so every imported transaction links to a real
-  /// account (and shows up bank-wise on the Accounts screen). A brief snackbar
-  /// reports how many were added.
-  Future<void> _maybeCreateDetectedAccounts(
-      List<ParsedTransaction> parsed) async {
-    final accountDao = ref.read(accountDaoProvider);
-
-    final seen = <String>{};
-    final newAccounts = <DetectedAccount>[];
-    for (final t in parsed) {
-      final number = t.accountNumber;
-      if (number == null || number.isEmpty) continue;
-      final key = '${t.bankName}_$number';
-      if (!seen.add(key)) continue;
-
-      final exists = await accountDao.findByBankAndNumber(t.bankName, number);
-      if (exists != null) continue;
-
-      newAccounts.add(DetectedAccount(
-        bankName: t.bankName,
-        accountNumber: number,
-        accountType: t.accountType ?? 'bank',
-        imagePath: BankAssets.getImagePath(t.bankName),
-      ));
-    }
-
-    if (newAccounts.isEmpty) return;
-
-    var created = 0;
-    for (final a in newAccounts) {
-      try {
-        await accountDao.insertAccount(
-          AccountsCompanion.insert(
-            name: a.displayName, // "HDFC XX0229"
-            type: a.accountType,
-            balance: 0,
-            bankName: Value(a.bankName),
-            accountNumber: Value(a.accountNumber),
-            imagePath: Value(a.imagePath),
-          ),
-        );
-        created++;
-      } catch (_) {
-        // Skip a failed account; the rest still proceed.
-      }
-    }
-
-    if (created > 0 && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Added $created new account${created == 1 ? '' : 's'}'),
-          backgroundColor: const Color(0xFF2E7D32),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
   Future<void> _import() async {
-    final selected = _items.where((s) => s.selected).toList();
+    final selected = _items.where((s) => s.selected).map((s) => s.tx).toList();
     if (selected.isEmpty) return;
     setState(() => _stage = _Stage.importing);
 
-    final dao = ref.read(transactionDaoProvider);
-    final accountDao = ref.read(accountDaoProvider);
     final gmail = ref.read(gmailServiceProvider);
+    final res =
+        await ref.read(transactionIntakeProvider).commit(selected, source: 'email');
 
-    debugPrint('=== SAVING TO FIRESTORE ===');
-    debugPrint('Transaction count: ${selected.length}');
-    debugPrint('UID: ${ref.read(currentUidProvider)}');
-
-    // Content-level dedup: collect UPI refs already in the DB so we don't import
-    // the same transaction twice (also covers the same alert arriving twice).
-    final seenUpiRefs = <String>{};
-    try {
-      final existing = await dao.getAllTransactions();
-      for (final tx in existing) {
-        if (tx.upiRef != null && tx.upiRef!.isNotEmpty) {
-          seenUpiRefs.add(tx.upiRef!);
-        }
-      }
-    } catch (_) {
-      // If the lookup fails, fall back to the email-id dedup only.
-    }
-
-    var count = 0;
-    var skipped = 0;
-    for (final s in selected) {
+    // Mark every selected email processed so it isn't re-fetched, whether it
+    // was saved or skipped as a duplicate.
+    for (final t in selected) {
       try {
-        final t = s.tx;
-        final ref0 = t.upiRef;
-
-        // Skip if a transaction with this UPI reference already exists.
-        if (ref0 != null && ref0.isNotEmpty && seenUpiRefs.contains(ref0)) {
-          debugPrint('Skipped duplicate (UPI $ref0)');
-          await gmail.markAsProcessed(t.emailId); // don't re-fetch it
-          skipped++;
-          continue;
-        }
-
-        // Link to the matching account if one exists (auto-created or manual),
-        // otherwise fall back to a label derived from the bank/card.
-        final account =
-            await accountDao.findByBankAndNumber(t.bankName, t.accountNumber);
-        final accountId = account?.id.toString() ??
-            t.accountDisplayName.toLowerCase().replaceAll(' ', '_');
-        final accountName = account?.name ?? t.accountDisplayName;
-
-        // Offline categorisation: match the merchant against the local rules
-        // so the transaction shows the right icon/colour (icons resolve from
-        // categoryId). No match → keep the parser's label + generic 'other'.
-        final parserCategory = (t.category != null && t.category!.isNotEmpty)
-            ? t.category!
-            : 'Other';
-        var categoryId = 'other';
-        var categoryName = parserCategory;
-        final localCat = CategoryClassifier.classify(t.merchant);
-        if (localCat != null) {
-          categoryId = localCat.id;
-          categoryName = localCat.name;
-        }
-
-        await dao.insertTransaction(
-          TransactionsCompanion.insert(
-            type: t.type,
-            amount: t.amount,
-            categoryId: categoryId,
-            categoryName: categoryName,
-            accountId: accountId,
-            accountName: accountName,
-            date: t.date,
-            payee: Value(t.merchant ?? ''),
-            memo: Value(_buildMemo(t)),
-            sourceEmailId: Value(t.emailId),
-            upiRef: Value(ref0),
-            instrumentType: Value(t.instrumentType),
-            cardNumber: Value(t.accountNumber),
-            isRecurring: Value(t.isRecurring),
-            currency: Value(t.currency),
-          ),
-        );
-        if (ref0 != null && ref0.isNotEmpty) seenUpiRefs.add(ref0);
         await gmail.markAsProcessed(t.emailId);
-        count++;
-      } catch (e) {
-        debugPrint('Firestore save error for one row: $e ❌');
-      }
+      } catch (_) {}
     }
-    debugPrint('=== SAVED TO FIRESTORE ✅ === '
-        '($count saved, $skipped duplicate of ${selected.length})');
+
     if (!mounted) return;
     setState(() {
-      _importedCount = count;
+      _importedCount = res.saved;
       _stage = _Stage.success;
     });
-  }
-
-  /// Combines the card number and UPI reference into the saved memo so both are
-  /// persisted on the transaction.
-  String _buildMemo(ParsedTransaction t) {
-    final parts = <String>[];
-    if (t.accountNumber != null && t.accountNumber!.isNotEmpty) {
-      parts.add('Card ${t.accountNumber}');
-    }
-    if (t.memo != null && t.memo!.isNotEmpty) {
-      parts.add(t.memo!);
-    }
-    return parts.isEmpty ? 'Imported from Gmail' : parts.join(' · ');
   }
 
   int get _selectedCount => _items.where((s) => s.selected).length;

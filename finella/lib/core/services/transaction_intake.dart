@@ -259,11 +259,14 @@ class TransactionIntake {
     return null;
   }
 
-  /// Persists the UPI reference and VPA in the memo (no dedicated columns).
+  /// Persists the UPI reference, VPA and any parser-supplied note in the memo
+  /// (fields with no dedicated column). The card/account number is NOT repeated
+  /// here — it already has its own `cardNumber` column.
   String _buildMemo(ParsedTransaction t, String source) {
     final parts = <String>[];
     if (t.upiRef != null && t.upiRef!.isNotEmpty) parts.add('Ref: ${t.upiRef}');
     if (t.upiVpa != null && t.upiVpa!.isNotEmpty) parts.add(t.upiVpa!);
+    if (t.memo != null && t.memo!.isNotEmpty) parts.add(t.memo!);
     final label = source == 'sms'
         ? 'SMS'
         : source == 'email'
