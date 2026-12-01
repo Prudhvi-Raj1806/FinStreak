@@ -1,15 +1,11 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/constants/bank_assets.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/providers/database_providers.dart';
 import '../../../../core/router/route_names.dart';
-import '../../../../core/services/category_classifier.dart';
 import '../../../../core/services/email_parser_service.dart' show ParsedTransaction;
 import '../../../../core/services/sms_service.dart';
+import '../../../../core/services/transaction_intake.dart';
 import '../../../accounts/models/bank_model.dart';
 import '../../../transactions/presentation/widgets/bank_logo.dart';
 
@@ -126,244 +122,50 @@ class _SmsImportScreenState extends ConsumerState<SmsImportScreen> {
     try {
       final parsed =
           await ref.read(smsServiceProvider).parseAllBankSMS(day: _selectedDay);
+      final intake = ref.read(transactionIntakeProvider);
+
+      // Classify against what's already stored (dedup state loaded once).
+      final plan = await intake.prepare(parsed);
+
       // Auto-create any new bank accounts these SMS reference (like Gmail).
-      await _maybeCreateDetectedAccounts(parsed);
-      if (!mounted) return;
-      // Dedup: drop SMS already imported (matched by sourceEmailId == smsId).
-      final dao = ref.read(transactionDaoProvider);
-      final existing = await dao.getAllTransactions();
-      final seenIds = existing
-          .map((t) => t.sourceEmailId)
-          .whereType<String>()
-          .where((s) => s.isNotEmpty)
-          .toSet();
-      // Cross-source dedup: a reference already imported from EMAIL or SMS.
-      final seenRefs = existing
-          .map((t) => t.upiRef)
-          .whereType<String>()
-          .where((s) => s.isNotEmpty)
-          .toSet();
-      // Content signatures of already-imported rows — for txns without a ref.
-      final seenContent = existing
-          .map((t) => _contentKey(t.type, t.amount, t.date, t.payee, t.cardNumber))
-          .toSet();
-      // Mandates already saved (deduped by their UMN).
-      final seenUmns = (await ref.read(recurringDaoProvider).getAll())
-          .map((m) => m.umn)
-          .where((s) => s.isNotEmpty)
-          .toSet();
-      // Keep new items only — skip ones already imported (by id / ref / UMN)
-      // and collapse in-batch duplicates (a transaction shares a upiRef; a
-      // mandate shares its UMN, carried in upiVpa).
-      final fresh = <ParsedTransaction>[];
-      final batchKeys = <String>{};
-      for (final t in parsed) {
-        if (seenIds.contains(t.emailId)) continue;
-        if (t.category == 'UPI Mandate Setup') {
-          final umn = t.upiVpa ?? '';
-          if (umn.isNotEmpty &&
-              (seenUmns.contains(umn) || !batchKeys.add('umn:$umn'))) {
-            continue;
-          }
-        } else {
-          final r = t.upiRef;
-          if (r != null && r.isNotEmpty) {
-            if (seenRefs.contains(r) || !batchKeys.add('ref:$r')) continue;
-          } else {
-            // No reference (e.g. a card "spent" alert) — dedup by a content
-            // signature so the same transaction can't appear multiple times.
-            final ck = _contentKey(
-                t.type, t.amount, t.date, t.merchant, t.accountNumber);
-            if (seenContent.contains(ck) || !batchKeys.add('content:$ck')) {
-              continue;
-            }
-          }
+      if (plan.newAccounts.isNotEmpty) {
+        final res = await intake.commit(const [],
+            source: 'sms', accounts: plan.newAccounts);
+        if (res.accountsCreated > 0 && mounted) {
+          final n = res.accountsCreated;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Added $n new account${n == 1 ? '' : 's'}'),
+              backgroundColor: _kGreen,
+              duration: const Duration(seconds: 2),
+            ),
+          );
         }
-        fresh.add(t);
       }
 
       if (!mounted) return;
       setState(() {
-        _items = fresh.map((t) => _Selectable(t)).toList();
-        _stage = fresh.isEmpty ? _Stage.empty : _Stage.results;
+        _items = plan.fresh.map((t) => _Selectable(t)).toList();
+        _stage = plan.fresh.isEmpty ? _Stage.empty : _Stage.results;
       });
     } catch (_) {
       if (mounted) setState(() => _stage = _Stage.empty);
     }
   }
 
-  /// Creates any bank accounts referenced by [parsed] that aren't in the DB
-  /// yet (same flow as the Gmail import). Deduped by bank + masked number, so
-  /// re-scanning or an already-imported account never adds a duplicate.
-  Future<void> _maybeCreateDetectedAccounts(
-      List<ParsedTransaction> parsed) async {
-    final accountDao = ref.read(accountDaoProvider);
-    final seen = <String>{};
-    var created = 0;
-    for (final t in parsed) {
-      final number = t.accountNumber;
-      if (number == null || number.isEmpty) continue;
-      final key = '${t.bankName.toLowerCase()}_${number.toLowerCase()}';
-      if (!seen.add(key)) continue; // de-dupe within this batch
-      if (await accountDao.findByBankAndNumber(t.bankName, number) != null) {
-        continue; // already exists (incl. accounts from the Gmail import)
-      }
-      try {
-        await accountDao.insertAccount(
-          AccountsCompanion.insert(
-            name: '${t.bankName} $number',
-            type: t.accountType == 'credit_card' ? 'credit_card' : 'bank',
-            balance: 0,
-            bankName: Value(t.bankName),
-            accountNumber: Value(number),
-            imagePath: Value(BankAssets.getImagePath(t.bankName)),
-          ),
-        );
-        created++;
-      } catch (_) {
-        // Skip a failed account; the rest still proceed.
-      }
-    }
-    if (created > 0 && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Added $created new account${created == 1 ? '' : 's'}'),
-          backgroundColor: _kGreen,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    }
-  }
-
   int get _selectedCount => _items.where((s) => s.selected).length;
 
-  /// A content signature used to dedup transactions that carry no UPI
-  /// reference (e.g. card "spent" alerts). Kept comparable across the parsed
-  /// model (merchant / accountNumber) and the stored row (payee / cardNumber).
-  String _contentKey(String type, double amount, DateTime date, String? merchant,
-      String? acct) {
-    final m = (merchant ?? '').toLowerCase().trim();
-    final a = (acct ?? '').toLowerCase().trim();
-    return '$type|${amount.toStringAsFixed(2)}|'
-        '${date.year}-${date.month}-${date.day}|$m|$a';
-  }
-
-  /// Persists the UPI reference and VPA in the memo (no dedicated columns).
-  String _buildMemo(ParsedTransaction t) {
-    final parts = <String>[];
-    if (t.upiRef != null && t.upiRef!.isNotEmpty) parts.add('Ref: ${t.upiRef}');
-    if (t.upiVpa != null && t.upiVpa!.isNotEmpty) parts.add(t.upiVpa!);
-    return parts.isEmpty ? 'Imported from SMS' : parts.join(' · ');
-  }
-
   Future<void> _import() async {
-    final selected = _items.where((s) => s.selected).toList();
+    final selected = _items.where((s) => s.selected).map((s) => s.tx).toList();
     if (selected.isEmpty) return;
     setState(() => _stage = _Stage.importing);
 
-    final dao = ref.read(transactionDaoProvider);
-    final accountDao = ref.read(accountDaoProvider);
-    final recurringDao = ref.read(recurringDaoProvider);
-
-    // Re-read existing dedup keys (in case of re-entry). Tracks both the SMS/
-    // email id and the reference, so the same txn can't import from both.
-    final seen = <String>{};
-    final seenRefs = <String>{};
-    final seenContent = <String>{};
-    try {
-      for (final t in await dao.getAllTransactions()) {
-        if (t.sourceEmailId != null && t.sourceEmailId!.isNotEmpty) {
-          seen.add(t.sourceEmailId!);
-        }
-        if (t.upiRef != null && t.upiRef!.isNotEmpty) {
-          seenRefs.add(t.upiRef!);
-        }
-        seenContent
-            .add(_contentKey(t.type, t.amount, t.date, t.payee, t.cardNumber));
-      }
-    } catch (_) {}
-
-    var count = 0;
-    for (final s in selected) {
-      try {
-        final t = s.tx;
-
-        // Mandate setup → Recurring Payments list (NOT an expense / txn).
-        if (t.category == 'UPI Mandate Setup') {
-          final added = await recurringDao.addIfNew(
-            name: (t.merchant != null && t.merchant!.isNotEmpty)
-                ? t.merchant!
-                : t.bankName,
-            amount: t.amount,
-            bankName: t.bankName,
-            umn: t.upiVpa ?? '',
-          );
-          if (added) count++;
-          continue;
-        }
-
-        if (seen.contains(t.emailId)) continue;
-        final ref = t.upiRef;
-        final ck =
-            _contentKey(t.type, t.amount, t.date, t.merchant, t.accountNumber);
-        if (ref != null && ref.isNotEmpty) {
-          if (seenRefs.contains(ref)) continue;
-        } else if (seenContent.contains(ck)) {
-          // No reference — skip a duplicate by content signature.
-          continue;
-        }
-        // Mark seen so in-batch duplicates can't insert twice.
-        seen.add(t.emailId);
-        if (ref != null && ref.isNotEmpty) seenRefs.add(ref);
-        seenContent.add(ck);
-
-        final account =
-            await accountDao.findByBankAndNumber(t.bankName, t.accountNumber);
-        final accountId = account?.id.toString() ??
-            t.bankName.toLowerCase().replaceAll(' ', '_');
-        final accountName = account?.name ?? t.bankName;
-
-        // Offline categorisation (same matcher as the email import).
-        var categoryId = 'other';
-        var categoryName =
-            (t.category != null && t.category!.isNotEmpty) ? t.category! : 'Other';
-        final cat = CategoryClassifier.classify(t.merchant);
-        if (cat != null) {
-          categoryId = cat.id;
-          categoryName = cat.name;
-        }
-
-        await dao.insertTransaction(
-          TransactionsCompanion.insert(
-            type: t.type,
-            amount: t.amount,
-            categoryId: categoryId,
-            categoryName: categoryName,
-            accountId: accountId,
-            accountName: accountName,
-            date: t.date,
-            payee: Value(t.merchant ?? ''),
-            memo: Value(_buildMemo(t)),
-            sourceEmailId: Value(t.emailId),
-            upiRef: Value(t.upiRef),
-            instrumentType: Value(t.instrumentType),
-            cardNumber: Value(t.accountNumber),
-            isRecurring: Value(t.isRecurring),
-            currency: Value(t.currency),
-            source: const Value('sms'),
-          ),
-        );
-        seen.add(t.emailId);
-        if (t.upiRef != null && t.upiRef!.isNotEmpty) seenRefs.add(t.upiRef!);
-        count++;
-      } catch (_) {
-        // skip a failed row; continue
-      }
-    }
+    final res =
+        await ref.read(transactionIntakeProvider).commit(selected, source: 'sms');
 
     if (!mounted) return;
     setState(() {
-      _importedCount = count;
+      _importedCount = res.saved;
       _stage = _Stage.success;
     });
   }
