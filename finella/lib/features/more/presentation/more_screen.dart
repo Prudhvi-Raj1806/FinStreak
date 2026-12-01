@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +20,15 @@ class MoreScreen extends ConsumerWidget {
       backgroundColor: const Color(0xFFF2F5EF),
       body: SafeArea(
         child: SingleChildScrollView(
-          child: Column(
+          // On web the hub sits at a readable width, top-left, inside the
+          // desktop shell. The phone keeps the full screen width.
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: kIsWeb ? 880 : double.infinity,
+              ),
+              child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Page title
@@ -70,6 +79,8 @@ class MoreScreen extends ConsumerWidget {
 
               const SizedBox(height: 20),
             ],
+          ),
+            ),
           ),
         ),
       ),
@@ -217,16 +228,7 @@ class MoreScreen extends ConsumerWidget {
       context,
     ).push(MaterialPageRoute(builder: (_) => _PlaceholderScreen(title: title)));
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      child: GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 0.9,
-        children: [
+    final tiles = <Widget>[
           _gridItem('Reports', Icons.show_chart, () => soon('Reports')),
           _gridItem('Split', Icons.swap_horiz, () => soon('Split')),
           _gridItem(
@@ -271,7 +273,33 @@ class MoreScreen extends ConsumerWidget {
             Icons.my_location_outlined,
             () => open(RouteNames.goals),
           ),
-        ],
+    ];
+
+    // Web: fixed-size tiles that wrap, so they do not stretch across a wide
+    // window. Phone: the 3-column grid, unchanged.
+    if (kIsWeb) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 16,
+          children: [
+            for (final tile in tiles) SizedBox(width: 120, child: tile),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+      child: GridView.count(
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+        childAspectRatio: 0.9,
+        children: tiles,
       ),
     );
   }
