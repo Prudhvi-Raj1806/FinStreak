@@ -37,7 +37,8 @@ that the Firestore DAOs implement — those ports are the test surface.
 **Canonical dedup rule** (unifies the three screens' divergent rules):
 a `ParsedTransaction` is a duplicate when any of —
 1. its source id (email/SMS id) matches a still-existing stored row;
-2. its UPI ref matches;
+2. its UPI ref matches, where the ref is qualified by direction + amount (so a
+   charge and its refund that share one ref stay distinct);
 3. its content signature matches **and the row carries no source id and no UPI
    ref** (the id-less SMS card-alert fallback — never applied to statement rows,
    which must keep distinct ids so legitimate look-alike payments both survive).

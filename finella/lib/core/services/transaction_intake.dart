@@ -300,7 +300,9 @@ class _Dedup {
       if (r.sourceEmailId != null && r.sourceEmailId!.isNotEmpty) {
         ids.add(r.sourceEmailId!);
       }
-      if (r.upiRef != null && r.upiRef!.isNotEmpty) refs.add(r.upiRef!);
+      if (r.upiRef != null && r.upiRef!.isNotEmpty) {
+        refs.add(_refKey(r.upiRef!, r.type, r.amount));
+      }
       content.add(_contentKey(r.type, r.amount, r.date, r.payee, r.cardNumber));
     }
     return _Dedup._(ids, refs, content);
@@ -310,7 +312,11 @@ class _Dedup {
     final id = t.emailId;
     final ref = t.upiRef;
     if (id.isNotEmpty && _ids.contains(id)) return true;
-    if (ref != null && ref.isNotEmpty && _refs.contains(ref)) return true;
+    if (ref != null &&
+        ref.isNotEmpty &&
+        _refs.contains(_refKey(ref, t.type, t.amount))) {
+      return true;
+    }
     final hasId = id.isNotEmpty;
     final hasRef = ref != null && ref.isNotEmpty;
     if (!hasId && !hasRef) {
@@ -323,10 +329,19 @@ class _Dedup {
 
   void record(ParsedTransaction t) {
     if (t.emailId.isNotEmpty) _ids.add(t.emailId);
-    if (t.upiRef != null && t.upiRef!.isNotEmpty) _refs.add(t.upiRef!);
+    if (t.upiRef != null && t.upiRef!.isNotEmpty) {
+      _refs.add(_refKey(t.upiRef!, t.type, t.amount));
+    }
     _content.add(
         _contentKey(t.type, t.amount, t.date, t.merchant, t.accountNumber));
   }
+
+  /// A UPI reference qualified by direction + amount: a merchant can reuse one
+  /// ref for a charge and its refund, and those are distinct rows — while the
+  /// same transaction re-imported from another channel still matches on all
+  /// three.
+  static String _refKey(String ref, String type, double amount) =>
+      '$ref|$type|${amount.toStringAsFixed(2)}';
 
   static String _contentKey(String type, double amount, DateTime date,
       String? merchant, String? acct) {

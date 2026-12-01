@@ -181,6 +181,24 @@ void main() {
       expect(txns.rows, hasLength(1));
     });
 
+    test('keeps a charge and its refund that share a UPI ref', () async {
+      final txns = FakeTxnStore();
+      final intake = buildIntake(txns: txns);
+
+      // A merchant can reuse one ref for a charge and its refund — opposite
+      // direction, so they are distinct rows.
+      final charge = parsed(
+          emailId: 'c', upiRef: 'R7', type: 'expense', amount: 500);
+      final refund = parsed(
+          emailId: 'r', upiRef: 'R7', type: 'income', amount: 500);
+
+      final res = await intake.commit([charge, refund], source: 'statement');
+
+      expect(res.saved, 2,
+          reason: 'ref is qualified by direction + amount, so both survive');
+      expect(txns.rows, hasLength(2));
+    });
+
     test('skips an id-less, ref-less row that matches stored content', () async {
       final txns = FakeTxnStore();
       final intake = buildIntake(txns: txns);

@@ -1,16 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/bank_assets.dart';
-import '../../../../core/database/app_database.dart';
-import '../../../../core/providers/database_providers.dart';
 import '../../../../core/services/category_classifier.dart';
 import '../../../../core/services/email_parser_service.dart' show ParsedTransaction;
 import '../../../../core/services/pdf_statement_service.dart';
+import '../../../../core/services/transaction_intake.dart';
 import '../../../../shared/widgets/merchant_transaction_row.dart';
 import '../../../accounts/models/bank_model.dart';
 
@@ -100,129 +97,24 @@ class _PdfImportScreenState extends ConsumerState<PdfImportScreen> {
   }
 
   Future<void> _import() async {
-    final selected = _items.where((s) => s.selected).toList();
+    final selected = _items.where((s) => s.selected).map((s) => s.tx).toList();
     if (selected.isEmpty) return;
     setState(() => _stage = _Stage.importing);
 
-    final dao = ref.read(transactionDaoProvider);
-    final accountDao = ref.read(accountDaoProvider);
-
-    // Create any bank / card accounts the statement references but that don't
-    // exist yet, so imported transactions link to a real account (and show up
-    // in the Accounts view). Same flow as the SMS / Gmail imports.
-    await _maybeCreateDetectedAccounts(selected.map((s) => s.tx).toList());
-
-    // Content-level dedup: skip rows we already have (by UPI ref or our
-    // deterministic statement key), so re-importing the same PDF is safe.
-    // A ref is qualified by direction + amount because a merchant can reuse one
-    // ref for a charge and its refund (they're distinct rows), while the same
-    // txn already imported from SMS still matches on all three.
-    final seenRefs = <String>{};
-    final seenKeys = <String>{};
-    try {
-      for (final tx in await dao.getAllTransactions()) {
-        if (tx.upiRef != null && tx.upiRef!.isNotEmpty) {
-          seenRefs.add(_refKey(tx.upiRef!, tx.type, tx.amount));
-        }
-        if (tx.sourceEmailId != null && tx.sourceEmailId!.isNotEmpty) {
-          seenKeys.add(tx.sourceEmailId!);
-        }
-      }
-    } catch (_) {
-      // Best-effort; continue without dedup if the lookup fails.
-    }
-
-    var count = 0;
-    for (final s in selected) {
-      final t = s.tx;
-      final ref0 = t.upiRef;
-      final refKey =
-          (ref0 == null || ref0.isEmpty) ? null : _refKey(ref0, t.type, t.amount);
-      if ((refKey != null && seenRefs.contains(refKey)) ||
-          seenKeys.contains(t.emailId)) {
-        continue; // duplicate
-      }
-      try {
-        final account =
-            await accountDao.findByBankAndNumber(t.bankName, t.accountNumber);
-        final accountId = account?.id.toString() ??
-            t.accountDisplayName.toLowerCase().replaceAll(' ', '_');
-        final accountName = account?.name ?? t.accountDisplayName;
-
-        // Both fields come from one catalog entry, so a row can never display
-        // one category while grouping under another.
-        final cat = CategoryClassifier.classify(t.merchant, type: t.type);
-        final categoryId = cat?.id ?? 'other';
-        final categoryName = cat?.name ?? 'Other';
-
-        await dao.insertTransaction(
-          TransactionsCompanion.insert(
-            type: t.type,
-            amount: t.amount,
-            categoryId: categoryId,
-            categoryName: categoryName,
-            accountId: accountId,
-            accountName: accountName,
-            date: t.date,
-            payee: Value(t.merchant ?? ''),
-            memo: Value(t.memo == null ? 'Imported from statement' : t.memo!),
-            sourceEmailId: Value(t.emailId),
-            upiRef: Value(ref0),
-            instrumentType: Value(t.instrumentType),
-            isRecurring: Value(t.isRecurring),
-            currency: Value(t.currency),
-          ),
-        );
-        if (refKey != null) seenRefs.add(refKey);
-        seenKeys.add(t.emailId);
-        count++;
-      } catch (_) {
-        // Skip a single bad row, keep importing the rest.
-      }
-    }
+    final intake = ref.read(transactionIntakeProvider);
+    // Create any accounts the statement references, then import the rows — the
+    // intake owns dedup (ref qualified by direction + amount), account linking,
+    // categorisation and persistence.
+    final plan = await intake.prepare(selected);
+    final res = await intake.commit(selected,
+        source: 'statement', accounts: plan.newAccounts);
 
     if (!mounted) return;
     setState(() {
-      _importedCount = count;
+      _importedCount = res.saved;
       _stage = _Stage.success;
     });
   }
-
-  /// Creates any bank / card accounts referenced by [parsed] that aren't in the
-  /// DB yet. Deduped by bank + masked number, so re-importing never duplicates.
-  Future<void> _maybeCreateDetectedAccounts(
-      List<ParsedTransaction> parsed) async {
-    final accountDao = ref.read(accountDaoProvider);
-    final seen = <String>{};
-    for (final t in parsed) {
-      final number = t.accountNumber;
-      if (number == null || number.isEmpty) continue;
-      final key = '${t.bankName.toLowerCase()}_${number.toLowerCase()}';
-      if (!seen.add(key)) continue;
-      if (await accountDao.findByBankAndNumber(t.bankName, number) != null) {
-        continue;
-      }
-      try {
-        await accountDao.insertAccount(
-          AccountsCompanion.insert(
-            name: '${t.bankName} $number',
-            type: t.accountType == 'credit_card' ? 'credit_card' : 'bank',
-            balance: 0,
-            bankName: Value(t.bankName),
-            accountNumber: Value(number),
-            imagePath: Value(BankAssets.getImagePath(t.bankName)),
-          ),
-        );
-      } catch (_) {
-        // Skip a failed account; the rest still proceed.
-      }
-    }
-  }
-
-  /// Dedup key for a UPI reference. Qualified by direction and amount so a
-  /// charge and a refund that share a ref stay distinct.
-  String _refKey(String ref, String type, double amount) =>
-      '$ref|$type|${amount.toStringAsFixed(2)}';
 
   int get _selectedCount => _items.where((s) => s.selected).length;
 
