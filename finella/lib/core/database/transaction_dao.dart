@@ -1,12 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'app_database.dart';
 import 'firestore_support.dart';
+import 'stores.dart';
 
 /// Firestore-backed transaction store, scoped to `users/{uid}/transactions`.
 ///
 /// Keeps the original DAO surface (Companion inserts, int ids, model returns)
 /// so the rest of the app is unchanged — only the storage backend differs.
-class TransactionDao {
+class TransactionDao implements TxnStore {
   final FirebaseFirestore _db;
   final String? _uid;
   TransactionDao(this._db, this._uid);
@@ -25,6 +26,7 @@ class TransactionDao {
     });
   }
 
+  @override
   Future<List<Transaction>> getAllTransactions() async {
     final col = _col;
     if (col == null) return const [];
@@ -34,6 +36,7 @@ class TransactionDao {
     return list;
   }
 
+  @override
   Future<int> insertTransaction(TransactionsCompanion e) async {
     final col = _col;
     if (col == null) return 0;

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'sms_capture.dart';
-import 'transaction_importer.dart';
+import 'transaction_intake.dart';
 import '../platform/platform_check.dart';
 
 /// Real-time bank-SMS listener (Android only).
@@ -17,11 +17,11 @@ import '../platform/platform_check.dart';
 /// Requires the `IncomingSmsReceiver` in AndroidManifest.xml and SMS permission
 /// (first granted on the import screen).
 class SmsRealtimeService {
-  final TransactionImporter _importer;
+  final TransactionIntake _intake;
   final Telephony _telephony = Telephony.instance;
   bool _listening = false;
 
-  SmsRealtimeService(this._importer);
+  SmsRealtimeService(this._intake);
 
   /// Starts the listener and drains anything captured while the app was closed.
   /// Idempotent; no-op off-Android or without permission.
@@ -35,7 +35,7 @@ class SmsRealtimeService {
     }
 
     _telephony.listenIncomingSms(
-      onNewMessage: (m) => SmsCapture.captureForeground(_importer, m),
+      onNewMessage: (m) => SmsCapture.captureForeground(_intake, m),
       onBackgroundMessage: smsBackgroundHandler,
       listenInBackground: true,
     );
@@ -45,9 +45,9 @@ class SmsRealtimeService {
 
   /// Saves any background-captured SMS sitting in the queue. Safe to call
   /// repeatedly (e.g. on every app resume).
-  Future<void> drainPending() => SmsCapture.drainQueue(_importer);
+  Future<void> drainPending() => SmsCapture.drainQueue(_intake);
 }
 
 final smsRealtimeServiceProvider = Provider<SmsRealtimeService>(
-  (ref) => SmsRealtimeService(ref.watch(transactionImporterProvider)),
+  (ref) => SmsRealtimeService(ref.watch(transactionIntakeProvider)),
 );

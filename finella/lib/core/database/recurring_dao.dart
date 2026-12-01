@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' hide Transaction;
 import 'firestore_support.dart';
+import 'stores.dart';
 
 /// A standing UPI/e-mandate (subscription) the user set up — NOT a debit.
 /// Stored at `users/{uid}/recurring`, deduped by [umn].
@@ -21,7 +22,7 @@ class RecurringMandate {
   });
 }
 
-class RecurringDao {
+class RecurringDao implements RecurringStore {
   final FirebaseFirestore _db;
   final String? _uid;
   RecurringDao(this._db, this._uid);
@@ -49,6 +50,7 @@ class RecurringDao {
 
   /// Adds a mandate, skipping if one with the same [umn] already exists.
   /// Returns true if a new mandate was created.
+  @override
   Future<bool> addIfNew({
     required String name,
     required double amount,

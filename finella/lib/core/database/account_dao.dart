@@ -2,9 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'app_database.dart';
 import 'firestore_support.dart';
+import 'stores.dart';
 
 /// Firestore-backed account store, scoped to `users/{uid}/accounts`.
-class AccountDao {
+class AccountDao implements AccountStore {
   final FirebaseFirestore _db;
   final String? _uid;
   AccountDao(this._db, this._uid);
@@ -23,6 +24,7 @@ class AccountDao {
     });
   }
 
+  @override
   Future<List<Account>> getAllAccounts() async {
     final col = _col;
     if (col == null) return const [];
@@ -32,6 +34,7 @@ class AccountDao {
     return list;
   }
 
+  @override
   Future<int> insertAccount(AccountsCompanion e) async {
     final col = _col;
     if (col == null) return 0;

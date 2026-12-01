@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'email_parser_service.dart' show ParsedTransaction;
 import 'notification_service.dart';
 import 'sms_parser_service.dart';
-import 'transaction_importer.dart';
+import 'transaction_intake.dart';
 import '../platform/platform_check.dart';
 
 /// SharedPreferences key holding a queue of raw bank SMS captured by the
@@ -65,11 +65,11 @@ class SmsCapture {
 
   /// Foreground (main isolate): save straight to Firestore + notify.
   static Future<void> captureForeground(
-      TransactionImporter importer, SmsMessage message) async {
+      TransactionIntake intake, SmsMessage message) async {
     try {
       final parsed = _parse(message.address, message.body, message.date);
       if (parsed == null) return;
-      final saved = await importer.save(parsed);
+      final saved = await intake.ingestOne(parsed, source: 'sms');
       debugPrint('SmsCapture(fg): ${saved ? "saved" : "skipped (dup)"} '
           '${parsed.type} ₹${parsed.amount}');
       if (saved) await _notify(parsed);
@@ -79,8 +79,8 @@ class SmsCapture {
   }
 
   /// Main isolate on open/resume: drain any background-captured SMS into
-  /// Firestore. Cleared up front; the importer's own dedup guards re-adds.
-  static Future<void> drainQueue(TransactionImporter importer) async {
+  /// Firestore. Cleared up front; intake's own dedup guards re-adds.
+  static Future<void> drainQueue(TransactionIntake intake) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final queue = prefs.getStringList(kSmsPendingKey) ?? const [];
@@ -95,7 +95,7 @@ class SmsCapture {
             (m['body'] ?? '').toString(),
             (m['date'] as num?)?.toInt(),
           );
-          if (parsed != null) await importer.save(parsed);
+          if (parsed != null) await intake.ingestOne(parsed, source: 'sms');
         } catch (_) {
           // Skip a bad queue entry; the rest still drain.
         }
