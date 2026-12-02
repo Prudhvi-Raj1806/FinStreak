@@ -188,8 +188,8 @@ class _IconGrid extends StatelessWidget {
     return SizedBox(
       height: 112,
       child: GridView.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 6,
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 64,
           crossAxisSpacing: 8,
           mainAxisSpacing: 8,
         ),

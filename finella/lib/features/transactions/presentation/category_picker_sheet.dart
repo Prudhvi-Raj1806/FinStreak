@@ -303,8 +303,8 @@ class CategoryPickerSheet extends ConsumerWidget {
             controller: scrollCtrl,
             padding: const EdgeInsets.all(16),
             gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
+                const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 96,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
               childAspectRatio: 0.85,

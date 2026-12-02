@@ -26,6 +26,13 @@ const _monthAbbr = [
   'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
 ];
 
+/// Content width below which the four metric cards go 2 × 2.
+const double _metricRowMinWidth = 760;
+
+/// Content width below which the paired cards stack instead of sitting side
+/// by side.
+const double _pairMinWidth = 960;
+
 String _money(double v) =>
     '${v < 0 ? '−' : ''}₹${formatIndianAmount(v.abs())}';
 
@@ -120,36 +127,40 @@ class WebOverviewScreen extends ConsumerWidget {
     );
   }
 
-  /// Four metric cards: one row on desktop, a 2 × 2 grid on a phone.
+  /// Four metric cards: one row when the content has room, a 2 × 2 grid when
+  /// it does not (phones, and the icon-rail width).
   Widget _metricRow(bool narrow, List<Widget> cards) {
-    if (narrow) {
-      return Column(
+    return LayoutBuilder(builder: (context, c) {
+      if (narrow || c.maxWidth < _metricRowMinWidth) {
+        return Column(
+          children: [
+            Row(children: [
+              Expanded(child: cards[0]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[1]),
+            ]),
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(child: cards[2]),
+              const SizedBox(width: 12),
+              Expanded(child: cards[3]),
+            ]),
+          ],
+        );
+      }
+      return Row(
         children: [
-          Row(children: [
-            Expanded(child: cards[0]),
-            const SizedBox(width: 12),
-            Expanded(child: cards[1]),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            Expanded(child: cards[2]),
-            const SizedBox(width: 12),
-            Expanded(child: cards[3]),
-          ]),
+          for (var i = 0; i < cards.length; i++) ...[
+            if (i > 0) const SizedBox(width: 16),
+            Expanded(child: cards[i]),
+          ],
         ],
       );
-    }
-    return Row(
-      children: [
-        for (var i = 0; i < cards.length; i++) ...[
-          if (i > 0) const SizedBox(width: 16),
-          Expanded(child: cards[i]),
-        ],
-      ],
-    );
+    });
   }
 
-  /// Two cards side by side on desktop (with a flex ratio), stacked on a phone.
+  /// Two cards side by side with a flex ratio when the content is wide enough,
+  /// stacked otherwise.
   Widget _pair(
     bool narrow,
     Widget a,
@@ -158,20 +169,22 @@ class WebOverviewScreen extends ConsumerWidget {
     int flexB = 1,
     CrossAxisAlignment align = CrossAxisAlignment.start,
   }) {
-    if (narrow) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [a, const SizedBox(height: 16), b],
+    return LayoutBuilder(builder: (context, c) {
+      if (narrow || c.maxWidth < _pairMinWidth) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [a, const SizedBox(height: 16), b],
+        );
+      }
+      return Row(
+        crossAxisAlignment: align,
+        children: [
+          Expanded(flex: flexA, child: a),
+          const SizedBox(width: 16),
+          Expanded(flex: flexB, child: b),
+        ],
       );
-    }
-    return Row(
-      crossAxisAlignment: align,
-      children: [
-        Expanded(flex: flexA, child: a),
-        const SizedBox(width: 16),
-        Expanded(flex: flexB, child: b),
-      ],
-    );
+    });
   }
 
   ({double total, int count}) _sumType(AccountsState acc, String type) {
@@ -260,8 +273,8 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 5),
               Text(
                 'Welcome back, $name.',
-                style: const TextStyle(
-                  fontSize: 30,
+                style: TextStyle(
+                  fontSize: webIsNarrow(context) ? 26 : 30,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -1.1,
                   color: WebTokens.ink,

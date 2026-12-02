@@ -72,50 +72,19 @@ String _titleFor(String path) {
   return 'FinStreak';
 }
 
-/// Desktop frame for the web dashboard: a dark sidebar, a top bar and the page
-/// on the right. [child] is the page, or the tab shell for the main sections.
-class WebShell extends ConsumerWidget {
-  final Widget child;
-
-  const WebShell({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Seeds default accounts once for a fresh user (same as the phone shell).
-    ref.watch(userSeedProvider);
-    final path = GoRouterState.of(context).uri.path;
-
-    return Scaffold(
-      backgroundColor: WebTokens.bg,
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _Sidebar(path: path),
-          Expanded(
-            child: Column(
-              children: [
-                _TopBar(title: _titleFor(path)),
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1400),
-                      child: child,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Below this width the web app uses the phone layout (bottom navigation and
-/// full-width pages). At and above it, the desktop sidebar frame.
+/// full-width pages). At and above it, the desktop frame.
 const double kWebDesktopBreakpoint = 900;
+
+/// From this width the sidebar shows its labels. Between
+/// [kWebDesktopBreakpoint] and this width it collapses to an icon rail.
+const double kWebSidebarExpandedBreakpoint = 1200;
+
+/// Below this width the top bar's primary action shows only its icon.
+const double _webCompactTopBarBreakpoint = 1100;
+
+const double _sidebarWidth = 236;
+const double _railWidth = 76;
 
 /// True when the web app is shown at a phone-sized width.
 bool webIsNarrow(BuildContext context) =>
@@ -144,65 +113,98 @@ class WebTabFrame extends StatelessWidget {
       : WebShell(child: shell);
 }
 
-class _Sidebar extends StatelessWidget {
-  final String path;
-  const _Sidebar({required this.path});
+/// Desktop frame for the web dashboard: a dark sidebar, a top bar and the page
+/// on the right. The sidebar is a full sidebar on wide screens and an icon rail
+/// on mid-width screens. [child] is the page, or the tab shell for the main
+/// sections.
+class WebShell extends ConsumerWidget {
+  final Widget child;
+
+  const WebShell({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 236,
-      color: WebTokens.side,
-      padding: const EdgeInsets.fromLTRB(14, 24, 14, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Seeds default accounts once for a fresh user (same as the phone shell).
+    ref.watch(userSeedProvider);
+    final path = GoRouterState.of(context).uri.path;
+    final width = MediaQuery.sizeOf(context).width;
+    final railOnly = width < kWebSidebarExpandedBreakpoint;
+
+    return Scaffold(
+      backgroundColor: WebTokens.bg,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 22),
-            child: Row(
+          _Sidebar(path: path, collapsed: railOnly),
+          Expanded(
+            child: Column(
               children: [
-                Container(
-                  width: 33,
-                  height: 33,
-                  decoration: BoxDecoration(
-                    color: WebTokens.mark,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.trending_up,
-                      color: Color(0xFF153B26), size: 22),
-                ),
-                const SizedBox(width: 10),
-                const Text(
-                  'FinStreak',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.6,
+                _TopBar(title: _titleFor(path), width: width),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1400),
+                      child: child,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Sidebar extends StatelessWidget {
+  final String path;
+  final bool collapsed;
+  const _Sidebar({required this.path, required this.collapsed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: collapsed ? _railWidth : _sidebarWidth,
+      color: WebTokens.side,
+      padding: EdgeInsets.fromLTRB(
+        collapsed ? 10 : 14,
+        collapsed ? 20 : 24,
+        collapsed ? 10 : 14,
+        14,
+      ),
+      child: Column(
+        crossAxisAlignment:
+            collapsed ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        children: [
+          _Brand(collapsed: collapsed),
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                for (final group in _groups) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 5),
-                    child: Text(
-                      group.$1.toUpperCase(),
-                      style: const TextStyle(
-                        fontSize: 10,
-                        letterSpacing: 1.3,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF8FA69A),
+                for (var g = 0; g < _groups.length; g++) ...[
+                  if (collapsed)
+                    Container(
+                      height: 1,
+                      margin: const EdgeInsets.symmetric(vertical: 10),
+                      color: WebTokens.sideActive,
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 14, 12, 5),
+                      child: Text(
+                        _groups[g].$1.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 10,
+                          letterSpacing: 1.3,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF8FA69A),
+                        ),
                       ),
                     ),
-                  ),
-                  for (final item in group.$2)
-                    _SidebarItem(item: item, path: path),
+                  for (final item in _groups[g].$2)
+                    _SidebarItem(item: item, path: path, collapsed: collapsed),
                 ],
               ],
             ),
@@ -211,6 +213,54 @@ class _Sidebar extends StatelessWidget {
             item: const _NavItem(
                 'Settings', Icons.settings_outlined, RouteNames.settings),
             path: path,
+            collapsed: collapsed,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Brand extends StatelessWidget {
+  final bool collapsed;
+  const _Brand({required this.collapsed});
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = Container(
+      width: 33,
+      height: 33,
+      decoration: BoxDecoration(
+        color: WebTokens.mark,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(Icons.trending_up, color: Color(0xFF153B26), size: 22),
+    );
+
+    if (collapsed) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: Tooltip(message: 'FinStreak', child: mark),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 22),
+      child: Row(
+        children: [
+          mark,
+          const SizedBox(width: 10),
+          const Flexible(
+            child: Text(
+              'FinStreak',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+              ),
+            ),
           ),
         ],
       ),
@@ -221,7 +271,12 @@ class _Sidebar extends StatelessWidget {
 class _SidebarItem extends StatelessWidget {
   final _NavItem item;
   final String path;
-  const _SidebarItem({required this.item, required this.path});
+  final bool collapsed;
+  const _SidebarItem({
+    required this.item,
+    required this.path,
+    required this.collapsed,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +286,29 @@ class _SidebarItem extends StatelessWidget {
     final color = soon
         ? const Color(0xFF8FA69A)
         : (active ? Colors.white : WebTokens.sideInk);
+    final onTap = soon ? null : () => context.go(route);
+
+    if (collapsed) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Tooltip(
+          message: soon ? '${item.label} (coming soon)' : item.label,
+          child: Material(
+            color: active ? WebTokens.sideActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: onTap,
+              child: SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: Icon(item.icon, size: 19, color: color),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1),
@@ -239,7 +317,7 @@ class _SidebarItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
-          onTap: soon ? null : () => context.go(route),
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(
@@ -249,6 +327,7 @@ class _SidebarItem extends StatelessWidget {
                 Expanded(
                   child: Text(
                     item.label,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: color,
                       fontSize: 13,
@@ -272,50 +351,67 @@ class _SidebarItem extends StatelessWidget {
 
 class _TopBar extends ConsumerWidget {
   final String title;
-  const _TopBar({required this.title});
+  final double width;
+  const _TopBar({required this.title, required this.width});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(userProfileProvider).valueOrNull;
     final fullName = profile?.fullName.trim() ?? '';
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'F';
+    final compact = width < _webCompactTopBarBreakpoint;
+    final hPad = width < kWebSidebarExpandedBreakpoint ? 20.0 : 28.0;
+
+    final addStyle = FilledButton.styleFrom(
+      backgroundColor: WebTokens.green,
+      foregroundColor: Colors.white,
+      padding: EdgeInsets.symmetric(
+          horizontal: compact ? 12 : 16, vertical: 10),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    );
 
     return Container(
       height: 66,
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: EdgeInsets.symmetric(horizontal: hPad),
       decoration: const BoxDecoration(
         color: WebTokens.surface,
         border: Border(bottom: BorderSide(color: WebTokens.line)),
       ),
       child: Row(
         children: [
-          Text(
+          const Text(
             'Workspace  /  ',
-            style: const TextStyle(color: WebTokens.muted, fontSize: 13),
+            maxLines: 1,
+            style: TextStyle(color: WebTokens.muted, fontSize: 13),
           ),
-          Text(
-            title,
-            style: const TextStyle(
-              color: WebTokens.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: WebTokens.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           const Spacer(),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: WebTokens.green,
-              foregroundColor: Colors.white,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+          if (compact)
+            IconButton.filled(
+              style: addStyle,
+              tooltip: 'Add transaction',
+              onPressed: () => context.push(RouteNames.newTransaction),
+              icon: const Icon(Icons.add, size: 18),
+            )
+          else
+            FilledButton.icon(
+              style: addStyle,
+              onPressed: () => context.push(RouteNames.newTransaction),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add transaction',
+                  style: TextStyle(fontWeight: FontWeight.w600)),
             ),
-            onPressed: () => context.push(RouteNames.newTransaction),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Add transaction',
-                style: TextStyle(fontWeight: FontWeight.w600)),
-          ),
           const SizedBox(width: 14),
           InkWell(
             customBorder: const CircleBorder(),

@@ -119,8 +119,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             // ── 4. FEATURE LIST (2 columns) ───────────────
             Container(
               padding: const EdgeInsets.all(16),
-              child: GridView.count(
-                crossAxisCount: 2,
+              child: GridView.extent(
+                maxCrossAxisExtent: 260,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 childAspectRatio: 3.5,
