@@ -56,7 +56,7 @@ export function Closing() {
           Built for how India actually earns.
         </motion.h2>
 
-        <div className="mt-16 grid gap-6 lg:grid-cols-[5fr_7fr]">
+        <div className="mt-16 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[5fr_7fr]">
           <motion.div
             initial={{ y: 40 }}
             whileInView={{ y: 0 }}
@@ -88,7 +88,7 @@ export function Closing() {
             whileInView={{ x: 0 }}
             viewport={{ once: true, amount: 0.4 }}
             transition={{ duration: 0.8, delay: 0.15, ease: EASE }}
-            className="flex flex-col rounded-[var(--r)] bg-gold p-8 text-[#0c1a14] sm:p-10"
+            className="flex flex-col rounded-[var(--r)] bg-gold p-8 text-[#0c1a14] max-lg:![transform:none] sm:p-10"
           >
             <div className="flex items-center justify-between gap-4">
               <h3 className="font-display text-2xl font-semibold">FinStreak+</h3>

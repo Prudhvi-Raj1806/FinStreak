@@ -11,18 +11,19 @@ import { Closing } from "@/components/motion/Closing";
 function Header() {
   return (
     <header className="sticky top-0 z-20 border-b border-rule bg-bg/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <a href="/" aria-label="FinStreak home">
           <Logo />
         </a>
-        <nav className="flex items-center gap-5 text-sm font-medium text-ink">
+        <nav className="flex items-center gap-1.5 text-sm font-medium text-ink sm:gap-5">
           <a href="#how" className="hidden hover:text-accent-text sm:inline">How it works</a>
           <a href="#finscore" className="hidden hover:text-accent-text sm:inline">FinScore</a>
           <a href="#pricing" className="hidden hover:text-accent-text sm:inline">Pricing</a>
-          <a href={DASHBOARD_URL} className="hover:text-accent-text">Sign in</a>
+          <a href={DASHBOARD_URL} className="inline-flex min-h-11 shrink-0 items-center px-2 hover:text-accent-text">Sign in</a>
           <ThemeToggle />
-          <a href="#download" className="rounded-full bg-accent px-4 py-2 text-on-accent transition-colors hover:brightness-110">
-            Join the Waitlist
+          <a href="#download" className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-accent px-3 text-on-accent transition-colors hover:brightness-110 sm:px-4">
+            <span className="sm:hidden">Join waitlist</span>
+            <span className="hidden sm:inline">Join the Waitlist</span>
           </a>
         </nav>
       </div>

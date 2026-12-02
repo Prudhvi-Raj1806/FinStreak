@@ -15,7 +15,7 @@ export function Logo({ width = 170, height = 30 }: { width?: number; height?: nu
         height={height}
         priority
         unoptimized
-        className="only-light"
+        className="only-light h-6 w-auto sm:h-[30px]"
       />
       <Image
         src="/brand/finstreak-lockup-light.svg"
@@ -24,7 +24,7 @@ export function Logo({ width = 170, height = 30 }: { width?: number; height?: nu
         height={height}
         priority
         unoptimized
-        className="only-dark"
+        className="only-dark h-6 w-auto sm:h-[30px]"
       />
     </>
   );
@@ -60,11 +60,11 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-6 py-8 text-sm text-dim sm:flex-row sm:items-center sm:justify-between">
         <p>© FinStreak. All rights reserved.</p>
         <nav className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/privacy" className="hover:text-ink">Privacy</Link>
-          <Link href="/terms" className="hover:text-ink">Terms</Link>
-          <Link href="/account-deletion" className="hover:text-ink">Delete account</Link>
+          <Link href="/privacy" className="inline-flex min-h-11 items-center px-1 hover:text-ink">Privacy</Link>
+          <Link href="/terms" className="inline-flex min-h-11 items-center px-1 hover:text-ink">Terms</Link>
+          <Link href="/account-deletion" className="inline-flex min-h-11 items-center px-1 hover:text-ink">Delete account</Link>
           {supportEmail ? (
-            <a href={`mailto:${supportEmail}`} className="hover:text-ink">Support</a>
+            <a href={`mailto:${supportEmail}`} className="inline-flex min-h-11 items-center px-1 hover:text-ink">Support</a>
           ) : null}
         </nav>
       </div>

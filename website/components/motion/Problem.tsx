@@ -29,7 +29,7 @@ function GigChip({
   return (
     <motion.div
       style={{ x, y, rotate }}
-      className="flex items-center justify-between rounded-xl border border-rule bg-surface px-4 py-3 text-sm"
+      className="flex items-center justify-between rounded-xl border border-rule bg-surface px-4 py-3 text-sm max-md:![transform:none]"
     >
       <span className="font-medium text-ink">{label} payout</span>
       <span className="font-semibold tnum text-ink">{amt}</span>
@@ -45,7 +45,7 @@ export function Problem() {
   const slipRotate = useTransform(p, [0.2, 0.3, 0.42, 0.5], [0, -2.5, 2, 0]);
 
   return (
-    <section ref={ref} className="mx-auto grid max-w-6xl items-center gap-16 px-6 py-32 md:grid-cols-2 md:px-8">
+    <section ref={ref} className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-16 px-6 py-32 md:grid-cols-2 md:px-8">
       <div>
         <motion.div
           style={{ opacity: slipOpacity, rotate: slipRotate }}
