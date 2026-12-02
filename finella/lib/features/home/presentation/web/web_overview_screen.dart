@@ -8,6 +8,7 @@ import '../../../../core/providers/database_providers.dart';
 import '../../../../core/providers/streak_provider.dart';
 import '../../../../core/providers/subscription_provider.dart';
 import '../../../../core/router/route_names.dart';
+import '../../../../core/web/web_shell.dart' show webIsNarrow;
 import '../../../../core/web/web_tokens.dart';
 import '../../../../shared/widgets/merchant_transaction_row.dart'
     show formatIndianAmount;
@@ -57,93 +58,119 @@ class WebOverviewScreen extends ConsumerWidget {
     final bank = _sumType(acc, 'bank');
     final cash = _sumType(acc, 'cash');
 
+    // Phone widths stack the cards and use a 2 × 2 metric grid; the desktop
+    // keeps the wide rows.
+    final narrow = webIsNarrow(context);
+    final pad = narrow ? 16.0 : 32.0;
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(32, 28, 32, 48),
+      padding: EdgeInsets.fromLTRB(pad, narrow ? 20 : 28, pad, narrow ? 32 : 48),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Header(name: name, now: now),
           const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: _Metric(
-                  label: 'Liquid net worth',
-                  value: _money(acc.totalAmount),
-                  sub: '${acc.accounts.length} accounts',
-                  icon: Icons.account_balance_wallet_outlined,
-                  hero: true,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _Metric(
-                  label: 'Bank accounts',
-                  value: _money(bank.total),
-                  sub: '${bank.count} bank accounts',
-                  icon: Icons.account_balance_outlined,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _Metric(
-                  label: 'Cash',
-                  value: _money(cash.total),
-                  sub: '${cash.count} cash accounts',
-                  icon: Icons.payments_outlined,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(child: _ScoreCard(score: home.aiScore)),
-            ],
+          _metricRow(narrow, [
+            _Metric(
+              label: 'Liquid net worth',
+              value: _money(acc.totalAmount),
+              sub: '${acc.accounts.length} accounts',
+              icon: Icons.account_balance_wallet_outlined,
+              hero: true,
+            ),
+            _Metric(
+              label: 'Bank accounts',
+              value: _money(bank.total),
+              sub: '${bank.count} bank accounts',
+              icon: Icons.account_balance_outlined,
+            ),
+            _Metric(
+              label: 'Cash',
+              value: _money(cash.total),
+              sub: '${cash.count} cash accounts',
+              icon: Icons.payments_outlined,
+            ),
+            _ScoreCard(score: home.aiScore),
+          ]),
+          const SizedBox(height: 16),
+          _pair(
+            narrow,
+            _NetWorthCard(netWorth: acc.totalAmount, txs: rawTxs),
+            _StreakCard(openedDates: streak.openedDates, now: now),
+            flexA: 17,
+            flexB: 10,
           ),
           const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 17,
-                child: _NetWorthCard(
-                  netWorth: acc.totalAmount,
-                  txs: rawTxs,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 10,
-                child: _StreakCard(openedDates: streak.openedDates, now: now),
-              ),
-            ],
+          _pair(
+            narrow,
+            _ActivityCard(transactions: home.recentTransactions),
+            _InsightsCard(isPremium: isPremium, insights: home.aiInsights),
+            flexA: 17,
+            flexB: 10,
           ),
           const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 17,
-                child: _ActivityCard(transactions: home.recentTransactions),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 10,
-                child: _InsightsCard(
-                  isPremium: isPremium,
-                  insights: home.aiInsights,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _BudgetsCard(budgets: budgets)),
-              const SizedBox(width: 16),
-              Expanded(child: _GoalsCard(goals: home.goals)),
-            ],
+          _pair(
+            narrow,
+            _BudgetsCard(budgets: budgets),
+            _GoalsCard(goals: home.goals),
+            align: CrossAxisAlignment.center,
           ),
         ],
       ),
+    );
+  }
+
+  /// Four metric cards: one row on desktop, a 2 × 2 grid on a phone.
+  Widget _metricRow(bool narrow, List<Widget> cards) {
+    if (narrow) {
+      return Column(
+        children: [
+          Row(children: [
+            Expanded(child: cards[0]),
+            const SizedBox(width: 12),
+            Expanded(child: cards[1]),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: cards[2]),
+            const SizedBox(width: 12),
+            Expanded(child: cards[3]),
+          ]),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(width: 16),
+          Expanded(child: cards[i]),
+        ],
+      ],
+    );
+  }
+
+  /// Two cards side by side on desktop (with a flex ratio), stacked on a phone.
+  Widget _pair(
+    bool narrow,
+    Widget a,
+    Widget b, {
+    int flexA = 1,
+    int flexB = 1,
+    CrossAxisAlignment align = CrossAxisAlignment.start,
+  }) {
+    if (narrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [a, const SizedBox(height: 16), b],
+      );
+    }
+    return Row(
+      crossAxisAlignment: align,
+      children: [
+        Expanded(flex: flexA, child: a),
+        const SizedBox(width: 16),
+        Expanded(flex: flexB, child: b),
+      ],
     );
   }
 
@@ -390,12 +417,19 @@ class _ScoreCard extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: WebTokens.muted),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: WebTokens.ink,
+                // Scale the word down rather than breaking "Excellent" mid-word
+                // in a narrow phone card.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    label,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: WebTokens.ink,
+                    ),
                   ),
                 ),
                 Text(

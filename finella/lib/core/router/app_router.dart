@@ -36,9 +36,9 @@ import 'scaffold_with_bottom_nav.dart';
 // after all 5 tabs have been visited (all branch navigators alive at once).
 final appRootNavigatorKey = GlobalKey<NavigatorState>();
 
-/// On the web dashboard, full-screen pages keep the desktop sidebar frame.
-/// The phone app shows the page as it is.
-Widget _webPage(Widget page) => kIsWeb ? WebShell(child: page) : page;
+/// On the web dashboard, full-screen pages keep the desktop sidebar frame when
+/// the window is wide, and show the page as-is at phone width (like the app).
+Widget _webPage(Widget page) => kIsWeb ? WebPageFrame(child: page) : page;
 
 final routerProvider = Provider<GoRouter>((ref) {
   // Rebuild a fresh router per signed-in user so navigation resets to Home on
@@ -52,7 +52,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => kIsWeb
-            ? WebShell(child: shell)
+            ? WebTabFrame(shell: shell)
             : ScaffoldWithBottomNav(navigationShell: shell),
         // Branch order MUST match the bottom-nav tab order:
         // 0 Home · 1 Txns(Activity) · 2 FIN AI · 3 Insights · 4 More

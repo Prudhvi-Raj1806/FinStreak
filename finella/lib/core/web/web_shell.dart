@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/viewmodel/auth_view_model.dart';
 import '../providers/database_providers.dart';
 import '../router/route_names.dart';
+import '../router/scaffold_with_bottom_nav.dart';
 import 'web_tokens.dart';
 
 /// One sidebar entry. A null [route] marks a feature that is not built yet.
@@ -110,6 +111,37 @@ class WebShell extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Below this width the web app uses the phone layout (bottom navigation and
+/// full-width pages). At and above it, the desktop sidebar frame.
+const double kWebDesktopBreakpoint = 900;
+
+/// True when the web app is shown at a phone-sized width.
+bool webIsNarrow(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < kWebDesktopBreakpoint;
+
+/// A full-screen page on the web: the desktop frame when wide, the page on its
+/// own at phone width.
+class WebPageFrame extends StatelessWidget {
+  final Widget child;
+  const WebPageFrame({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      webIsNarrow(context) ? child : WebShell(child: child);
+}
+
+/// The tab shell on the web: the desktop frame when wide, the same bottom
+/// navigation the phone uses when narrow.
+class WebTabFrame extends StatelessWidget {
+  final StatefulNavigationShell shell;
+  const WebTabFrame({super.key, required this.shell});
+
+  @override
+  Widget build(BuildContext context) => webIsNarrow(context)
+      ? ScaffoldWithBottomNav(navigationShell: shell)
+      : WebShell(child: shell);
 }
 
 class _Sidebar extends StatelessWidget {
