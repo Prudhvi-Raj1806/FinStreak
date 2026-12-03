@@ -227,14 +227,15 @@ class _Brand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = Container(
-      width: 33,
-      height: 33,
-      decoration: BoxDecoration(
-        color: WebTokens.mark,
-        borderRadius: BorderRadius.circular(10),
+    final mark = ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: Image.asset(
+        'assets/images/brand/app_icon_green_rounded.png',
+        width: 33,
+        height: 33,
+        filterQuality: FilterQuality.high,
+        semanticLabel: 'FinStreak',
       ),
-      child: const Icon(Icons.trending_up, color: Color(0xFF153B26), size: 22),
     );
 
     if (collapsed) {
