@@ -50,13 +50,13 @@ export function Waitlist() {
           aria-invalid={state === "error"}
           aria-describedby="wl-help"
           placeholder="you@example.com"
-          className="min-h-12 flex-1 rounded-[var(--r)] border-2 border-transparent bg-white px-4 text-[#0c1a14] placeholder:text-[#55665c] aria-[invalid=true]:border-[#ffd166]"
+          className="min-h-12 flex-1 rounded-full border-2 border-transparent bg-white px-5 text-[#06251a] placeholder:text-[#4f5f56] aria-[invalid=true]:border-[#b42318]"
         />
         <button type="submit" className="btn btn-white" disabled={state === "loading"}>
-          {state === "loading" ? "Joining..." : "Join the Waitlist"}
+          {state === "loading" ? "Joining…" : "Join the Waitlist"}
         </button>
       </div>
-      <p id="wl-help" className="mt-3 flex items-center gap-2 text-sm text-white">
+      <p id="wl-help" role={state === "error" ? "alert" : undefined} className="mt-3 flex items-center gap-2 text-sm text-white">
         {state === "error" ? (
           <>
             <WarningCircle size={18} weight="fill" aria-hidden />

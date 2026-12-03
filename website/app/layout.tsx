@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Open_Sans } from "next/font/google";
 import { MotionProvider } from "@/components/motion/MotionProvider";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+// Open Sans is the FinStreak interface face (Brand Kit v2). Medium 500 labels, SemiBold 600 headings, Regular 400 body.
+const openSans = Open_Sans({
+  variable: "--font-open-sans",
   subsets: ["latin"],
-});
-
-const poppins = Poppins({
-  variable: "--font-poppins",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const SITE_URL = "https://finstreak.app";
@@ -67,7 +63,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('finstreak-theme
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${poppins.variable} h-full`}>
+    <html lang="en" suppressHydrationWarning className={`${openSans.variable} h-full`}>
       <body className="min-h-dvh">
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script

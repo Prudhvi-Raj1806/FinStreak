@@ -49,12 +49,20 @@ export function HabitStage() {
             <p className="mt-6 max-w-md text-lg leading-8 text-dim">
               FinStreak is a personal finance app for how India earns. Two minutes a day builds your money habit.
             </p>
-            <a
-              href="#download"
-              className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-accent px-7 font-semibold text-on-accent transition-transform active:scale-[0.98]"
-            >
-              Join the Waitlist
-            </a>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href="#download"
+                className="inline-flex h-12 items-center rounded-full bg-accent px-7 font-semibold text-on-accent transition-transform active:scale-[0.98]"
+              >
+                Join the Waitlist
+              </a>
+              <a
+                href="#how"
+                className="inline-flex h-12 items-center rounded-full border border-rule px-6 font-semibold text-ink transition-colors hover:border-ink"
+              >
+                See how it works
+              </a>
+            </div>
           </motion.div>
 
           <motion.div

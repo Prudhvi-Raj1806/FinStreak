@@ -38,8 +38,8 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <nav className="flex items-center gap-4 text-sm font-medium text-ink sm:gap-6">
-          <a href="/#how" className="hidden hover:text-accent-text sm:inline">How it works</a>
-          <a href="/#pricing" className="hidden hover:text-accent-text sm:inline">Pricing</a>
+          <Link href="/#how" className="hidden hover:text-accent-text sm:inline">How it works</Link>
+          <Link href="/#pricing" className="hidden hover:text-accent-text sm:inline">Pricing</Link>
           <ThemeToggle />
           <a
             href={DASHBOARD_URL}

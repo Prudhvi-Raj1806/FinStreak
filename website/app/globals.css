@@ -6,17 +6,18 @@
  */
 :root {
   color-scheme: light;
-  --bg: #fbfdfb;
+  /* Brand Kit v2 palette: Warm White canvas, Forest Ink text, Streak Green accent, Tick Lime highlight */
+  --bg: #f9f9f7;
   --surface: #ffffff;
-  --soft: #edf5ef;
-  --ink: #0c1a14;
-  --dim: #55665c;
-  --rule: #dde8e0;
-  --accent: #0a7d44;
-  --accent-text: #0a7d44;
+  --soft: #e5f2e5;
+  --ink: #06251a;
+  --dim: #4f5f56;
+  --rule: #dce8df;
+  --accent: #237d33;
+  --accent-text: #237d33;
   --on-accent: #ffffff;
-  --gold: #d4a72c;
-  --lime: #b8e05a;
+  --gold: #73d517;
+  --lime: #73d517;
   --r: 14px;
 }
 
@@ -29,7 +30,7 @@
   --dim: #9db3a6;
   --rule: #213d31;
   --accent: #0a7d44;
-  --accent-text: #5fd39a;
+  --accent-text: #49b632;
   --on-accent: #ffffff;
 }
 
@@ -43,7 +44,7 @@
     --dim: #9db3a6;
     --rule: #213d31;
     --accent: #0a7d44;
-    --accent-text: #5fd39a;
+    --accent-text: #49b632;
     --on-accent: #ffffff;
   }
 }
@@ -69,8 +70,8 @@
   --color-on-accent: var(--on-accent);
   --color-gold: var(--gold);
   --color-lime: var(--lime);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -99,7 +100,7 @@ section[id] { scroll-margin-top: 5rem; }
 
 h1, h2, h3 {
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
   line-height: 1.04;
 }
@@ -113,7 +114,7 @@ h1, h2, h3 {
   white-space: nowrap;
   min-height: 3rem;
   padding: 0 1.4rem;
-  border-radius: var(--r);
+  border-radius: 9999px; /* pill, matching the header CTA and all primary actions */
   font-weight: 600;
   font-size: 1rem;
   line-height: 1;
@@ -124,7 +125,7 @@ h1, h2, h3 {
 .btn-primary:hover { filter: brightness(1.08); }
 .btn-ghost { border: 1px solid var(--rule); background: var(--surface); color: var(--ink); }
 .btn-ghost:hover { border-color: var(--ink); }
-.btn-white { background: #fff; color: #0a6a3a; }
+.btn-white { background: #fff; color: #237d33; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 
 /* App screens are always light, like the real app */
