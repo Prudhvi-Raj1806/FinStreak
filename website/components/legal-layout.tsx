@@ -6,7 +6,7 @@ export function LegalLayout({ title, updated, children }: { title: string; updat
     <>
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-        <div role="note" className="mb-8 rounded-xl border border-rule border-l-4 border-l-lime bg-soft p-4 text-sm text-ink">
+        <div role="note" className="mb-8 rounded-xl border border-lime bg-soft p-4 text-sm text-ink">
           <strong>Draft.</strong> This page needs review by a qualified lawyer before it is published.
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-ink">{title}</h1>
