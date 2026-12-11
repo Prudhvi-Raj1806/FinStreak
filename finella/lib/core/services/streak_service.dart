@@ -60,6 +60,22 @@ double _txDelta(Transaction t) => switch (t.type) {
       _ => -t.amount,
     };
 
+/// Streak length after a successful reconcile on a day not yet in the history.
+///
+/// [gapDays] is the calendar-day gap since the last reconcile, or null if the
+/// user has never reconciled. A missed day(s) reduces the streak by ~20%, but
+/// never below 1: the reconcile that restarts a lapsed streak must not produce 0,
+/// because `clamp(1, 0)` throws and blocks reconciling.
+int nextStreakAfterReconcile({required int current, required int? gapDays}) {
+  if (gapDays == null) return 1;
+  if (gapDays == 1) return current + 1;
+  if (gapDays > 1) {
+    final decayed = (current * 0.8).round();
+    return decayed < 1 ? 1 : decayed;
+  }
+  return current; // same calendar day: nothing to advance
+}
+
 /// Breakdown shown on the reconcile screen and used to derive the expected
 /// closing balance. Shared by the screen (reactive) and the service.
 typedef ReconcileSummary = ({
@@ -176,17 +192,10 @@ class StreakService {
 
     // Only advance the streak the first time we reconcile on a given day.
     if (!history.contains(todayStr)) {
-      if (last != null) {
-        final gap = _dayGap(last, now);
-        if (gap == 1) {
-          current = current + 1;
-        } else if (gap > 1) {
-          // Missed day(s): reduce by ~20% instead of resetting (per spec)
-          current = (current * 0.8).round().clamp(1, current);
-        }
-      } else {
-        current = 1;
-      }
+      current = nextStreakAfterReconcile(
+        current: current,
+        gapDays: last == null ? null : _dayGap(last, now),
+      );
       if (current > longest) longest = current;
       total += 1;
       history.add(todayStr);
