@@ -14,6 +14,7 @@ import { formatRupees } from '@/domain/money';
 import { TxnRow } from '@/ui/TxnRow';
 import { WEB_SIDEBAR_WIDTH, useWideWeb } from '@/ui/WebSidebar';
 import { monthTotals } from '@/domain/activity';
+import { colors, makeStyles } from '@/ui/theme';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -23,17 +24,37 @@ const METRIC_ROW_MIN = 760;
 /** Content width below which the paired cards stack. */
 const PAIR_MIN = 960;
 
+/**
+ * The Overview's colours, read from the active theme so it follows dark mode.
+ * The dark hero card keeps its own fixed colours.
+ */
 const WEB = {
-  surface: '#FFFFFF',
-  ink: '#172820',
-  muted: '#64756B',
-  line: '#E2E8E1',
-  green: '#26743F',
-  soft: '#E8F2E8',
+  get surface() {
+    return colors.surface;
+  },
+  get ink() {
+    return colors.textDark;
+  },
+  get muted() {
+    return colors.textGray;
+  },
+  get line() {
+    return colors.chipBorder;
+  },
+  get green() {
+    return colors.primary;
+  },
+  get soft() {
+    return colors.searchBg;
+  },
   hero: '#104235',
   heroInk: '#B4D0C1',
-  red: '#B54747',
-  bg: '#F5F7F4',
+  get red() {
+    return colors.expense;
+  },
+  get bg() {
+    return colors.background;
+  },
 };
 
 /** Liquid net worth for each of the last 12 months, anchored to the real current value. */
@@ -61,6 +82,7 @@ function lastMonthLabels(now: Date): string[] {
 
 /** Desktop Overview for the web: metrics, net worth, activity, budgets and goals. */
 export function WebOverview() {
+  const styles = useStyles();
   const { txns, accounts, budgets, goals, contributions } = useLedger();
   const { width } = useWindowDimensions();
   const wide = useWideWeb();
@@ -153,6 +175,7 @@ export function WebOverview() {
 }
 
 function Pair({ side, a, b }: { side: boolean; a: ReactNode; b: ReactNode }) {
+  const styles = useStyles();
   return <View style={side ? styles.pairRow : styles.pairStack}>
     <View style={side ? styles.pairLeft : styles.pairFull}>{a}</View>
     <View style={side ? styles.pairRight : styles.pairFull}>{b}</View>
@@ -160,6 +183,7 @@ function Pair({ side, a, b }: { side: boolean; a: ReactNode; b: ReactNode }) {
 }
 
 function Card({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.card}>
       <View style={styles.cardHead}>
@@ -180,6 +204,7 @@ function Metric(props: {
   negative?: boolean;
   wide: boolean;
 }) {
+  const styles = useStyles();
   const ink = props.hero ? '#FFFFFF' : WEB.ink;
   const muted = props.hero ? WEB.heroInk : WEB.muted;
   return (
@@ -197,6 +222,7 @@ function Metric(props: {
 }
 
 function Placeholder({ title, text, wide }: { title: string; text: string; wide?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={[styles.metric, wide === false ? styles.metricNarrow : styles.metricWide, styles.placeholder]}>
       <Text style={styles.metricLabel}>{title}</Text>
@@ -206,6 +232,7 @@ function Placeholder({ title, text, wide }: { title: string; text: string; wide?
 }
 
 function StreakCard() {
+  const styles = useStyles();
   const { streak } = useStreak();
   const now = new Date();
   const days = effectiveStreak(streak, now);
@@ -233,6 +260,7 @@ function StreakCard() {
 }
 
 function StreakCalendar({ now, history }: { now: Date; history: StreakState['history'] }) {
+  const styles = useStyles();
   const logged = new Set(history);
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -278,6 +306,7 @@ function StreakCalendar({ now, history }: { now: Date; history: StreakState['his
 }
 
 function Legend({ color, label, outlined }: { color?: string; label: string; outlined?: boolean }) {
+  const styles = useStyles();
   return (
     <View style={styles.legendItem}>
       <View style={[styles.legendDot, outlined ? { borderWidth: 1.5, borderColor: WEB.green } : { backgroundColor: color }]} />
@@ -287,6 +316,7 @@ function Legend({ color, label, outlined }: { color?: string; label: string; out
 }
 
 function NetWorthCard({ netPaise, trend, now }: { netPaise: number; trend: number[]; now: Date }) {
+  const styles = useStyles();
   const last = trend[trend.length - 1] ?? 0;
   const prev = trend[trend.length - 2] ?? 0;
   const change = last - prev;
@@ -338,6 +368,7 @@ function TrendChart({ values }: { values: number[] }) {
 }
 
 function ActivityCard({ txns }: { txns: Txn[] }) {
+  const styles = useStyles();
   return (
     <Card title="Recent activity" right={<Text style={styles.link}>All activity</Text>}>
       {txns.length === 0 ? (
@@ -350,6 +381,7 @@ function ActivityCard({ txns }: { txns: Txn[] }) {
 }
 
 function BudgetsCard({ summaries }: { summaries: ReturnType<typeof budgetsForMonth>['budgets'] }) {
+  const styles = useStyles();
   return (
     <Card title="Budgets" right={<Text style={styles.link}>See all</Text>}>
       {summaries.length === 0 ? (
@@ -372,6 +404,7 @@ function BudgetsCard({ summaries }: { summaries: ReturnType<typeof budgetsForMon
 }
 
 function GoalsCard({ goals, contributions }: { goals: ReturnType<typeof useLedger>['goals']; contributions: ReturnType<typeof useLedger>['contributions'] }) {
+  const styles = useStyles();
   return (
     <Card title="Your goals" right={<Text style={styles.link}>See all</Text>}>
       {goals.length === 0 ? (
@@ -397,6 +430,7 @@ function GoalsCard({ goals, contributions }: { goals: ReturnType<typeof useLedge
 }
 
 function Bar({ value, color }: { value: number; color: string }) {
+  const styles = useStyles();
   const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
     <View style={styles.track}>
@@ -405,63 +439,65 @@ function Bar({ value, color }: { value: number; color: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: WEB.bg },
-  content: { paddingBottom: 48, gap: 16 },
-  monthCard: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
-  monthLabel: { fontSize: 12, color: WEB.muted, fontWeight: '600' },
-  monthNet: { fontSize: 26, fontWeight: '800', marginTop: 2 },
-  monthSide: { flexDirection: 'row', gap: 28 },
-  monthValue: { fontSize: 16, fontWeight: '700', marginTop: 2 },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 8 },
-  header: { flex: 1 },
-  reconcileButton: { backgroundColor: WEB.green, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  reconcileText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
-  kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5, color: WEB.green },
-  title: { fontSize: 30, fontWeight: '700', color: WEB.ink, marginTop: 5 },
-  subtitle: { fontSize: 13, color: WEB.muted, marginTop: 4 },
-  grid: { gap: 16 },
-  gridRow: { flexDirection: 'row' },
-  gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10, rowGap: 12 },
-  metric: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, minHeight: 126, justifyContent: 'space-between' },
-  metricWide: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
-  metricNarrow: { width: '48%', minHeight: 110 },
-  metricHero: { backgroundColor: WEB.hero, borderColor: WEB.hero },
-  metricTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  metricLabel: { fontSize: 12, color: WEB.muted },
-  metricValue: { fontSize: 28, fontWeight: '700', marginVertical: 6 },
-  metricSub: { fontSize: 11 },
-  placeholder: { justifyContent: 'flex-start', gap: 8 },
-  placeholderText: { fontSize: 13, color: WEB.muted },
-  pairRow: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
-  pairStack: { gap: 16 },
-  pairLeft: { flex: 17, minWidth: 0 },
-  pairRight: { flex: 10, minWidth: 0 },
-  pairFull: { width: '100%' },
-  card: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 20, gap: 12 },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: WEB.ink },
-  pill: { fontSize: 11, fontWeight: '600', color: WEB.muted, backgroundColor: WEB.bg, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
-  link: { fontSize: 13, fontWeight: '600', color: WEB.green },
-  bigValue: { fontSize: 28, fontWeight: '700' },
-  change: { fontSize: 12 },
-  chart: { height: 200, marginTop: 8 },
-  axis: { flexDirection: 'row', justifyContent: 'space-between' },
-  axisLabel: { fontSize: 10, color: WEB.muted, flex: 1, textAlign: 'center' },
-  empty: { fontSize: 14, color: WEB.muted },
-  row: { gap: 6 },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  rowName: { fontSize: 14, fontWeight: '600', color: WEB.ink },
-  rowMeta: { fontSize: 12, color: WEB.muted },
-  track: { height: 8, borderRadius: 4, backgroundColor: WEB.soft, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4 },
-  hint: { fontSize: 12, color: WEB.muted },
-  weekRow: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: WEB.muted, paddingVertical: 4 },
-  dayCell: { flex: 1, aspectRatio: 1.25, padding: 2 },
-  dayBox: { borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  dayText: { fontSize: 12, fontWeight: '600' },
-  legend: { flexDirection: 'row', gap: 14 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
-});
+    content: { paddingBottom: 48, gap: 16 },
+    monthCard: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+    monthLabel: { fontSize: 12, color: WEB.muted, fontWeight: '600' },
+    monthNet: { fontSize: 26, fontWeight: '800', marginTop: 2 },
+    monthSide: { flexDirection: 'row', gap: 28 },
+    monthValue: { fontSize: 16, fontWeight: '700', marginTop: 2 },
+    headerRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 8 },
+    header: { flex: 1 },
+    reconcileButton: { backgroundColor: WEB.green, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
+    reconcileText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+    kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5, color: WEB.green },
+    title: { fontSize: 30, fontWeight: '700', color: WEB.ink, marginTop: 5 },
+    subtitle: { fontSize: 13, color: WEB.muted, marginTop: 4 },
+    grid: { gap: 16 },
+    gridRow: { flexDirection: 'row' },
+    gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10, rowGap: 12 },
+    metric: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, minHeight: 126, justifyContent: 'space-between' },
+    metricWide: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
+    metricNarrow: { width: '48%', minHeight: 110 },
+    metricHero: { backgroundColor: WEB.hero, borderColor: WEB.hero },
+    metricTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    metricLabel: { fontSize: 12, color: WEB.muted },
+    metricValue: { fontSize: 28, fontWeight: '700', marginVertical: 6 },
+    metricSub: { fontSize: 11 },
+    placeholder: { justifyContent: 'flex-start', gap: 8 },
+    placeholderText: { fontSize: 13, color: WEB.muted },
+    pairRow: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+    pairStack: { gap: 16 },
+    pairLeft: { flex: 17, minWidth: 0 },
+    pairRight: { flex: 10, minWidth: 0 },
+    pairFull: { width: '100%' },
+    card: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 20, gap: 12 },
+    cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    cardTitle: { fontSize: 17, fontWeight: '700', color: WEB.ink },
+    pill: { fontSize: 11, fontWeight: '600', color: WEB.muted, backgroundColor: WEB.bg, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 6, overflow: 'hidden' },
+    link: { fontSize: 13, fontWeight: '600', color: WEB.green },
+    bigValue: { fontSize: 28, fontWeight: '700' },
+    change: { fontSize: 12 },
+    chart: { height: 200, marginTop: 8 },
+    axis: { flexDirection: 'row', justifyContent: 'space-between' },
+    axisLabel: { fontSize: 10, color: WEB.muted, flex: 1, textAlign: 'center' },
+    empty: { fontSize: 14, color: WEB.muted },
+    row: { gap: 6 },
+    rowTop: { flexDirection: 'row', justifyContent: 'space-between' },
+    rowName: { fontSize: 14, fontWeight: '600', color: WEB.ink },
+    rowMeta: { fontSize: 12, color: WEB.muted },
+    track: { height: 8, borderRadius: 4, backgroundColor: WEB.soft, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 4 },
+    hint: { fontSize: 12, color: WEB.muted },
+    weekRow: { flexDirection: 'row' },
+    weekday: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: WEB.muted, paddingVertical: 4 },
+    dayCell: { flex: 1, aspectRatio: 1.25, padding: 2 },
+    dayBox: { borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+    dayText: { fontSize: 12, fontWeight: '600' },
+    legend: { flexDirection: 'row', gap: 14 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    legendDot: { width: 8, height: 8, borderRadius: 4 },
+  }),
+);

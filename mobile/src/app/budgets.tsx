@@ -5,7 +5,7 @@ import { useLedger } from '@/data/transactions';
 import { budgetsForMonth, shiftMonth } from '@/domain/budgets';
 import { categoryNames } from '@/domain/categories';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -13,6 +13,7 @@ const MONTH_NAMES = [
 ];
 
 export default function BudgetsScreen() {
+  const styles = useStyles();
   const { txns, budgets, saveBudget, removeBudget, customCategories } = useLedger();
   const now = new Date();
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
@@ -177,59 +178,61 @@ export default function BudgetsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  monthText: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-  totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
-  totalValue: { fontSize: 24, fontWeight: '800', color: colors.white, marginTop: 6 },
-  track: { height: 8, borderRadius: 6, backgroundColor: '#1C5443', marginTop: 14, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 6 },
-  totalNote: { fontSize: 13, fontWeight: '600', color: '#B7C9C1', marginTop: 10 },
-  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginTop: 16 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
-  list: { backgroundColor: colors.white, borderRadius: 16, marginTop: 16, overflow: 'hidden' },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chipBorder,
-  },
-  rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  rowAmount: { fontSize: 13, fontWeight: '700', color: colors.textDark },
-  trackLight: { height: 6, borderRadius: 4, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
-  fillLight: { height: 6, borderRadius: 4 },
-  rowBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  rowMeta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
-  remove: { fontSize: 12, fontWeight: '700', color: colors.textGray },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    monthNav: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    monthText: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalValue: { fontSize: 24, fontWeight: '800', color: colors.white, marginTop: 6 },
+    track: { height: 8, borderRadius: 6, backgroundColor: '#1C5443', marginTop: 14, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 6 },
+    totalNote: { fontSize: 13, fontWeight: '600', color: '#B7C9C1', marginTop: 10 },
+    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
+    label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
+    list: { backgroundColor: colors.surface, borderRadius: 16, marginTop: 16, overflow: 'hidden' },
+    row: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.chipBorder,
+    },
+    rowTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    rowAmount: { fontSize: 13, fontWeight: '700', color: colors.textDark },
+    trackLight: { height: 6, borderRadius: 4, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
+    fillLight: { height: 6, borderRadius: 4 },
+    rowBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
+    rowMeta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
+    remove: { fontSize: 12, fontWeight: '700', color: colors.textGray },
+  }),
+);

@@ -13,7 +13,7 @@ import {
   type RecurringFrequency,
   type StoredBill,
 } from '@/domain/recurring';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 const FREQUENCIES: { value: RecurringFrequency; label: string }[] = [
   { value: 'weekly', label: 'Weekly' },
@@ -63,6 +63,7 @@ function draftFrom(bill: StoredBill): Draft {
 }
 
 export default function RecurringScreen() {
+  const styles = useStyles();
   const { bills, accounts, addBill, updateBill, removeBill, payBillNow, customCategories } = useLedger();
   const CATEGORIES = categoryNames('expense', customCategories);
   const now = new Date();
@@ -276,6 +277,7 @@ function Chips({
   selected: string;
   onSelect: (id: string) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.chips}>
       {options.map((o) => {
@@ -296,57 +298,59 @@ function Chips({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-  totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
-  totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
-  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginTop: 16 },
-  label: { fontSize: 15, fontWeight: '800', color: colors.textDark, marginBottom: 4 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-  hint: { fontSize: 12, color: colors.textGray, marginTop: 6 },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
-  group: { marginTop: 20 },
-  groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 8 },
-  list: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden' },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chipBorder,
-  },
-  rowTop: { flexDirection: 'row', alignItems: 'center' },
-  rowLeft: { flex: 1 },
-  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  rowMeta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
-  rowActions: { flexDirection: 'row', gap: 16, marginTop: 10 },
-  primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },
-  action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
+    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
+    label: { fontSize: 15, fontWeight: '800', color: colors.textDark, marginBottom: 4 },
+    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
+    hint: { fontSize: 12, color: colors.textGray, marginTop: 6 },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    error: { color: colors.expense, fontSize: 13, marginTop: 12 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
+    group: { marginTop: 20 },
+    groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 8 },
+    list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
+    row: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.chipBorder,
+    },
+    rowTop: { flexDirection: 'row', alignItems: 'center' },
+    rowLeft: { flex: 1 },
+    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    rowMeta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
+    rowActions: { flexDirection: 'row', gap: 16, marginTop: 10 },
+    primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },
+    action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
+  }),
+);

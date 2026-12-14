@@ -5,9 +5,10 @@ import { useLedger } from '@/data/transactions';
 import { formatIsoDate, parseIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { goalProgress } from '@/domain/goals';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 export default function GoalsScreen() {
+  const styles = useStyles();
   const { goals, contributions, addGoal, removeGoal, contributeToGoal } = useLedger();
 
   const [adding, setAdding] = useState(false);
@@ -187,48 +188,50 @@ export default function GoalsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 16 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 12 },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  goalName: { fontSize: 16, fontWeight: '800', color: colors.textDark, flex: 1 },
-  badge: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#8A6D00',
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    overflow: 'hidden',
-  },
-  amounts: { fontSize: 13, color: colors.textGray, marginTop: 4 },
-  track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
-  meta: { fontSize: 12, color: colors.textGray, marginTop: 8, fontWeight: '600' },
-  contribRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
-  contribInput: { flex: 1 },
-  smallSave: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
-  smallSaveText: { color: colors.white, fontSize: 14, fontWeight: '700' },
-  actions: { flexDirection: 'row', gap: 16, marginTop: 12 },
-  primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },
-  action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 16 },
+    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
+    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    goalName: { fontSize: 16, fontWeight: '800', color: colors.textDark, flex: 1 },
+    badge: {
+      fontSize: 11,
+      fontWeight: '800',
+      color: '#8A6D00',
+      backgroundColor: '#FEF3C7',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 10,
+      overflow: 'hidden',
+    },
+    amounts: { fontSize: 13, color: colors.textGray, marginTop: 4 },
+    track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
+    meta: { fontSize: 12, color: colors.textGray, marginTop: 8, fontWeight: '600' },
+    contribRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
+    contribInput: { flex: 1 },
+    smallSave: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
+    smallSaveText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+    actions: { flexDirection: 'row', gap: 16, marginTop: 12 },
+    primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },
+    action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
+  }),
+);

@@ -6,9 +6,10 @@ import { type TxnType } from '@/domain/activity';
 import { categoryNames } from '@/domain/categories';
 import { parseRupeesToPaise } from '@/domain/money';
 import { PREDEFINED_TAGS } from '@/domain/tags';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 export default function AddTransactionScreen() {
+  const styles = useStyles();
   const { accounts, addTxn, customCategories, customTags } = useLedger();
   const [type, setType] = useState<TxnType>('expense');
   const [amount, setAmount] = useState('');
@@ -167,48 +168,50 @@ export default function AddTransactionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  cancel: { fontSize: 15, color: colors.textGray, fontWeight: '600' },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  segment: { flexDirection: 'row', backgroundColor: colors.searchBg, borderRadius: 12, padding: 4 },
-  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-  segmentActive: { backgroundColor: colors.white },
-  segmentText: { fontSize: 14, fontWeight: '700', color: colors.textGray },
-  segmentTextActive: { color: colors.primary },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-  amountInput: {
-    fontSize: 32,
-    fontWeight: '800',
-    color: colors.textDark,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  textInput: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 13, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-  save: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
-  saveText: { color: colors.white, fontSize: 16, fontWeight: '700' },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
+    cancel: { fontSize: 15, color: colors.textGray, fontWeight: '600' },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    segment: { flexDirection: 'row', backgroundColor: colors.searchBg, borderRadius: 12, padding: 4 },
+    segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
+    segmentActive: { backgroundColor: colors.surface },
+    segmentText: { fontSize: 14, fontWeight: '700', color: colors.textGray },
+    segmentTextActive: { color: colors.primary },
+    label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
+    amountInput: {
+      fontSize: 32,
+      fontWeight: '800',
+      color: colors.textDark,
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    textInput: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 13, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    error: { color: colors.expense, fontSize: 13, marginTop: 12 },
+    save: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
+    saveText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  }),
+);

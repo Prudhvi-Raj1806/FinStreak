@@ -1,28 +1,31 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useResetLedger } from '@/data/reset';
 import { useSession } from '@/auth/session';
+import { usePinLock } from '@/auth/PinLock';
 import { useSyncApi } from '@/sync/SyncProvider';
 import { describeSync } from '@/sync/status';
-import { colors } from '@/ui/theme';
+import { useTheme } from '@/ui/ThemeProvider';
+import { colors, makeStyles } from '@/ui/theme';
 
-/** Features in the Flutter app's settings that the rewrite does not have yet. */
+/** Features that are not built yet. Each one shows as "Soon" until it is. */
 const NOT_YET: { section: string; items: string[] }[] = [
-  { section: 'Account', items: ['Profile'] },
-  { section: 'Security', items: ['Reset PIN', 'Biometric unlock'] },
+  { section: 'Security', items: ['Biometric unlock'] },
   { section: 'Input method', items: ['SMS parsing', 'Email parsing', 'PDF statement'] },
   { section: 'Bank sync', items: ['Connect a bank'] },
   { section: 'AI preferences', items: ['AI alert frequency'] },
   { section: 'Notifications', items: ['Push notifications', 'WhatsApp notifications'] },
-  { section: 'Appearance', items: ['Dark mode'] },
   { section: 'Premium', items: ['Upgrade'] },
 ];
 
 export default function SettingsScreen() {
+  const styles = useStyles();
   const resetLedger = useResetLedger();
   const session = useSession();
   const sync = useSyncApi();
+  const pin = usePinLock();
+  const theme = useTheme();
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -57,6 +60,16 @@ export default function SettingsScreen() {
 
       <Text style={styles.section}>Account</Text>
       <View style={styles.card}>
+        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/profile')}>
+          <View style={styles.flex}>
+            <Text style={styles.rowName}>Profile</Text>
+            <Text style={styles.meta}>
+              {session.isGuest ? 'Guest account' : session.displayName ?? session.email ?? 'Signed in'}
+            </Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+        <View style={styles.divider} />
         <Text style={styles.rowName}>{session.isGuest ? 'Guest' : session.email ?? 'Signed in'}</Text>
         <Text style={styles.meta}>
           {session.isGuest ? 'Guest data stays on this device until you create an account.' : 'Signed in with Firebase.'}
@@ -64,6 +77,33 @@ export default function SettingsScreen() {
         <Pressable accessibilityRole="button" style={styles.eraseOutline} onPress={() => session.signOut()}>
           <Text style={styles.eraseOutlineText}>Sign out</Text>
         </Pressable>
+      </View>
+
+      <Text style={styles.section}>Security</Text>
+      <View style={styles.card}>
+        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/pin')}>
+          <View style={styles.flex}>
+            <Text style={styles.rowName}>PIN lock</Text>
+            <Text style={styles.meta}>{pin.hasPin ? 'On. The app asks for your PIN when it opens.' : 'Off. Set a 4-digit PIN to lock the app.'}</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+      </View>
+
+      <Text style={styles.section}>Appearance</Text>
+      <View style={styles.card}>
+        <View style={styles.linkRow}>
+          <View style={styles.flex}>
+            <Text style={styles.rowName}>Dark mode</Text>
+            <Text style={styles.meta}>{theme.mode === 'dark' ? 'On' : 'Off'}</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Dark mode"
+            value={theme.mode === 'dark'}
+            onValueChange={(on) => theme.setMode(on ? 'dark' : 'light')}
+            trackColor={{ false: colors.chipBorder, true: colors.primary }}
+          />
+        </View>
       </View>
 
       <Text style={styles.section}>About</Text>
@@ -115,26 +155,32 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 8 },
-  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  meta: { fontSize: 12, color: colors.textGray, marginTop: 4 },
-  groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 4 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-  muted: { fontSize: 14, color: colors.textLight, fontWeight: '600' },
-  badge: { fontSize: 11, color: colors.textLight, fontWeight: '700' },
-  confirmRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  cancel: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.searchBg },
-  cancelText: { color: colors.textDark, fontSize: 14, fontWeight: '700' },
-  erase: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.expense },
-  eraseText: { color: colors.white, fontSize: 14, fontWeight: '700' },
-  eraseOutline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.expense, marginTop: 12 },
-  eraseOutlineText: { color: colors.expense, fontSize: 14, fontWeight: '700' },
-  disabled: { opacity: 0.5 },
-});
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 8 },
+    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    flex: { flex: 1 },
+    chevron: { fontSize: 22, color: colors.textLight },
+    divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 12 },
+    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    meta: { fontSize: 12, color: colors.textGray, marginTop: 4 },
+    groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 4 },
+    row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+    muted: { fontSize: 14, color: colors.textLight, fontWeight: '600' },
+    badge: { fontSize: 11, color: colors.textLight, fontWeight: '700' },
+    confirmRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    cancel: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.searchBg },
+    cancelText: { color: colors.textDark, fontSize: 14, fontWeight: '700' },
+    erase: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.expense },
+    eraseText: { color: colors.white, fontSize: 14, fontWeight: '700' },
+    eraseOutline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.expense, marginTop: 12 },
+    eraseOutlineText: { color: colors.expense, fontSize: 14, fontWeight: '700' },
+    disabled: { opacity: 0.5 },
+  }),
+);

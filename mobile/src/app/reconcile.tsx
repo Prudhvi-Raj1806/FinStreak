@@ -6,10 +6,11 @@ import { useStreak } from '@/data/streak';
 import { parseSignedRupeesToPaise, formatRupees } from '@/domain/money';
 import { reconcileSummary, effectiveStreak, hasReconciledToday, type ReconcileOutcome } from '@/domain/streak';
 import { TxnRow } from '@/ui/TxnRow';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 /** Reconcile the day's closing balance against the bank, as in the Flutter app. */
 export default function ReconcileScreen() {
+  const styles = useStyles();
   const { txns, accounts } = useLedger();
   const { streak, reconcileNow } = useStreak();
   const [input, setInput] = useState('');
@@ -106,6 +107,7 @@ export default function ReconcileScreen() {
 }
 
 function Line({ label, value, color }: { label: string; value: string; color?: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.line}>
       <Text style={styles.lineLabel}>{label}</Text>
@@ -114,28 +116,30 @@ function Line({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, gap: 14, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
-  kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: colors.primary },
-  title: { fontSize: 26, fontWeight: '700', color: colors.textDark },
-  subtitle: { fontSize: 13, color: colors.textGray },
-  card: { backgroundColor: colors.white, borderRadius: 14, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.chipBorder },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  line: { flexDirection: 'row', justifyContent: 'space-between' },
-  lineLabel: { fontSize: 13, color: colors.textGray },
-  lineValue: { fontSize: 13, fontWeight: '600', color: colors.textDark },
-  expected: { marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.chipBorder, gap: 2 },
-  expectedLabel: { fontSize: 12, color: colors.textGray },
-  expectedValue: { fontSize: 22, fontWeight: '700', color: colors.primary },
-  input: { borderWidth: 1, borderColor: colors.chipBorder, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 18, color: colors.textDark },
-  hint: { fontSize: 12, color: colors.textGray },
-  error: { fontSize: 13, color: colors.expense, fontWeight: '600' },
-  primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
-  primaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  later: { alignItems: 'center', paddingVertical: 10 },
-  laterText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
-  success: { backgroundColor: colors.white, borderRadius: 14, padding: 24, gap: 12, marginTop: 40 },
-  successTitle: { fontSize: 22, fontWeight: '700', color: colors.primary },
-  successText: { fontSize: 14, color: colors.textDark },
-});
+    content: { padding: 20, gap: 14, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
+    kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: colors.primary },
+    title: { fontSize: 26, fontWeight: '700', color: colors.textDark },
+    subtitle: { fontSize: 13, color: colors.textGray },
+    card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.chipBorder },
+    cardTitle: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    line: { flexDirection: 'row', justifyContent: 'space-between' },
+    lineLabel: { fontSize: 13, color: colors.textGray },
+    lineValue: { fontSize: 13, fontWeight: '600', color: colors.textDark },
+    expected: { marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.chipBorder, gap: 2 },
+    expectedLabel: { fontSize: 12, color: colors.textGray },
+    expectedValue: { fontSize: 22, fontWeight: '700', color: colors.primary },
+    input: { borderWidth: 1, borderColor: colors.chipBorder, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 18, color: colors.textDark },
+    hint: { fontSize: 12, color: colors.textGray },
+    error: { fontSize: 13, color: colors.expense, fontWeight: '600' },
+    primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+    primaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    later: { alignItems: 'center', paddingVertical: 10 },
+    laterText: { color: colors.primary, fontSize: 14, fontWeight: '700' },
+    success: { backgroundColor: colors.surface, borderRadius: 14, padding: 24, gap: 12, marginTop: 40 },
+    successTitle: { fontSize: 22, fontWeight: '700', color: colors.primary },
+    successText: { fontSize: 14, color: colors.textDark },
+  }),
+);

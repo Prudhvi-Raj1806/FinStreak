@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { formatRupees } from '@/domain/money';
 import { buildReport, rangeFor, reportCsv, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
   { value: 'thisMonth', label: 'This month' },
@@ -16,6 +16,7 @@ const PERIODS: { value: ReportPeriod; label: string }[] = [
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function ReportsScreen() {
+  const styles = useStyles();
   const { txns } = useLedger();
   const [period, setPeriod] = useState<ReportPeriod>('thisMonth');
   const [showCsv, setShowCsv] = useState(false);
@@ -154,42 +155,44 @@ export default function ReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20, marginTop: 16 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
-  label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
-  value: { fontSize: 18, fontWeight: '800', color: colors.white, marginTop: 2 },
-  hint: { fontSize: 12, color: colors.textGray, marginTop: 8 },
-  section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16 },
-  empty: { color: colors.textGray, fontSize: 14 },
-  monthRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
-  monthLabel: { width: 40, fontSize: 13, fontWeight: '800', color: colors.textDark, marginTop: 1 },
-  monthBars: { flex: 1 },
-  barText: { fontSize: 12, color: colors.textGray },
-  line: { marginBottom: 12 },
-  lineTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  name: { fontSize: 14, fontWeight: '700', color: colors.textDark, flex: 1, paddingRight: 8 },
-  meta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
-  track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 4, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
-  csvBox: { marginTop: 12, backgroundColor: colors.background, borderRadius: 10, padding: 10, maxHeight: 220 },
-  csv: { fontFamily: 'monospace', fontSize: 12, color: colors.textDark },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20, marginTop: 16 },
+    summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
+    label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
+    value: { fontSize: 18, fontWeight: '800', color: colors.white, marginTop: 2 },
+    hint: { fontSize: 12, color: colors.textGray, marginTop: 8 },
+    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16 },
+    empty: { color: colors.textGray, fontSize: 14 },
+    monthRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12 },
+    monthLabel: { width: 40, fontSize: 13, fontWeight: '800', color: colors.textDark, marginTop: 1 },
+    monthBars: { flex: 1 },
+    barText: { fontSize: 12, color: colors.textGray },
+    line: { marginBottom: 12 },
+    lineTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+    name: { fontSize: 14, fontWeight: '700', color: colors.textDark, flex: 1, paddingRight: 8 },
+    meta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
+    track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 4, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
+    csvBox: { marginTop: 12, backgroundColor: colors.background, borderRadius: 10, padding: 10, maxHeight: 220 },
+    csv: { fontFamily: 'monospace', fontSize: 12, color: colors.textDark },
+  }),
+);

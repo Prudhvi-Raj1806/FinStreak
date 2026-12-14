@@ -1,7 +1,7 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSession } from '@/auth/session';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 import { titleFor } from '@/ui/WebSidebar';
 
 /**
@@ -10,6 +10,7 @@ import { titleFor } from '@/ui/WebSidebar';
  * Renders nothing on phones.
  */
 export function WebTopBar() {
+  const styles = useStyles();
   const router = useRouter();
   const pathname = usePathname();
   const session = useSession();
@@ -43,52 +44,54 @@ export function WebTopBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   bar: {
-    height: 66,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 24,
-    backgroundColor: colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.chipBorder,
-  },
-  breadcrumb: {
-    flex: 1,
-    fontSize: 13,
-  },
-  muted: {
-    color: colors.textGray,
-  },
-  title: {
-    color: colors.textDark,
-    fontWeight: '600',
-  },
-  add: {
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  pressed: {
-    opacity: 0.85,
-  },
-  addText: {
-    color: colors.white,
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#E8F0E6',
-  },
-  avatarText: {
-    color: colors.primary,
-    fontWeight: '700',
-  },
-});
+      height: 66,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      paddingHorizontal: 24,
+      backgroundColor: colors.surface,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.chipBorder,
+    },
+    breadcrumb: {
+      flex: 1,
+      fontSize: 13,
+    },
+    muted: {
+      color: colors.textGray,
+    },
+    title: {
+      color: colors.textDark,
+      fontWeight: '600',
+    },
+    add: {
+      backgroundColor: colors.primary,
+      borderRadius: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    pressed: {
+      opacity: 0.85,
+    },
+    addText: {
+      color: colors.white,
+      fontWeight: '600',
+      fontSize: 13,
+    },
+    avatar: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: '#E8F0E6',
+    },
+    avatarText: {
+      color: colors.primary,
+      fontWeight: '700',
+    },
+  }),
+);

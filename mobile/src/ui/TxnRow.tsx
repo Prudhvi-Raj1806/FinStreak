@@ -1,13 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatRupees } from '@/domain/money';
 import type { Txn } from '@/domain/activity';
-import { colors } from './theme';
+import { colors, makeStyles } from './theme';
 
 function dayLabel(d: Date): string {
   return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
 }
 
 export function TxnRow({ txn }: { txn: Txn }) {
+  const styles = useStyles();
   const isIncome = txn.type === 'income';
   return (
     <View style={styles.row}>
@@ -26,19 +27,21 @@ export function TxnRow({ txn }: { txn: Txn }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.white,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chipBorder,
-  },
-  left: { flex: 1, paddingRight: 12 },
-  payee: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  meta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
-  amount: { fontSize: 15, fontWeight: '800' },
-});
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: colors.surface,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.chipBorder,
+    },
+    left: { flex: 1, paddingRight: 12 },
+    payee: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    meta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
+    amount: { fontSize: 15, fontWeight: '800' },
+  }),
+);

@@ -1,6 +1,7 @@
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { makeStyles } from '@/ui/theme';
 
 /** Width of the desktop sidebar, in pixels. */
 export const WEB_SIDEBAR_WIDTH = 240;
@@ -74,6 +75,7 @@ export function titleFor(path: string): string {
 
 /** Dark sidebar for the wide web layout. */
 export function WebSidebar() {
+  const styles = useStyles();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -120,74 +122,76 @@ export function WebSidebar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   sidebar: {
-    width: WEB_SIDEBAR_WIDTH,
-    backgroundColor: '#102E25',
-    paddingHorizontal: 14,
-    paddingTop: 24,
-    paddingBottom: 14,
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 8,
-    paddingBottom: 22,
-  },
-  mark: {
-    width: 33,
-    height: 33,
-    borderRadius: 10,
-    backgroundColor: '#BCE6BD',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700',
-  },
-  groupTitle: {
-    color: '#8FA69A',
-    fontSize: 10,
-    letterSpacing: 1.3,
-    fontWeight: '700',
-    paddingHorizontal: 12,
-    paddingTop: 14,
-    paddingBottom: 5,
-  },
-  item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 8,
-  },
-  itemActive: {
-    backgroundColor: '#2B4E3C',
-  },
-  itemText: {
-    color: '#B8C9BD',
-    fontSize: 13,
-    fontWeight: '500',
-    flex: 1,
-  },
-  itemTextActive: {
-    color: '#FFFFFF',
-    fontWeight: '600',
-  },
-  itemDisabled: {
-    color: '#5C7368',
-  },
-  soon: {
-    color: '#8FA69A',
-    fontSize: 9,
-  },
-  footer: {
-    borderTopWidth: 1,
-    borderTopColor: '#2B4E3C',
-    paddingTop: 10,
-  },
-});
+      width: WEB_SIDEBAR_WIDTH,
+      backgroundColor: '#102E25',
+      paddingHorizontal: 14,
+      paddingTop: 24,
+      paddingBottom: 14,
+    },
+    brand: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 8,
+      paddingBottom: 22,
+    },
+    mark: {
+      width: 33,
+      height: 33,
+      borderRadius: 10,
+      backgroundColor: '#BCE6BD',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    brandText: {
+      color: '#FFFFFF',
+      fontSize: 22,
+      fontWeight: '700',
+    },
+    groupTitle: {
+      color: '#8FA69A',
+      fontSize: 10,
+      letterSpacing: 1.3,
+      fontWeight: '700',
+      paddingHorizontal: 12,
+      paddingTop: 14,
+      paddingBottom: 5,
+    },
+    item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 9,
+      borderRadius: 8,
+    },
+    itemActive: {
+      backgroundColor: '#2B4E3C',
+    },
+    itemText: {
+      color: '#B8C9BD',
+      fontSize: 13,
+      fontWeight: '500',
+      flex: 1,
+    },
+    itemTextActive: {
+      color: '#FFFFFF',
+      fontWeight: '600',
+    },
+    itemDisabled: {
+      color: '#5C7368',
+    },
+    soon: {
+      color: '#8FA69A',
+      fontSize: 9,
+    },
+    footer: {
+      borderTopWidth: 1,
+      borderTopColor: '#2B4E3C',
+      paddingTop: 10,
+    },
+  }),
+);

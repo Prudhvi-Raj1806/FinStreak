@@ -5,9 +5,10 @@ import { useLedger } from '@/data/transactions';
 import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { LOAN_TYPE_LABEL, interestLeftPaise, loanProgress, reconciledThisMonth } from '@/domain/loans';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 export default function LoanDetailScreen() {
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { loans, reconcileLoan, removeLoan } = useLedger();
   const loan = loans.find((l) => l.id === id);
@@ -119,6 +120,7 @@ export default function LoanDetailScreen() {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -127,28 +129,30 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark, flex: 1, textAlign: 'center', marginHorizontal: 8 },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-  totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
-  totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
-  totalMeta: { fontSize: 12, color: '#B7C9C1', marginTop: 6 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginTop: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
-  rowLabel: { fontSize: 13, color: colors.textGray, fontWeight: '600' },
-  rowValue: { fontSize: 13, color: colors.textDark, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
-  section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 4 },
-  body: { fontSize: 14, color: colors.textDark, marginBottom: 8 },
-  input: { fontSize: 16, color: colors.textDark, backgroundColor: colors.background, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
-  error: { color: colors.expense, fontSize: 13, marginTop: 8 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  result: { fontSize: 13, color: colors.primary, fontWeight: '700', marginTop: 12 },
-  empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
-  remove: { backgroundColor: colors.white, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 24, borderWidth: 1, borderColor: colors.expense },
-  removeText: { color: colors.expense, fontSize: 15, fontWeight: '700' },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark, flex: 1, textAlign: 'center', marginHorizontal: 8 },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
+    totalMeta: { fontSize: 12, color: '#B7C9C1', marginTop: 6 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 12 },
+    row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
+    rowLabel: { fontSize: 13, color: colors.textGray, fontWeight: '600' },
+    rowValue: { fontSize: 13, color: colors.textDark, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 4 },
+    body: { fontSize: 14, color: colors.textDark, marginBottom: 8 },
+    input: { fontSize: 16, color: colors.textDark, backgroundColor: colors.background, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
+    error: { color: colors.expense, fontSize: 13, marginTop: 8 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    result: { fontSize: 13, color: colors.primary, fontWeight: '700', marginTop: 12 },
+    empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
+    remove: { backgroundColor: colors.surface, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 24, borderWidth: 1, borderColor: colors.expense },
+    removeText: { color: colors.expense, fontSize: 15, fontWeight: '700' },
+  }),
+);

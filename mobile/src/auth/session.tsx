@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  updateProfile,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithEmailAndPassword,
@@ -23,6 +24,10 @@ export interface Session {
   configured: boolean;
   uid: string | null;
   email: string | null;
+  /** The name the user set on their profile, or null. */
+  displayName: string | null;
+  /** Saves the profile name. Returns an error message, or null when saved. */
+  updateDisplayName: (name: string) => Promise<string | null>;
   isGuest: boolean;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signUpWithEmail: (email: string, password: string) => Promise<string | null>;
@@ -64,6 +69,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       configured: auth !== null,
       uid: user?.uid ?? null,
       email: user?.email ?? null,
+      displayName: user?.displayName ?? null,
+      updateDisplayName: async (name) => {
+        if (!auth || !auth.currentUser) return messageForAuthError('auth/no-user');
+        const current = auth.currentUser;
+        const problem = name.trim().length === 0 || name.trim().length > 60 ? 'Enter a name between 1 and 60 characters.' : null;
+        if (problem) return problem;
+        const result = await run(() => updateProfile(current, { displayName: name.trim() }));
+        if (result === null) setUser(auth.currentUser);
+        return result;
+      },
       isGuest: user?.isAnonymous ?? false,
       signInWithEmail: async (email, password) => {
         const problem = checkEmail(email) ?? checkPassword(password, false);

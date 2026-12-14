@@ -10,6 +10,8 @@ import { SignInScreen } from '@/auth/SignInScreen';
 import { WebTopBar } from '@/ui/WebTopBar';
 import { WebSidebar, useWideWeb } from '@/ui/WebSidebar';
 import { colors } from '@/ui/theme';
+import { ThemeProvider } from '@/ui/ThemeProvider';
+import { PinLockProvider } from '@/auth/PinLock';
 
 /**
  * Wide web: sidebar on the left, top bar above the page (the dashboard layout).
@@ -33,9 +35,11 @@ function AppFrame({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   return (
-    <SessionProvider>
-      <AppGate />
-    </SessionProvider>
+    <ThemeProvider>
+      <SessionProvider>
+        <AppGate />
+      </SessionProvider>
+    </ThemeProvider>
   );
 }
 
@@ -58,17 +62,21 @@ function AppGate() {
 
   return (
     <ResetLedgerContext.Provider value={() => setEpoch((e) => e + 1)}>
-      <SyncProvider key={`sync-${session.uid ?? 'none'}-${epoch}`}>
-        <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
-          <AppFrame>
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
-              <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
-            </Stack>
-          </AppFrame>
-        </TransactionsProvider>
-      </SyncProvider>
+      <PinLockProvider key={`pin-${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
+        <SyncProvider key={`sync-${session.uid ?? 'none'}-${epoch}`}>
+          <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
+            <AppFrame>
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
+                <Stack.Screen name="profile" />
+                <Stack.Screen name="pin" />
+              </Stack>
+            </AppFrame>
+          </TransactionsProvider>
+        </SyncProvider>
+      </PinLockProvider>
     </ResetLedgerContext.Provider>
   );
 }

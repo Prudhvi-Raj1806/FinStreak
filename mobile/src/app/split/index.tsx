@@ -4,9 +4,10 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useLedger } from '@/data/transactions';
 import { ME, computeNetBalances, memberName } from '@/domain/split';
 import { formatRupees } from '@/domain/money';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 export default function SplitScreen() {
+  const styles = useStyles();
   const { friends, groups, splitExpenses, settlements, addFriend, addGroup } = useLedger();
 
   const [friendName, setFriendName] = useState('');
@@ -166,51 +167,53 @@ export default function SplitScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16 },
-  addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
-  smallButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
-  smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },
-  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 12 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  empty: { color: colors.textGray, fontSize: 14, marginVertical: 8 },
-  list: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden' },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chipBorder,
-  },
-  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark, paddingVertical: 4 },
-  meta: { fontSize: 12, color: colors.textGray, marginTop: 2, fontWeight: '600' },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
+    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16 },
+    addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
+    smallButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+    smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },
+    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
+    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    empty: { color: colors.textGray, fontSize: 14, marginVertical: 8 },
+    list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
+    row: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.chipBorder,
+    },
+    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark, paddingVertical: 4 },
+    meta: { fontSize: 12, color: colors.textGray, marginTop: 2, fontWeight: '600' },
+  }),
+);

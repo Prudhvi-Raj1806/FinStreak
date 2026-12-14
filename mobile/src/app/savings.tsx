@@ -5,7 +5,7 @@ import { useLedger } from '@/data/transactions';
 import { cashEntriesFrom, monthSummary, noSpendStats, type StoredSavingsRule } from '@/domain/savings';
 import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 type RuleKind = 'round_up' | 'pay_day';
 
@@ -16,6 +16,7 @@ function ruleSummary(r: StoredSavingsRule): string {
 }
 
 export default function SavingsScreen() {
+  const styles = useStyles();
   const { txns, goals, savingsRules, sweeps, addSavingsRule, toggleSavingsRule, removeSavingsRule, applySavings } =
     useLedger();
   const now = new Date();
@@ -249,61 +250,63 @@ export default function SavingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-  summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-  label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
-  big: { fontSize: 30, fontWeight: '800', color: colors.white, marginTop: 4 },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  value: { fontSize: 16, fontWeight: '700', color: colors.white, marginTop: 2 },
-  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginTop: 16 },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: colors.textDark },
-  body: { fontSize: 18, fontWeight: '700', color: colors.primary, marginTop: 4 },
-  meta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
-  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 8 },
-  section: { fontSize: 16, fontWeight: '800', color: colors.textDark },
-  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 12 },
-  fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: colors.chipBorder,
-    backgroundColor: colors.white,
-  },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-  chipTextActive: { color: colors.white },
-  error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  empty: { textAlign: 'center', marginVertical: 12, color: colors.textGray, fontSize: 14 },
-  list: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden' },
-  row: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.chipBorder,
-  },
-  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-  actions: { flexDirection: 'row', gap: 16, marginTop: 10 },
-  action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
-  runButton: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
-  runText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-  hint: { fontSize: 13, color: colors.primary, marginTop: 8, textAlign: 'center' },
-  line: { marginBottom: 10 },
-});
+    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
+    label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
+    big: { fontSize: 30, fontWeight: '800', color: colors.white, marginTop: 4 },
+    summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
+    value: { fontSize: 16, fontWeight: '700', color: colors.white, marginTop: 2 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
+    cardTitle: { fontSize: 14, fontWeight: '800', color: colors.textDark },
+    body: { fontSize: 18, fontWeight: '700', color: colors.primary, marginTop: 4 },
+    meta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
+    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 24, marginBottom: 8 },
+    section: { fontSize: 16, fontWeight: '800', color: colors.textDark },
+    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
+    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.background,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 18,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipTextActive: { color: colors.white },
+    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
+    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    empty: { textAlign: 'center', marginVertical: 12, color: colors.textGray, fontSize: 14 },
+    list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
+    row: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.chipBorder,
+    },
+    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
+    actions: { flexDirection: 'row', gap: 16, marginTop: 10 },
+    action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
+    runButton: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+    runText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+    hint: { fontSize: 13, color: colors.primary, marginTop: 8, textAlign: 'center' },
+    line: { marginBottom: 10 },
+  }),
+);

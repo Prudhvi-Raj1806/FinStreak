@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from './session';
-import { colors } from '@/ui/theme';
+import { colors, makeStyles } from '@/ui/theme';
 
 type Mode = 'signIn' | 'signUp';
 
 /** Shown instead of the app while nobody is signed in. */
 export function SignInScreen() {
+  const styles = useStyles();
   const session = useSession();
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
@@ -126,29 +127,31 @@ export function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() =>
+  StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 24, paddingTop: 88, paddingBottom: 40 },
-  brand: { fontSize: 16, fontWeight: '800', color: colors.primary, letterSpacing: 1 },
-  heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6, marginBottom: 16 },
-  warning: { fontSize: 13, color: '#9A3412', backgroundColor: '#FFF7ED', padding: 12, borderRadius: 12, marginBottom: 12 },
-  label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-  input: {
-    fontSize: 16,
-    color: colors.textDark,
-    backgroundColor: colors.white,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-  notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
-  primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
-  primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
-  secondary: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary },
-  secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
-  disabled: { opacity: 0.5 },
-  link: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 14, textAlign: 'center' },
-  divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 24 },
-  hint: { fontSize: 12, color: colors.textGray, marginTop: 10, textAlign: 'center' },
-});
+    content: { padding: 24, paddingTop: 88, paddingBottom: 40 },
+    brand: { fontSize: 16, fontWeight: '800', color: colors.primary, letterSpacing: 1 },
+    heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6, marginBottom: 16 },
+    warning: { fontSize: 13, color: '#9A3412', backgroundColor: '#FFF7ED', padding: 12, borderRadius: 12, marginBottom: 12 },
+    label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
+    input: {
+      fontSize: 16,
+      color: colors.textDark,
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    error: { color: colors.expense, fontSize: 13, marginTop: 12 },
+    notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
+    primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
+    primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+    secondary: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary },
+    secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+    disabled: { opacity: 0.5 },
+    link: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 14, textAlign: 'center' },
+    divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 24 },
+    hint: { fontSize: 12, color: colors.textGray, marginTop: 10, textAlign: 'center' },
+  }),
+);
