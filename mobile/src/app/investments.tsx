@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -16,6 +15,7 @@ import {
   type StoredSip,
 } from '@/domain/investments';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 const SIP_FREQUENCIES: { value: SipFrequency; label: string }[] = [
   { value: 'weekly', label: 'Weekly' },
@@ -148,7 +148,7 @@ export default function InvestmentsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Investments</Text>

@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -6,6 +5,7 @@ import { formatRupees } from '@/domain/money';
 import { spendBy } from '@/domain/spend';
 import { PREDEFINED_TAGS, resolveTag } from '@/domain/tags';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 export default function TagsScreen() {
   const styles = useStyles();
@@ -47,7 +47,7 @@ export default function TagsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Tags</Text>

@@ -8,6 +8,7 @@ import { useSyncApi } from '@/sync/SyncProvider';
 import { describeSync } from '@/sync/status';
 import { useTheme } from '@/ui/ThemeProvider';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 /** Features that are not built yet. Each one shows as "Soon" until it is. */
 const NOT_YET: { section: string; items: string[] }[] = [
@@ -31,7 +32,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Settings</Text>

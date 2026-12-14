@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { formatRupees } from '@/domain/money';
 import { buildReport, rangeFor, reportCsv, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
   { value: 'thisMonth', label: 'This month' },
@@ -33,7 +33,7 @@ export default function ReportsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Reports</Text>

@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 /** The account's name and sign-in details. */
 export default function ProfileScreen() {
@@ -24,7 +24,7 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" onPress={() => goBack()}>
         <Text style={styles.link}>‹ Back</Text>
       </Pressable>
       <Text style={styles.title}>Profile</Text>

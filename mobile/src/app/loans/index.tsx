@@ -6,6 +6,7 @@ import { formatIsoDate, parseIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { LOAN_TYPE_LABEL, loanProgress, monthlyEmiTotal, sortLoans, type LoanType } from '@/domain/loans';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 const TYPES = Object.keys(LOAN_TYPE_LABEL) as LoanType[];
 
@@ -72,7 +73,7 @@ export default function LoansScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Loans</Text>

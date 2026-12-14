@@ -5,6 +5,7 @@ import { useLedger } from '@/data/transactions';
 import { ME, computeNetBalances, memberName } from '@/domain/split';
 import { formatRupees } from '@/domain/money';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 export default function SplitScreen() {
   const styles = useStyles();
@@ -46,7 +47,7 @@ export default function SplitScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Split bills</Text>

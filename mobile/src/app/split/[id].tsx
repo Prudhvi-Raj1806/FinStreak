@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -6,6 +6,7 @@ import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { ME, computeNetBalances, memberName, suggestSettlements } from '@/domain/split';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 export default function GroupDetailScreen() {
   const styles = useStyles();
@@ -30,7 +31,7 @@ export default function GroupDetailScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" onPress={() => goBack()}>
             <Text style={styles.link}>‹ Back</Text>
           </Pressable>
         </View>
@@ -70,7 +71,7 @@ export default function GroupDetailScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
@@ -209,7 +210,7 @@ export default function GroupDetailScreen() {
         style={styles.remove}
         onPress={() => {
           removeGroup(group.id);
-          router.back();
+          goBack();
         }}
       >
         <Text style={styles.removeText}>Delete group</Text>

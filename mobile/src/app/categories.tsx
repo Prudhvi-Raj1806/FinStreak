@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -6,6 +5,7 @@ import { BUILT_IN_CATEGORIES, type CategoryType } from '@/domain/categories';
 import { formatRupees } from '@/domain/money';
 import { spendBy } from '@/domain/spend';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 export default function CategoriesScreen() {
   const styles = useStyles();
@@ -46,7 +46,7 @@ export default function CategoriesScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Categories</Text>

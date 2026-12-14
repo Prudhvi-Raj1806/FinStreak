@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, accountsState, type AccountType } from '@/domain/accounts';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 /** Empty or "0" means no opening balance. Anything else must be a valid amount. */
 function openingFromText(text: string): number | null {
@@ -46,7 +46,7 @@ export default function AccountsScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title}>Accounts</Text>

@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
 import { useLedger } from '@/data/transactions';
 import { useStreak } from '@/data/streak';
 import { parseSignedRupeesToPaise, formatRupees } from '@/domain/money';
 import { reconcileSummary, effectiveStreak, hasReconciledToday, type ReconcileOutcome } from '@/domain/streak';
 import { TxnRow } from '@/ui/TxnRow';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 /** Reconcile the day's closing balance against the bank, as in the Flutter app. */
 export default function ReconcileScreen() {
@@ -41,7 +41,7 @@ export default function ReconcileScreen() {
         <View style={styles.success}>
           <Text style={styles.successTitle}>Reconciled</Text>
           <Text style={styles.successText}>Your balance matches. Streak: {days} day{days === 1 ? '' : 's'}.</Text>
-          <Pressable accessibilityRole="button" style={styles.primary} onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" style={styles.primary} onPress={() => goBack()}>
             <Text style={styles.primaryText}>Done</Text>
           </Pressable>
         </View>
@@ -99,7 +99,7 @@ export default function ReconcileScreen() {
       <Pressable accessibilityRole="button" style={styles.primary} onPress={submit}>
         <Text style={styles.primaryText}>Reconcile now</Text>
       </Pressable>
-      <Pressable accessibilityRole="button" style={styles.later} onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" style={styles.later} onPress={() => goBack()}>
         <Text style={styles.laterText}>Reconcile later</Text>
       </Pressable>
     </ScrollView>

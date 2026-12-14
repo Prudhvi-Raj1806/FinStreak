@@ -1,9 +1,9 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePinLock } from '@/auth/PinLock';
 import { PinPad } from '@/ui/PinPad';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 type Mode = 'menu' | 'set' | 'change' | 'off';
 type Step = 'current' | 'new' | 'confirm';
@@ -98,7 +98,7 @@ export default function PinScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()}>
+      <Pressable accessibilityRole="button" onPress={() => goBack()}>
         <Text style={styles.link}>‹ Back</Text>
       </Pressable>
       <Text style={styles.title}>{title}</Text>

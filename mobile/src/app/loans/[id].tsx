@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -6,6 +6,7 @@ import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { LOAN_TYPE_LABEL, interestLeftPaise, loanProgress, reconciledThisMonth } from '@/domain/loans';
 import { colors, makeStyles } from '@/ui/theme';
+import { goBack } from '@/ui/nav';
 
 export default function LoanDetailScreen() {
   const styles = useStyles();
@@ -21,7 +22,7 @@ export default function LoanDetailScreen() {
     return (
       <View style={styles.screen}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" onPress={() => goBack()}>
             <Text style={styles.link}>‹ Back</Text>
           </Pressable>
         </View>
@@ -48,7 +49,7 @@ export default function LoanDetailScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <Text style={styles.link}>‹ Back</Text>
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
@@ -110,7 +111,7 @@ export default function LoanDetailScreen() {
         style={styles.remove}
         onPress={() => {
           removeLoan(loan.id);
-          router.back();
+          goBack();
         }}
       >
         <Text style={styles.removeText}>Delete loan</Text>
