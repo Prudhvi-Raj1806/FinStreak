@@ -1,0 +1,46 @@
+/**
+ * Money is stored as integer paise (1/100 rupee) everywhere in the app.
+ * Never use floating point for stored amounts.
+ */
+
+/** Formats paise as rupees with Indian digit grouping: 1234567 → ₹12,345.67 */
+export function formatRupees(paise: number, withSign = false): string {
+  const negative = paise < 0;
+  const abs = Math.abs(paise);
+  const rupees = Math.floor(abs / 100);
+  const cents = String(abs % 100).padStart(2, '0');
+  const sign = negative ? '-' : withSign && paise > 0 ? '+' : '';
+  return `${sign}₹${groupIndian(String(rupees))}.${cents}`;
+}
+
+function groupIndian(digits: string): string {
+  if (digits.length <= 3) return digits;
+  const last3 = digits.slice(-3);
+  let rest = digits.slice(0, -3);
+  const parts: string[] = [];
+  while (rest.length > 2) {
+    parts.unshift(rest.slice(-2));
+    rest = rest.slice(0, -2);
+  }
+  if (rest.length > 0) parts.unshift(rest);
+  return `${parts.join(',')},${last3}`;
+}
+
+/**
+ * Parses user input such as "1,250.5" into paise. Returns null when the text is
+ * not a positive amount with at most two decimal places.
+ */
+export function parseRupeesToPaise(text: string): number | null {
+  const cleaned = text.replace(/,/g, '').replace(/₹/g, '').trim();
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
+  if (!match) return null;
+  const rupees = Number(match[1]);
+  const cents = Number((match[2] ?? '').padEnd(2, '0'));
+  const paise = rupees * 100 + cents;
+  return paise > 0 ? paise : null;
+}
+
+/** Converts a stored decimal amount (as in the old Flutter data) to paise. */
+export function toPaise(rupees: number): number {
+  return Math.round(rupees * 100);
+}
