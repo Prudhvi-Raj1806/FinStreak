@@ -148,7 +148,7 @@ export default function ReportsScreen() {
             </Text>
           </ScrollView>
         ) : null}
-        <Text style={styles.hint}>Saving a file or PDF needs the device share sheet, which is not in the rewrite yet.</Text>
+        <Text style={styles.hint}>Saving a PDF is coming soon. You can share the CSV from the device share sheet.</Text>
       </View>
     </ScrollView>
   );

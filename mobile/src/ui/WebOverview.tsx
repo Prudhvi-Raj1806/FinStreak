@@ -12,7 +12,8 @@ import { goalProgress } from '@/domain/goals';
 import type { Txn } from '@/domain/activity';
 import { formatRupees } from '@/domain/money';
 import { TxnRow } from '@/ui/TxnRow';
-import { WEB_SIDEBAR_WIDTH } from '@/ui/WebSidebar';
+import { WEB_SIDEBAR_WIDTH, useWideWeb } from '@/ui/WebSidebar';
+import { monthTotals } from '@/domain/activity';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const MONTH_ABBR = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -62,9 +63,12 @@ function lastMonthLabels(now: Date): string[] {
 export function WebOverview() {
   const { txns, accounts, budgets, goals, contributions } = useLedger();
   const { width } = useWindowDimensions();
+  const wide = useWideWeb();
   const now = useMemo(() => new Date(), []);
 
-  const contentWidth = width - WEB_SIDEBAR_WIDTH - 64;
+  const contentWidth = width - (wide ? WEB_SIDEBAR_WIDTH : 0) - (wide ? 64 : 32);
+  const totals = useMemo(() => monthTotals(txns, now), [txns, now]);
+  const netPaise = totals.incomePaise - totals.expensePaise;
   const metricsInRow = contentWidth >= METRIC_ROW_MIN;
   const pairsSideBySide = contentWidth >= PAIR_MIN;
 
@@ -97,12 +101,12 @@ export function WebOverview() {
       />
       <Metric label="Bank accounts" value={formatRupees(bank)} sub={`${bankCount} bank accounts`} icon="business-outline" wide={metricsInRow} />
       <Metric label="Cash" value={formatRupees(cash)} sub={`${cashCount} cash accounts`} icon="cash-outline" wide={metricsInRow} />
-      <Placeholder title="FinScore" text="Coming in the rewrite." wide={metricsInRow} />
+      <Placeholder title="FinScore" text="Coming soon." wide={metricsInRow} />
     </View>
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { padding: wide ? 32 : 16 }]}>
       <View style={styles.headerRow}>
         <View style={styles.header}>
           <Text style={styles.kicker}>OVERVIEW</Text>
@@ -116,11 +120,28 @@ export function WebOverview() {
         </Pressable>
       </View>
 
+      <View style={styles.monthCard}>
+        <View>
+          <Text style={styles.monthLabel}>This month, net</Text>
+          <Text style={[styles.monthNet, { color: netPaise < 0 ? WEB.red : WEB.ink }]}>{formatRupees(netPaise, netPaise > 0)}</Text>
+        </View>
+        <View style={styles.monthSide}>
+          <View>
+            <Text style={styles.monthLabel}>Money in</Text>
+            <Text style={[styles.monthValue, { color: WEB.green }]}>{formatRupees(totals.incomePaise, true)}</Text>
+          </View>
+          <View>
+            <Text style={styles.monthLabel}>Money out</Text>
+            <Text style={[styles.monthValue, { color: WEB.red }]}>{formatRupees(totals.expensePaise)}</Text>
+          </View>
+        </View>
+      </View>
+
       {metrics}
 
       <Pair side={pairsSideBySide} a={<NetWorthCard netPaise={acc.totalPaise} trend={trend} now={now} />} b={<StreakCard />} />
 
-      <Pair side={pairsSideBySide} a={<ActivityCard txns={recent} />} b={<Placeholder title="AI insights" text="FinStreak AI is not in the rewrite yet." />} />
+      <Pair side={pairsSideBySide} a={<ActivityCard txns={recent} />} b={<Placeholder title="AI insights" text="FinStreak AI is coming soon." />} />
 
       <Pair
         side={pairsSideBySide}
@@ -386,7 +407,12 @@ function Bar({ value, color }: { value: number; color: string }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: WEB.bg },
-  content: { padding: 32, paddingBottom: 48, gap: 16 },
+  content: { paddingBottom: 48, gap: 16 },
+  monthCard: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 },
+  monthLabel: { fontSize: 12, color: WEB.muted, fontWeight: '600' },
+  monthNet: { fontSize: 26, fontWeight: '800', marginTop: 2 },
+  monthSide: { flexDirection: 'row', gap: 28 },
+  monthValue: { fontSize: 16, fontWeight: '700', marginTop: 2 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 8 },
   header: { flex: 1 },
   reconcileButton: { backgroundColor: WEB.green, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
@@ -396,10 +422,10 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 13, color: WEB.muted, marginTop: 4 },
   grid: { gap: 16 },
   gridRow: { flexDirection: 'row' },
-  gridWrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  gridWrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10, rowGap: 12 },
   metric: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, minHeight: 126, justifyContent: 'space-between' },
   metricWide: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
-  metricNarrow: { width: '48%' },
+  metricNarrow: { width: '48%', minHeight: 110 },
   metricHero: { backgroundColor: WEB.hero, borderColor: WEB.hero },
   metricTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   metricLabel: { fontSize: 12, color: WEB.muted },

@@ -40,8 +40,8 @@ export default function SettingsScreen() {
         <Text style={styles.rowName}>{describeSync(sync.state, sync.lastSyncedAt, sync.error, new Date())}</Text>
         <Text style={styles.meta}>
           {sync.persistent
-            ? 'Your data is kept on this phone, so it is still here after a restart.'
-            : 'Your data is kept in memory only. It clears when the app closes.'}
+            ? 'Your data is kept on this device, so it is still here after a restart.'
+            : 'Your data is not saved on this device. It is kept only while this page is open.'}
         </Text>
         {sync.state !== 'off' ? (
           <Pressable
@@ -69,7 +69,7 @@ export default function SettingsScreen() {
       <Text style={styles.section}>About</Text>
       <View style={styles.card}>
         <Text style={styles.rowName}>FinStreak</Text>
-        <Text style={styles.meta}>Rewrite preview. Data stays on this screen only until the sync layer is built.</Text>
+        <Text style={styles.meta}>Version 1.0.0</Text>
       </View>
 
       <Text style={styles.section}>Data</Text>
@@ -99,14 +99,14 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <Text style={styles.section}>Not in the rewrite yet</Text>
+      <Text style={styles.section}>Coming soon</Text>
       {NOT_YET.map((group) => (
         <View key={group.section} style={styles.card}>
           <Text style={styles.groupLabel}>{group.section}</Text>
           {group.items.map((item) => (
             <View key={item} style={styles.row}>
               <Text style={styles.muted}>{item}</Text>
-              <Text style={styles.badge}>Not yet</Text>
+              <Text style={styles.badge}>Soon</Text>
             </View>
           ))}
         </View>

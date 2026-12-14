@@ -3,6 +3,8 @@ import path from "node:path";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  // Self-contained server bundle for the Docker image on the VPS.
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   // Firebase's sign-in handler, served from our own domain so the Google popup

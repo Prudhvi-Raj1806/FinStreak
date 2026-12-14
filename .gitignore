@@ -1,0 +1,5 @@
+
+# VPS deployment: server-only settings and the built dashboard
+deploy/.env
+deploy/.env.production
+deploy/dashboard/

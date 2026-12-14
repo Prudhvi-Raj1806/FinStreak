@@ -8,7 +8,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.finstreak.app"
+      "bundleIdentifier": "com.finstreak.app",
+      "buildNumber": "1"
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +19,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.finstreak.app"
+      "package": "com.finstreak.app",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

@@ -84,3 +84,37 @@ Gmail sync, notifications, payments, AI, auth, settings, onboarding, Finsco scor
 - Ids are strings (UUID). The Flutter int ids are not carried over.
 - Keys for AI, payments and Gmail live on the server only. Nothing secret is bundled.
 - No feature is ported without its tests.
+
+## Parity with both release APKs
+
+Inventory from the two APKs (Flutter release builds, read from `libapp.so`):
+`app-release-9.apk` is the reference; `finella-release.apk` is the older Flutter build.
+Every feature folder in either build is listed below with its state in the rewrite.
+
+| Feature folder (APK) | Where it is | Rewrite state |
+|---|---|---|
+| auth (email, Google, phone OTP) | both | Email and guest only. Google and phone OTP not built |
+| onboarding | reference | Not built |
+| home / overview | both | Ported (Overview, phone and web) |
+| streak (reconcile, calendar, streak screen) | reference | Reconcile and R-Streak card built. Streak screen, premium recovery not built |
+| finsco | finella | Not built (needs loans, learning and budget reviews too) |
+| activity (filters sheet, AI alert rows) | both | Search and category filters only. Filter sheet and AI alerts not built |
+| transactions (new transaction, tag sheet, split transaction) | both | Simplified add. Tag sheet and split-a-transaction not built |
+| accounts (new accounts detected sheet) | reference | Add and merge built. Detected-accounts sheet not built |
+| budgets (category detail) | reference | Monthly budgets built. Category detail not built |
+| categories, tags | both | Built. Editing not built |
+| recurring | both | Built |
+| goals | both | Built |
+| investments | both | Built |
+| savings (money saving screen, rules edit) | reference | Rules and sweeps built. Money saving screen not built |
+| split (friends, groups, add expense, settle up) | reference | Built. Device contacts import not built |
+| reports (CSV, PDF export) | reference | Built. PDF export not built |
+| loans | finella | Built. Editing and EMI payment history not built |
+| ai (FIN AI chat) | reference | Placeholder |
+| insights (budget alert detail) | reference | Placeholder |
+| email_import, sms_import, pdf_import | reference | Not built |
+| premium (paywall, payments) | reference | Not built |
+| settings (profile, PIN, biometrics, notifications) | reference | Partly built. Profile, PIN, biometrics, notifications not built |
+| more | reference | Built |
+
+Other gaps to track: Google sign-in and phone OTP need OAuth and phone auth set up in Firebase; FIN AI and insights need the Gemini key on the server; payments need the Razorpay keys.
