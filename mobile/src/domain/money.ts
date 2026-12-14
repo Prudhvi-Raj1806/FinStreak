@@ -40,6 +40,18 @@ export function parseRupeesToPaise(text: string): number | null {
   return paise > 0 ? paise : null;
 }
 
+/**
+ * Like parseRupeesToPaise, but allows zero and a leading minus. Used for a bank
+ * balance, which can be negative (an overdraft).
+ */
+export function parseSignedRupeesToPaise(text: string): number | null {
+  const cleaned = text.replace(/,/g, '').replace(/₹/g, '').trim();
+  const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);
+  if (!match) return null;
+  const magnitude = Number(match[2]) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
+  return match[1] ? -magnitude : magnitude;
+}
+
 /** Converts a stored decimal amount (as in the old Flutter data) to paise. */
 export function toPaise(rupees: number): number {
   return Math.round(rupees * 100);

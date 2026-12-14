@@ -9,6 +9,8 @@ import type { SavingsRuleType, StoredSavingsRule, SweepRecord } from '@/domain/s
 import type { SplitExpense, SplitFriend, SplitGroup, SplitSettlement } from '@/domain/split';
 import { formatIsoDate } from '@/domain/dates';
 import type { ServerRow } from './store';
+import { EMPTY_STREAK, type StreakState } from '@/domain/streak';
+import { idFromKey } from './ids';
 
 /** A split expense as the app keeps it: the domain record plus its description. */
 export type SplitExpenseRecord = SplitExpense & { description: string };
@@ -31,6 +33,36 @@ export function parseServerDate(value: unknown): Date {
 /** Rows the user has not deleted. */
 export function liveRows(rows: ServerRow[]): ServerRow[] {
   return rows.filter((r) => r.deleted_at === null || r.deleted_at === undefined);
+}
+
+/** The streak row id: derived from the uid, so it is unique across users (the server key is global). */
+export function streakRowId(uid: string): string {
+  return idFromKey(`streak:${uid}`);
+}
+
+export function streakToRow(id: string, s: StreakState): ServerRow {
+  return {
+    id,
+    current_streak: s.currentStreak,
+    longest_streak: s.longestStreak,
+    total_days: s.totalDays,
+    reconcile_history: s.history,
+    last_reconciled: s.lastReconciled,
+    deleted_at: null,
+  };
+}
+
+/** The user's streak from the store rows (one row per user), or an empty streak. */
+export function streakFromRows(rows: ServerRow[]): StreakState {
+  const row = liveRows(rows)[0];
+  if (!row) return EMPTY_STREAK;
+  return {
+    currentStreak: Number(row.current_streak) || 0,
+    longestStreak: Number(row.longest_streak) || 0,
+    totalDays: Number(row.total_days) || 0,
+    history: Array.isArray(row.reconcile_history) ? row.reconcile_history.map(String) : [],
+    lastReconciled: row.last_reconciled ? String(row.last_reconciled) : null,
+  };
 }
 
 export function budgetToRow(b: Budget): ServerRow {

@@ -19,9 +19,13 @@ import {
   savingsRuleToRow,
   sipFromRow,
   sipToRow,
+  streakFromRows,
+  streakRowId,
+  streakToRow,
   tagFromRow,
   tagToRow,
 } from '../entities';
+import { EMPTY_STREAK } from '@/domain/streak';
 import type { ServerRow } from '../store';
 
 /** Pretends the server returned this row: bigints and numerics come back as strings. */
@@ -112,6 +116,31 @@ describe('row mappers round-trip', () => {
     expect(savingsRuleFromRow(fromServer(savingsRuleToRow(roundUp)))).toEqual({ ...roundUp, dayOfMonth: undefined });
     const monthly = { ...roundUp, id: 'r2', type: 'pay_day' as const, amountPaise: 500000, dayOfMonth: 5, goalId: 'g1' };
     expect(savingsRuleFromRow(fromServer(savingsRuleToRow(monthly)))).toEqual(monthly);
+  });
+});
+
+describe('streak row', () => {
+  it('round-trips the streak through the row', () => {
+    const state = {
+      currentStreak: 3,
+      longestStreak: 5,
+      totalDays: 9,
+      history: ['2026-12-13', '2026-12-14'],
+      lastReconciled: '2026-12-14T09:00:00.000Z',
+    };
+    const row = streakToRow('row-1', state);
+    expect(row.id).toBe('row-1');
+    expect(streakFromRows([{ ...row, updated_at: '2026-12-14T09:00:00.000Z' }])).toEqual(state);
+  });
+
+  it('reads an empty streak when there is no live row', () => {
+    expect(streakFromRows([])).toEqual(EMPTY_STREAK);
+    expect(streakFromRows([{ id: 'x', deleted_at: '2026-12-01T00:00:00.000Z' }])).toEqual(EMPTY_STREAK);
+  });
+
+  it('derives a different row id for each user', () => {
+    expect(streakRowId('user-a')).not.toBe(streakRowId('user-b'));
+    expect(streakRowId('user-a')).toBe(streakRowId('user-a'));
   });
 });
 

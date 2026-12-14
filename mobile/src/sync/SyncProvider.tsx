@@ -29,6 +29,9 @@ export const SYNC_SPECS: SyncTableSpec[] = [
   { name: 'investment_holdings', pk: 'id' },
   { name: 'investment_sips', pk: 'id' },
   { name: 'transactions', pk: 'id' },
+  // Last on purpose: syncTables stops at the first failing table, so a server that
+  // does not know this table yet must not block the ones above it.
+  { name: 'streaks', pk: 'id' },
 ];
 
 /** Background sync interval while the app is open and signed in. */

@@ -1,0 +1,94 @@
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { usePathname, useRouter } from 'expo-router';
+import { useSession } from '@/auth/session';
+import { colors } from '@/ui/theme';
+import { titleFor } from '@/ui/WebSidebar';
+
+/**
+ * Top bar for the web build, the same layout as the web dashboard: the page
+ * name on the left, "Add transaction" and the account avatar on the right.
+ * Renders nothing on phones.
+ */
+export function WebTopBar() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const session = useSession();
+
+  if (Platform.OS !== 'web') return null;
+
+  const initial = session.email?.trim().charAt(0).toUpperCase() || 'F';
+
+  return (
+    <View style={styles.bar}>
+      <Text style={styles.breadcrumb} numberOfLines={1}>
+        <Text style={styles.muted}>Workspace  /  </Text>
+        <Text style={styles.title}>{titleFor(pathname)}</Text>
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/add-transaction')}
+        style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+      >
+        <Text style={styles.addText}>+ Add transaction</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Account and settings"
+        onPress={() => router.push('/settings')}
+        style={styles.avatar}
+      >
+        <Text style={styles.avatarText}>{initial}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: {
+    height: 66,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 24,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.chipBorder,
+  },
+  breadcrumb: {
+    flex: 1,
+    fontSize: 13,
+  },
+  muted: {
+    color: colors.textGray,
+  },
+  title: {
+    color: colors.textDark,
+    fontWeight: '600',
+  },
+  add: {
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  addText: {
+    color: colors.white,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+  avatar: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E8F0E6',
+  },
+  avatarText: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+});

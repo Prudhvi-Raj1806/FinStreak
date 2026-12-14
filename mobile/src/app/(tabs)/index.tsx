@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { WebOverview } from '@/ui/WebOverview';
+import { useWideWeb } from '@/ui/WebSidebar';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTransactions } from '@/data/transactions';
 import { filterTxns, monthTotals } from '@/domain/activity';
@@ -8,7 +10,13 @@ import { colors } from '@/ui/theme';
 
 const RECENT_COUNT = 5;
 
+/** Wide web gets the desktop Overview; phones keep the compact home. */
 export default function HomeScreen() {
+  const wide = useWideWeb();
+  return wide ? <WebOverview /> : <PhoneHome />;
+}
+
+function PhoneHome() {
   const { txns } = useTransactions();
   const now = new Date();
   const totals = monthTotals(txns, now);

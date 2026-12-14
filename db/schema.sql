@@ -291,6 +291,21 @@ create table split_settlements (
   deleted_at timestamptz
 );
 
+-- Reconcile streak: one row per user (id is derived from the uid on the device).
+create table streaks (
+  id uuid primary key,
+  user_id text not null,
+  current_streak int not null default 0 check (current_streak >= 0),
+  longest_streak int not null default 0 check (longest_streak >= 0),
+  total_days int not null default 0 check (total_days >= 0),
+  reconcile_history text[] not null default '{}',
+  last_reconciled timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create index streaks_user_updated_idx on streaks (user_id, updated_at);
+
 -- Sync bookkeeping: one row per device per user, so the server knows what each
 -- device has already pulled.
 create table sync_devices (

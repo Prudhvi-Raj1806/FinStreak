@@ -1,4 +1,4 @@
-import { formatRupees, parseRupeesToPaise } from '../money';
+import { formatRupees, parseRupeesToPaise, parseSignedRupeesToPaise } from '../money';
 
 describe('formatRupees', () => {
   it('uses Indian digit grouping', () => {
@@ -23,5 +23,20 @@ describe('parseRupeesToPaise', () => {
     expect(parseRupeesToPaise('abc')).toBeNull();
     expect(parseRupeesToPaise('10.555')).toBeNull();
     expect(parseRupeesToPaise('')).toBeNull();
+  });
+});
+
+describe('parseSignedRupeesToPaise', () => {
+  it('accepts zero, positive and negative balances', () => {
+    expect(parseSignedRupeesToPaise('0')).toBe(0);
+    expect(parseSignedRupeesToPaise('1,250.5')).toBe(125050);
+    expect(parseSignedRupeesToPaise('-250')).toBe(-25000);
+    expect(parseSignedRupeesToPaise('₹-12.05')).toBe(-1205);
+  });
+
+  it('rejects text that is not an amount', () => {
+    expect(parseSignedRupeesToPaise('')).toBeNull();
+    expect(parseSignedRupeesToPaise('12.345')).toBeNull();
+    expect(parseSignedRupeesToPaise('abc')).toBeNull();
   });
 });

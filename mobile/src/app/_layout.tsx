@@ -7,7 +7,29 @@ import { SessionProvider, useSession } from '@/auth/session';
 import { gateFor } from '@/auth/gate';
 import { SyncProvider } from '@/sync/SyncProvider';
 import { SignInScreen } from '@/auth/SignInScreen';
+import { WebTopBar } from '@/ui/WebTopBar';
+import { WebSidebar, useWideWeb } from '@/ui/WebSidebar';
 import { colors } from '@/ui/theme';
+
+/**
+ * Wide web: sidebar on the left, top bar above the page (the dashboard layout).
+ * Phones and narrow browsers: just the page, with the bottom tabs.
+ */
+function AppFrame({ children }: { children: React.ReactNode }) {
+  const wide = useWideWeb();
+  if (!wide) {
+    return <View style={{ flex: 1 }}>{children}</View>;
+  }
+  return (
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      <WebSidebar />
+      <View style={{ flex: 1 }}>
+        <WebTopBar />
+        <View style={{ flex: 1 }}>{children}</View>
+      </View>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   return (
@@ -37,11 +59,14 @@ function AppGate() {
   return (
     <ResetLedgerContext.Provider value={() => setEpoch((e) => e + 1)}>
       <SyncProvider key={`sync-${session.uid ?? 'none'}-${epoch}`}>
-        <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`}>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
-          </Stack>
+        <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
+          <AppFrame>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
+            </Stack>
+          </AppFrame>
         </TransactionsProvider>
       </SyncProvider>
     </ResetLedgerContext.Provider>

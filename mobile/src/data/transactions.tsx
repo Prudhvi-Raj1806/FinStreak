@@ -49,7 +49,11 @@ import {
   settlementToRow,
   splitExpenseFromRow,
   splitExpenseToRow,
+  streakFromRows,
+  streakRowId,
+  streakToRow,
 } from '@/sync/entities';
+import type { StreakState } from '@/domain/streak';
 import { recordSweeps } from '@/sync/sweeps';
 
 export type StoredSplitExpense = SplitExpense & { description: string };
@@ -71,6 +75,10 @@ export interface Ledger {
   holdings: StoredHolding[];
   sips: StoredSip[];
   addTxn: (draft: Omit<Txn, 'id'>) => void;
+  /** The reconcile streak for this user. */
+  streak: StreakState;
+  /** Saves a new streak state to the sync store. */
+  saveStreak: (next: StreakState) => void;
   /** Returns true when the balance was merged into an existing account. */
   addAccount: (draft: Omit<Account, 'id'>) => boolean;
   saveBudget: (draft: Omit<Budget, 'id'>) => void;
@@ -164,10 +172,11 @@ function readLedger(store: LocalStore) {
     groups: liveRows(store.rows('split_groups')).map(groupFromRow),
     splitExpenses: liveRows(store.rows('split_expenses')).map(splitExpenseFromRow),
     settlements: liveRows(store.rows('split_settlements')).map(settlementFromRow),
+    streak: streakFromRows(store.rows('streaks')),
   };
 }
 
-export function TransactionsProvider({ children }: { children: ReactNode }) {
+export function TransactionsProvider({ uid, children }: { uid: string; children: ReactNode }) {
   const sync = useSyncApi();
   const store = sync.store;
   const touch = sync.touch;
@@ -177,8 +186,18 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
   const data = useMemo(() => readLedger(store), [store, sync.revision]);
   const { txns, accounts, budgets, bills, goals, contributions, holdings, sips } = data;
   const { customCategories, customTags, savingsRules, loans, sweeps } = data;
-  const { friends, groups, splitExpenses, settlements } = data;
+  const { friends, groups, splitExpenses, settlements, streak } = data;
 
+
+  const saveStreak = useCallback(
+    (next: StreakState) => {
+      const existing = store.rows('streaks')[0];
+      const id = existing ? String(existing.id) : streakRowId(uid);
+      writeRow(store, 'streaks', streakToRow(id, next));
+      touch();
+    },
+    [store, touch, uid],
+  );
 
   const addTxn = useCallback(
     (draft: Omit<Txn, 'id'>) => {
@@ -524,6 +543,8 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
     () => ({
       txns,
       accounts,
+      streak,
+      saveStreak,
       budgets,
       bills,
       goals,
@@ -626,6 +647,8 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       addLoan,
       removeLoan,
       reconcileLoanAction,
+      saveStreak,
+      streak,
     ],
   );
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
