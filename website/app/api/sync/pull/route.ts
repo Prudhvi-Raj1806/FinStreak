@@ -1,6 +1,7 @@
 import { uidFromRequest } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { buildPull } from "@/lib/server/sync-core";
+import { preflight, withCors } from "@/lib/server/cors";
 import { syncTable } from "@/lib/server/sync-tables";
 
 const MAX_ROWS = 500;
@@ -10,6 +11,14 @@ const EPOCH = "1970-01-01T00:00:00.000Z";
 // Returns the signed-in user's rows in that table changed after `since`.
 // Requires a Firebase ID token.
 export async function GET(request: Request) {
+  return withCors(await handlePull(request));
+}
+
+export function OPTIONS() {
+  return preflight();
+}
+
+async function handlePull(request: Request): Promise<Response> {
   const uid = await uidFromRequest(request);
   if (!uid) {
     return Response.json({ error: "Sign in required" }, { status: 401 });

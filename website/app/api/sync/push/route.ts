@@ -1,6 +1,7 @@
 import { uidFromRequest } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { buildUpsert } from "@/lib/server/sync-core";
+import { preflight, withCors } from "@/lib/server/cors";
 import { syncTable } from "@/lib/server/sync-tables";
 
 const MAX_ROWS = 200;
@@ -9,6 +10,14 @@ const MAX_ROWS = 200;
 // Writes the device's changed rows. Each row is kept only if it is newer than
 // the stored copy. Requires a Firebase ID token.
 export async function POST(request: Request) {
+  return withCors(await handlePush(request));
+}
+
+export function OPTIONS() {
+  return preflight();
+}
+
+async function handlePush(request: Request): Promise<Response> {
   const uid = await uidFromRequest(request);
   if (!uid) {
     return Response.json({ error: "Sign in required" }, { status: 401 });
