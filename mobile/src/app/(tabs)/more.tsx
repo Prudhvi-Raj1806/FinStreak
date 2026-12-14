@@ -5,7 +5,19 @@ import { colors } from '@/ui/theme';
 type Item =
   | {
       label: string;
-      route: '/accounts' | '/budgets' | '/recurring' | '/goals' | '/investments' | '/categories' | '/tags' | '/reports';
+      route:
+        | '/accounts'
+        | '/budgets'
+        | '/recurring'
+        | '/goals'
+        | '/investments'
+        | '/categories'
+        | '/tags'
+        | '/reports'
+        | '/savings'
+        | '/split'
+        | '/loans'
+        | '/settings';
     }
   | { label: string; route: null };
 
@@ -18,13 +30,10 @@ const READY: Item[] = [
   { label: 'Categories', route: '/categories' },
   { label: 'Tags', route: '/tags' },
   { label: 'Reports', route: '/reports' },
-];
-
-const LATER: Item[] = [
-  { label: 'Split bills', route: null },
-  { label: 'Savings', route: null },
-  { label: 'Loans', route: null },
-  { label: 'Settings', route: null },
+  { label: 'Savings', route: '/savings' },
+  { label: 'Split bills', route: '/split' },
+  { label: 'Loans', route: '/loans' },
+  { label: 'Settings', route: '/settings' },
 ];
 
 export default function MoreScreen() {
@@ -47,14 +56,6 @@ export default function MoreScreen() {
         ))}
       </View>
 
-      <Text style={styles.section}>Not ported yet</Text>
-      <View style={styles.list}>
-        {LATER.map((item) => (
-          <View key={item.label} style={styles.row}>
-            <Text style={styles.rowLabelMuted}>{item.label}</Text>
-          </View>
-        ))}
-      </View>
     </ScrollView>
   );
 }

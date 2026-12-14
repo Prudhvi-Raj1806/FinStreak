@@ -1,0 +1,37 @@
+import { uidFromRequest } from "@/lib/server/auth";
+import { db } from "@/lib/server/db";
+import { buildUpsert } from "@/lib/server/sync-core";
+import { syncTable } from "@/lib/server/sync-tables";
+
+const MAX_ROWS = 200;
+
+// POST /api/sync/push  { table: string, rows: object[] }
+// Writes the device's changed rows. Each row is kept only if it is newer than
+// the stored copy. Requires a Firebase ID token.
+export async function POST(request: Request) {
+  const uid = await uidFromRequest(request);
+  if (!uid) {
+    return Response.json({ error: "Sign in required" }, { status: 401 });
+  }
+
+  const body = (await request.json().catch(() => null)) as { table?: unknown; rows?: unknown } | null;
+  const name = typeof body?.table === "string" ? body.table : "";
+  const spec = syncTable(name);
+  if (!spec) {
+    return Response.json({ error: "Unknown table" }, { status: 400 });
+  }
+  if (!Array.isArray(body?.rows) || body.rows.length > MAX_ROWS) {
+    return Response.json({ error: `rows must be an array of at most ${MAX_ROWS}` }, { status: 400 });
+  }
+
+  let queries;
+  try {
+    queries = body.rows.map((row) => buildUpsert(name, spec, uid, row as Record<string, unknown>));
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 400 });
+  }
+
+  const sql = db();
+  await sql.transaction(queries.map((q) => sql.query(q.text, q.params)));
+  return Response.json({ accepted: queries.length });
+}

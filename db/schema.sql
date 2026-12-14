@@ -156,7 +156,8 @@ create table savings_sweeps (
   amount_paise bigint not null check (amount_paise > 0),
   goal_id uuid references goals(id) on delete set null,
   swept_on timestamptz not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 
 create table loans (
@@ -239,6 +240,8 @@ create table split_groups (
   id uuid primary key default gen_random_uuid(),
   user_id text not null,
   name text not null,
+  -- Member ids: 'me' or a split_friends.id. Kept on the group so membership syncs with it.
+  member_ids text[] not null default '{}',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
@@ -254,7 +257,7 @@ create table split_friends (
   deleted_at timestamptz
 );
 
--- Members of a group: the user ('me') or one of their friends.
+-- Superseded by split_groups.member_ids, which syncs. Kept only so existing rows are not lost.
 create table split_group_members (
   group_id uuid not null references split_groups(id) on delete cascade,
   member_key text not null,                 -- 'me' or a split_friends.id

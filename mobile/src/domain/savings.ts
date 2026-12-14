@@ -134,3 +134,28 @@ export function noSpendStats(entries: CashEntry[], now: Date): NoSpendStats {
   }
   return { daysSoFar: now.getDate(), noSpendDays: noSpend, currentStreak: streak };
 }
+
+/** A savings rule as the app stores it, with the name the user gave it. */
+export interface StoredSavingsRule extends SavingsRule {
+  name: string;
+}
+
+/** A sweep the app has already recorded. Its key stops it being recorded twice. */
+export interface SweepRecord {
+  key: string;
+  ruleId: string;
+  amountPaise: number;
+  goalId: string | null;
+  date: Date;
+}
+
+/** Cash entries for the savings maths, from the ledger's transactions. */
+export function cashEntriesFrom(txns: readonly { id: string; type: string; amountPaise: number; occurredOn: Date }[]): CashEntry[] {
+  return txns.map((t) => ({
+    id: t.id,
+    date: t.occurredOn,
+    amountPaise: t.amountPaise,
+    isExpense: t.type === 'expense',
+    isIncome: t.type === 'income',
+  }));
+}

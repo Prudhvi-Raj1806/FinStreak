@@ -89,3 +89,33 @@ export function suggestSettlements(net: Record<string, number>): SplitTransfer[]
   return transfers;
 }
 
+
+export interface SplitFriend {
+  id: string;
+  name: string;
+}
+
+export interface SplitGroup {
+  id: string;
+  name: string;
+  /** Member ids: ME and the ids of friends in the group. */
+  memberIds: string[];
+}
+
+export type AddFriendResult = { ok: true; friends: SplitFriend[] } | { ok: false; error: string };
+
+/** Adds a friend unless the name is blank or already used, ignoring case. */
+export function addFriend(friends: readonly SplitFriend[], name: string, newId: string): AddFriendResult {
+  const clean = name.trim();
+  if (clean === '') return { ok: false, error: 'Enter a name.' };
+  if (friends.some((f) => f.name.trim().toLowerCase() === clean.toLowerCase())) {
+    return { ok: false, error: 'You already have a friend with this name.' };
+  }
+  return { ok: true, friends: [...friends, { id: newId, name: clean }] };
+}
+
+/** Name to show for a member id. */
+export function memberName(id: string, friends: readonly SplitFriend[]): string {
+  if (id === ME) return 'You';
+  return friends.find((f) => f.id === id)?.name ?? 'Former friend';
+}

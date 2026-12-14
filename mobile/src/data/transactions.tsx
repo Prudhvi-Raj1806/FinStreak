@@ -1,21 +1,65 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import type { Txn } from '@/domain/activity';
 import { upsertAccount, type Account } from '@/domain/accounts';
 import { upsertBudget, type Budget } from '@/domain/budgets';
 import { payBill, type StoredBill } from '@/domain/recurring';
 import type { Contribution, Goal } from '@/domain/goals';
 import { advanceSipDate, type StoredHolding, type StoredSip } from '@/domain/investments';
-import {
-  addCustomCategory,
-  type CategoryType,
-  type CustomCategory,
-} from '@/domain/categories';
+import { addCustomCategory, type CategoryType, type CustomCategory } from '@/domain/categories';
 import { addCustomTag, type TransactionTag } from '@/domain/tags';
+import { cashEntriesFrom, pendingSweeps, type StoredSavingsRule, type SweepRecord } from '@/domain/savings';
+import { addFriend, type SplitExpense, type SplitFriend, type SplitGroup, type SplitSettlement } from '@/domain/split';
+import { reconcileLoan, type Loan } from '@/domain/loans';
+import { useSyncApi } from '@/sync/SyncProvider';
+import { newUuid } from '@/sync/ids';
+import type { LocalStore, ServerRow } from '@/sync/store';
+import {
+  accountToRow,
+  transactionToRow,
+} from '@/sync/mapping';
+import { accountsFromStore, transactionsFromStore } from '@/sync/selectors';
+import {
+  billFromRow,
+  billToRow,
+  budgetFromRow,
+  budgetToRow,
+  categoryFromRow,
+  categoryToRow,
+  contributionFromRow,
+  contributionToRow,
+  goalFromRow,
+  goalToRow,
+  holdingFromRow,
+  holdingToRow,
+  liveRows,
+  loanFromRow,
+  loanToRow,
+  savingsRuleFromRow,
+  savingsRuleToRow,
+  sipFromRow,
+  sipToRow,
+  sweepFromRow,
+  tagFromRow,
+  tagToRow,
+  friendFromRow,
+  friendToRow,
+  groupFromRow,
+  groupToRow,
+  settlementFromRow,
+  settlementToRow,
+  splitExpenseFromRow,
+  splitExpenseToRow,
+} from '@/sync/entities';
+import { recordSweeps } from '@/sync/sweeps';
+
+export type StoredSplitExpense = SplitExpense & { description: string };
 
 /**
- * In-memory ledger for the screens. This is a placeholder for the real data
- * layer (Postgres via the website API, mirrored in expo-sqlite). Nothing here is
- * persisted, so data resets on restart.
+ * Everything the screens read and write. Accounts, transactions, budgets, bills,
+ * goals and their contributions, holdings, SIPs, custom categories and tags,
+ * savings rules and loans live in the sync store, so they survive a restart and
+ * sync for a signed-in user. Savings sweeps and the split-bill data are still
+ * kept only in memory (see MIGRATION.md).
  */
 export interface Ledger {
   txns: Txn[];
@@ -56,89 +100,156 @@ export interface Ledger {
   /** Returns an error message, or null when the tag was added. */
   addCustomTag: (draft: { label: string; emoji: string }) => string | null;
   removeCustomTag: (id: string) => void;
+  savingsRules: StoredSavingsRule[];
+  sweeps: SweepRecord[];
+  addSavingsRule: (draft: { name: string; type: 'round_up' | 'pay_day'; amountPaise: number; dayOfMonth?: number; goalId?: string | null }) => void;
+  toggleSavingsRule: (id: string) => void;
+  removeSavingsRule: (id: string) => void;
+  /** Records any savings the rules have earned since last time. Returns the amount saved now. */
+  applySavings: (now: Date) => number;
+  friends: SplitFriend[];
+  groups: SplitGroup[];
+  splitExpenses: StoredSplitExpense[];
+  settlements: SplitSettlement[];
+  /** Returns an error message, or null when the friend was added. */
+  addFriend: (name: string) => string | null;
+  addGroup: (draft: { name: string; memberIds: string[] }) => void;
+  removeGroup: (id: string) => void;
+  addSplitExpense: (draft: Omit<StoredSplitExpense, 'id' | 'date'>) => void;
+  recordSettlement: (draft: Omit<SplitSettlement, 'id' | 'date'>) => void;
+  loans: Loan[];
+  addLoan: (draft: Omit<Loan, 'id' | 'isActive' | 'monthlyReconciledAt'>) => void;
+  removeLoan: (id: string) => void;
+  /** Sets the statement balance on a loan. Returns the adjustment (statement minus tracked), or null if the loan is missing. */
+  reconcileLoan: (id: string, statementPaise: number, now: Date) => number | null;
 }
 
 const LedgerContext = createContext<Ledger | null>(null);
 
-let nextLocalId = 1;
-function newLocalId(prefix: string): string {
-  // Local ids only. The sync layer will assign UUIDs.
-  return `${prefix}-${nextLocalId++}`;
+
+/** Writes a full row to the sync store and marks it for the next push. */
+function writeRow(store: LocalStore, table: string, row: ServerRow) {
+  store.upsertLocal(table, String(row.id), row, new Date());
+}
+
+/** Soft-deletes a row: keeps it with deleted_at set, so the deletion syncs too. */
+function removeRow(store: LocalStore, table: string, id: string) {
+  const existing = store.get(table, id);
+  if (!existing) return;
+  const now = new Date();
+  store.upsertLocal(table, id, { ...existing.row, deleted_at: now.toISOString() }, now);
+}
+
+function accountNameOf(accounts: Account[], id: string | null): string {
+  return accounts.find((a) => a.id === id)?.name ?? '';
+}
+
+/** Everything the store holds for the ledger, read back as app models. */
+function readLedger(store: LocalStore) {
+  return {
+    accounts: accountsFromStore(store),
+    txns: transactionsFromStore(store),
+    budgets: liveRows(store.rows('budgets')).map(budgetFromRow),
+    bills: liveRows(store.rows('recurring_bills')).map(billFromRow),
+    goals: liveRows(store.rows('goals')).map(goalFromRow),
+    contributions: liveRows(store.rows('goal_contributions')).map(contributionFromRow),
+    holdings: liveRows(store.rows('investment_holdings')).map(holdingFromRow),
+    sips: liveRows(store.rows('investment_sips')).map(sipFromRow),
+    customCategories: liveRows(store.rows('categories')).map(categoryFromRow),
+    customTags: liveRows(store.rows('tags')).map(tagFromRow),
+    savingsRules: liveRows(store.rows('savings_rules')).map(savingsRuleFromRow),
+    loans: liveRows(store.rows('loans')).map(loanFromRow),
+    sweeps: store.rows('savings_sweeps').map(sweepFromRow),
+    friends: liveRows(store.rows('split_friends')).map(friendFromRow),
+    groups: liveRows(store.rows('split_groups')).map(groupFromRow),
+    splitExpenses: liveRows(store.rows('split_expenses')).map(splitExpenseFromRow),
+    settlements: liveRows(store.rows('split_settlements')).map(settlementFromRow),
+  };
 }
 
 export function TransactionsProvider({ children }: { children: ReactNode }) {
-  const [txns, setTxns] = useState<Txn[]>([]);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [budgets, setBudgets] = useState<Budget[]>([]);
-  const [bills, setBills] = useState<StoredBill[]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
-  const [contributions, setContributions] = useState<Contribution[]>([]);
-  const [holdings, setHoldings] = useState<StoredHolding[]>([]);
-  const [sips, setSips] = useState<StoredSip[]>([]);
-  const [customCategories, setCustomCategories] = useState<CustomCategory[]>([]);
-  const [customTags, setCustomTags] = useState<TransactionTag[]>([]);
+  const sync = useSyncApi();
+  const store = sync.store;
+  const touch = sync.touch;
 
-  const addCustomCategoryAction = useCallback(
-    (draft: { name: string; type: CategoryType }) => {
-      const result = addCustomCategory(customCategories, draft, newLocalId('cat'));
-      if (!result.ok) return result.error;
-      setCustomCategories(result.categories);
-      return null;
+  // Re-read the store whenever a local write or a pull changed it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const data = useMemo(() => readLedger(store), [store, sync.revision]);
+  const { txns, accounts, budgets, bills, goals, contributions, holdings, sips } = data;
+  const { customCategories, customTags, savingsRules, loans, sweeps } = data;
+  const { friends, groups, splitExpenses, settlements } = data;
+
+
+  const addTxn = useCallback(
+    (draft: Omit<Txn, 'id'>) => {
+      const txn: Txn = { ...draft, id: newUuid() };
+      writeRow(store, 'transactions', transactionToRow(txn, accountNameOf(accounts, txn.accountId)));
+      touch();
     },
-    [customCategories],
+    [accounts, store, touch],
   );
-
-  const removeCustomCategory = useCallback((id: string) => {
-    setCustomCategories((prev) => prev.filter((c) => c.id !== id));
-  }, []);
-
-  const addCustomTagAction = useCallback(
-    (draft: { label: string; emoji: string }) => {
-      const result = addCustomTag(customTags, draft, newLocalId('tag'));
-      if (!result.ok) return result.error;
-      setCustomTags(result.tags);
-      return null;
-    },
-    [customTags],
-  );
-
-  const removeCustomTag = useCallback((id: string) => {
-    setCustomTags((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  const addTxn = useCallback((draft: Omit<Txn, 'id'>) => {
-    const id = newLocalId('txn');
-    setTxns((prev) => [{ ...draft, id }, ...prev]);
-  }, []);
 
   const addAccount = useCallback(
     (draft: Omit<Account, 'id'>) => {
-      const result = upsertAccount(accounts, draft, newLocalId('acc'));
-      setAccounts(result.accounts);
+      const result = upsertAccount(accounts, draft, newUuid());
+      for (const next of result.accounts) {
+        const before = accounts.find((a) => a.id === next.id);
+        if (!before || before.name !== next.name || before.type !== next.type || before.openingPaise !== next.openingPaise) {
+          writeRow(store, 'accounts', accountToRow(next));
+        }
+      }
+      touch();
       return result.merged;
     },
-    [accounts],
+    [accounts, store, touch],
   );
 
-  const saveBudget = useCallback((draft: Omit<Budget, 'id'>) => {
-    setBudgets((prev) => upsertBudget(prev, draft, newLocalId('bud')));
-  }, []);
+  const saveBudget = useCallback(
+    (draft: Omit<Budget, 'id'>) => {
+      for (const next of upsertBudget(budgets, draft, newUuid())) {
+        const before = budgets.find((b) => b.id === next.id);
+        if (!before || before.limitPaise !== next.limitPaise || before.categoryName !== next.categoryName) {
+          writeRow(store, 'budgets', budgetToRow(next));
+        }
+      }
+      touch();
+    },
+    [budgets, store, touch],
+  );
 
-  const removeBudget = useCallback((id: string) => {
-    setBudgets((prev) => prev.filter((b) => b.id !== id));
-  }, []);
+  const removeBudget = useCallback(
+    (id: string) => {
+      removeRow(store, 'budgets', id);
+      touch();
+    },
+    [store, touch],
+  );
 
-  const addBill = useCallback((draft: Omit<StoredBill, 'id'>) => {
-    setBills((prev) => [...prev, { ...draft, id: newLocalId('bill') }]);
-  }, []);
+  const addBill = useCallback(
+    (draft: Omit<StoredBill, 'id'>) => {
+      const bill: StoredBill = { ...draft, id: newUuid() };
+      writeRow(store, 'recurring_bills', billToRow(bill, accountNameOf(accounts, bill.accountId)));
+      touch();
+    },
+    [accounts, store, touch],
+  );
 
-  const updateBill = useCallback((id: string, changes: Omit<StoredBill, 'id'>) => {
-    setBills((prev) => prev.map((b) => (b.id === id ? { ...changes, id } : b)));
-  }, []);
+  const updateBill = useCallback(
+    (id: string, changes: Omit<StoredBill, 'id'>) => {
+      const bill: StoredBill = { ...changes, id };
+      writeRow(store, 'recurring_bills', billToRow(bill, accountNameOf(accounts, bill.accountId)));
+      touch();
+    },
+    [accounts, store, touch],
+  );
 
-  const removeBill = useCallback((id: string) => {
-    setBills((prev) => prev.filter((b) => b.id !== id));
-  }, []);
+  const removeBill = useCallback(
+    (id: string) => {
+      removeRow(store, 'recurring_bills', id);
+      touch();
+    },
+    [store, touch],
+  );
 
   const payBillNow = useCallback(
     (id: string, today: Date) => {
@@ -146,56 +257,268 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       if (!bill) return;
       const payment = payBill(bill, today);
       if (payment.expense) {
-        const expense = payment.expense;
-        setTxns((prev) => [{ ...expense, id: newLocalId('txn') }, ...prev]);
+        const txn: Txn = { ...payment.expense, id: newUuid() };
+        writeRow(store, 'transactions', transactionToRow(txn, accountNameOf(accounts, txn.accountId)));
       }
-      setBills((prev) => prev.map((b) => (b.id === id ? { ...b, nextDue: payment.nextDue } : b)));
+      const moved: StoredBill = { ...bill, nextDue: payment.nextDue };
+      writeRow(store, 'recurring_bills', billToRow(moved, accountNameOf(accounts, moved.accountId)));
+      touch();
     },
-    [bills],
+    [bills, accounts, store, touch],
   );
 
-  const addGoal = useCallback((draft: Omit<Goal, 'id'>) => {
-    setGoals((prev) => [...prev, { ...draft, id: newLocalId('goal') }]);
-  }, []);
+  const addGoal = useCallback(
+    (draft: Omit<Goal, 'id'>) => {
+      writeRow(store, 'goals', goalToRow({ ...draft, id: newUuid() }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const removeGoal = useCallback((id: string) => {
-    setGoals((prev) => prev.filter((g) => g.id !== id));
-    setContributions((prev) => prev.filter((c) => c.goalId !== id));
-  }, []);
+  const removeGoal = useCallback(
+    (id: string) => {
+      removeRow(store, 'goals', id);
+      for (const c of contributions) {
+        if (c.goalId === id) removeRow(store, 'goal_contributions', c.id);
+      }
+      touch();
+    },
+    [contributions, store, touch],
+  );
 
-  const contributeToGoal = useCallback((goalId: string, amountPaise: number, date: Date) => {
-    setContributions((prev) => [...prev, { id: newLocalId('contrib'), goalId, amountPaise, date }]);
-  }, []);
+  const contributeToGoal = useCallback(
+    (goalId: string, amountPaise: number, date: Date) => {
+      writeRow(store, 'goal_contributions', contributionToRow({ id: newUuid(), goalId, amountPaise, date }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const addHolding = useCallback((draft: Omit<StoredHolding, 'id'>) => {
-    setHoldings((prev) => [...prev, { ...draft, id: newLocalId('hold') }]);
-  }, []);
+  const addHolding = useCallback(
+    (draft: Omit<StoredHolding, 'id'>) => {
+      writeRow(store, 'investment_holdings', holdingToRow({ ...draft, id: newUuid() }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const updateHolding = useCallback((id: string, changes: Omit<StoredHolding, 'id'>) => {
-    setHoldings((prev) => prev.map((h) => (h.id === id ? { ...changes, id } : h)));
-  }, []);
+  const updateHolding = useCallback(
+    (id: string, changes: Omit<StoredHolding, 'id'>) => {
+      writeRow(store, 'investment_holdings', holdingToRow({ ...changes, id }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const removeHolding = useCallback((id: string) => {
-    setHoldings((prev) => prev.filter((h) => h.id !== id));
-  }, []);
+  const removeHolding = useCallback(
+    (id: string) => {
+      removeRow(store, 'investment_holdings', id);
+      touch();
+    },
+    [store, touch],
+  );
 
-  const addSip = useCallback((draft: Omit<StoredSip, 'id'>) => {
-    setSips((prev) => [...prev, { ...draft, id: newLocalId('sip') }]);
-  }, []);
+  const addSip = useCallback(
+    (draft: Omit<StoredSip, 'id'>) => {
+      writeRow(store, 'investment_sips', sipToRow({ ...draft, id: newUuid() }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const updateSip = useCallback((id: string, changes: Omit<StoredSip, 'id'>) => {
-    setSips((prev) => prev.map((s) => (s.id === id ? { ...changes, id } : s)));
-  }, []);
+  const updateSip = useCallback(
+    (id: string, changes: Omit<StoredSip, 'id'>) => {
+      writeRow(store, 'investment_sips', sipToRow({ ...changes, id }));
+      touch();
+    },
+    [store, touch],
+  );
 
-  const removeSip = useCallback((id: string) => {
-    setSips((prev) => prev.filter((s) => s.id !== id));
-  }, []);
+  const removeSip = useCallback(
+    (id: string) => {
+      removeRow(store, 'investment_sips', id);
+      touch();
+    },
+    [store, touch],
+  );
 
-  const markSipPaid = useCallback((id: string) => {
-    setSips((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, nextDate: advanceSipDate(s.nextDate, s.frequency) } : s)),
-    );
-  }, []);
+  const markSipPaid = useCallback(
+    (id: string) => {
+      const sip = sips.find((s) => s.id === id);
+      if (!sip) return;
+      writeRow(store, 'investment_sips', sipToRow({ ...sip, nextDate: advanceSipDate(sip.nextDate, sip.frequency) }));
+      touch();
+    },
+    [sips, store, touch],
+  );
+
+  const addCustomCategoryAction = useCallback(
+    (draft: { name: string; type: CategoryType }) => {
+      const result = addCustomCategory(customCategories, draft, newUuid());
+      if (!result.ok) return result.error;
+      const added = result.categories[result.categories.length - 1];
+      writeRow(store, 'categories', categoryToRow(added));
+      touch();
+      return null;
+    },
+    [customCategories, store, touch],
+  );
+
+  const removeCustomCategory = useCallback(
+    (id: string) => {
+      removeRow(store, 'categories', id);
+      touch();
+    },
+    [store, touch],
+  );
+
+  const addCustomTagAction = useCallback(
+    (draft: { label: string; emoji: string }) => {
+      const result = addCustomTag(customTags, draft, newUuid());
+      if (!result.ok) return result.error;
+      writeRow(store, 'tags', tagToRow(result.tags[result.tags.length - 1]));
+      touch();
+      return null;
+    },
+    [customTags, store, touch],
+  );
+
+  const removeCustomTag = useCallback(
+    (id: string) => {
+      removeRow(store, 'tags', id);
+      touch();
+    },
+    [store, touch],
+  );
+
+  const addSavingsRule = useCallback(
+    (draft: { name: string; type: 'round_up' | 'pay_day'; amountPaise: number; dayOfMonth?: number; goalId?: string | null }) => {
+      const rule: StoredSavingsRule = {
+        ...draft,
+        id: newUuid(),
+        active: true,
+        createdAt: new Date(),
+        goalId: draft.goalId ?? null,
+      };
+      writeRow(store, 'savings_rules', savingsRuleToRow(rule));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const toggleSavingsRule = useCallback(
+    (id: string) => {
+      const rule = savingsRules.find((r) => r.id === id);
+      if (!rule) return;
+      writeRow(store, 'savings_rules', savingsRuleToRow({ ...rule, active: !rule.active }));
+      touch();
+    },
+    [savingsRules, store, touch],
+  );
+
+  const removeSavingsRule = useCallback(
+    (id: string) => {
+      removeRow(store, 'savings_rules', id);
+      touch();
+    },
+    [store, touch],
+  );
+
+  const applySavings = useCallback(
+    (now: Date) => {
+      // Sweeps already in the store (from this device or another) are never recorded again.
+      const applied = new Set(sweeps.map((s) => s.key));
+      const pending = pendingSweeps(savingsRules, cashEntriesFrom(txns), applied, now);
+      if (pending.length === 0) return 0;
+      const goalIds = new Set(goals.map((g) => g.id));
+      const saved = recordSweeps(store, pending, goalIds, now);
+      touch();
+      return saved;
+    },
+    [txns, savingsRules, sweeps, goals, store, touch],
+  );
+
+  const addFriendAction = useCallback(
+    (name: string) => {
+      const result = addFriend(friends, name, newUuid());
+      if (!result.ok) return result.error;
+      writeRow(store, 'split_friends', friendToRow(result.friends[result.friends.length - 1]));
+      touch();
+      return null;
+    },
+    [friends, store, touch],
+  );
+
+  const addGroup = useCallback(
+    (draft: { name: string; memberIds: string[] }) => {
+      writeRow(store, 'split_groups', groupToRow({ ...draft, id: newUuid() }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const removeGroup = useCallback(
+    (id: string) => {
+      // The group's expenses and settlements go with it, so they are soft-deleted too.
+      removeRow(store, 'split_groups', id);
+      for (const e of splitExpenses) {
+        if (e.groupId === id) removeRow(store, 'split_expenses', e.id);
+      }
+      for (const s of settlements) {
+        if (s.groupId === id) removeRow(store, 'split_settlements', s.id);
+      }
+      touch();
+    },
+    [splitExpenses, settlements, store, touch],
+  );
+
+  const addSplitExpense = useCallback(
+    (draft: Omit<StoredSplitExpense, 'id' | 'date'>) => {
+      writeRow(store, 'split_expenses', splitExpenseToRow({ ...draft, id: newUuid(), date: new Date() }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const recordSettlement = useCallback(
+    (draft: Omit<SplitSettlement, 'id' | 'date'>) => {
+      writeRow(store, 'split_settlements', settlementToRow({ ...draft, id: newUuid(), date: new Date() }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const addLoan = useCallback(
+    (draft: Omit<Loan, 'id' | 'isActive' | 'monthlyReconciledAt'>) => {
+      writeRow(store, 'loans', loanToRow({ ...draft, id: newUuid(), isActive: true, monthlyReconciledAt: null }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const removeLoan = useCallback(
+    (id: string) => {
+      removeRow(store, 'loans', id);
+      touch();
+    },
+    [store, touch],
+  );
+
+  const reconcileLoanAction = useCallback(
+    (id: string, statementPaise: number, now: Date) => {
+      const loan = loans.find((l) => l.id === id);
+      if (!loan) return null;
+      const result = reconcileLoan(loan, statementPaise, now);
+      writeRow(
+        store,
+        'loans',
+        loanToRow({ ...loan, outstandingPaise: result.outstandingPaise, monthlyReconciledAt: result.monthlyReconciledAt }),
+      );
+      touch();
+      return result.adjustmentPaise;
+    },
+    [loans, store, touch],
+  );
 
   const value = useMemo<Ledger>(
     () => ({
@@ -231,14 +554,27 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       removeCustomCategory,
       addCustomTag: addCustomTagAction,
       removeCustomTag,
+      savingsRules,
+      sweeps,
+      addSavingsRule,
+      toggleSavingsRule,
+      removeSavingsRule,
+      applySavings,
+      friends,
+      groups,
+      splitExpenses,
+      settlements,
+      addFriend: addFriendAction,
+      addGroup,
+      removeGroup,
+      addSplitExpense,
+      recordSettlement,
+      loans,
+      addLoan,
+      removeLoan,
+      reconcileLoan: reconcileLoanAction,
     }),
     [
-      customCategories,
-      customTags,
-      addCustomCategoryAction,
-      removeCustomCategory,
-      addCustomTagAction,
-      removeCustomTag,
       txns,
       accounts,
       budgets,
@@ -265,6 +601,31 @@ export function TransactionsProvider({ children }: { children: ReactNode }) {
       updateSip,
       removeSip,
       markSipPaid,
+      customCategories,
+      customTags,
+      addCustomCategoryAction,
+      removeCustomCategory,
+      addCustomTagAction,
+      removeCustomTag,
+      savingsRules,
+      sweeps,
+      addSavingsRule,
+      toggleSavingsRule,
+      removeSavingsRule,
+      applySavings,
+      friends,
+      groups,
+      splitExpenses,
+      settlements,
+      addFriendAction,
+      addGroup,
+      removeGroup,
+      addSplitExpense,
+      recordSettlement,
+      loans,
+      addLoan,
+      removeLoan,
+      reconcileLoanAction,
     ],
   );
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

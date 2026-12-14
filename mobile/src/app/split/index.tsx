@@ -1,0 +1,216 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLedger } from '@/data/transactions';
+import { ME, computeNetBalances, memberName } from '@/domain/split';
+import { formatRupees } from '@/domain/money';
+import { colors } from '@/ui/theme';
+
+export default function SplitScreen() {
+  const { friends, groups, splitExpenses, settlements, addFriend, addGroup } = useLedger();
+
+  const [friendName, setFriendName] = useState('');
+  const [friendError, setFriendError] = useState<string | null>(null);
+
+  const [creating, setCreating] = useState(false);
+  const [groupName, setGroupName] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [groupError, setGroupError] = useState<string | null>(null);
+
+  function saveFriend() {
+    const problem = addFriend(friendName);
+    if (problem) {
+      setFriendError(problem);
+      return;
+    }
+    setFriendName('');
+    setFriendError(null);
+  }
+
+  function togglePick(id: string) {
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    setGroupError(null);
+  }
+
+  function saveGroup() {
+    if (groupName.trim() === '') return setGroupError('Give the group a name.');
+    if (picked.length === 0) return setGroupError('Pick at least one person to split with.');
+    addGroup({ name: groupName.trim(), memberIds: [ME, ...picked] });
+    setGroupName('');
+    setPicked([]);
+    setGroupError(null);
+    setCreating(false);
+  }
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" onPress={() => router.back()}>
+          <Text style={styles.link}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title}>Split bills</Text>
+        <View style={{ width: 56 }} />
+      </View>
+
+      <Text style={styles.section}>Your friends</Text>
+      <View style={styles.card}>
+        {friends.length === 0 ? (
+          <Text style={styles.empty}>No friends yet. Add friends to start splitting bills with them.</Text>
+        ) : (
+          friends.map((f) => (
+            <Text key={f.id} style={styles.rowName}>
+              {f.name}
+            </Text>
+          ))
+        )}
+        <View style={styles.addRow}>
+          <TextInput
+            value={friendName}
+            onChangeText={(v) => {
+              setFriendName(v);
+              setFriendError(null);
+            }}
+            placeholder="Friend's name"
+            placeholderTextColor={colors.textLight}
+            style={[styles.input, { flex: 1 }]}
+            accessibilityLabel="Friend name"
+          />
+          <Pressable accessibilityRole="button" style={styles.smallButton} onPress={saveFriend}>
+            <Text style={styles.smallButtonText}>Add friend</Text>
+          </Pressable>
+        </View>
+        {friendError ? <Text style={styles.error}>{friendError}</Text> : null}
+      </View>
+
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>Groups</Text>
+        <Pressable accessibilityRole="button" onPress={() => setCreating((v) => !v)}>
+          <Text style={styles.link}>{creating ? 'Close' : '+ New group'}</Text>
+        </Pressable>
+      </View>
+
+      {creating ? (
+        <View style={styles.form}>
+          <Text style={styles.fieldLabel}>Group name</Text>
+          <TextInput
+            value={groupName}
+            onChangeText={(v) => {
+              setGroupName(v);
+              setGroupError(null);
+            }}
+            placeholder="For example, Goa trip"
+            placeholderTextColor={colors.textLight}
+            style={styles.input}
+            accessibilityLabel="Group name"
+          />
+          <Text style={styles.fieldLabel}>Members</Text>
+          <View style={styles.chips}>
+            {friends.length === 0 ? (
+              <Text style={styles.empty}>Add at least one friend first.</Text>
+            ) : (
+              friends.map((f) => {
+                const active = picked.includes(f.id);
+                return (
+                  <Pressable
+                    key={f.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => togglePick(f.id)}
+                    style={[styles.chip, active && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.name}</Text>
+                  </Pressable>
+                );
+              })
+            )}
+          </View>
+          {groupError ? <Text style={styles.error}>{groupError}</Text> : null}
+          <Pressable accessibilityRole="button" style={styles.save} onPress={saveGroup}>
+            <Text style={styles.saveText}>Create group</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {groups.length === 0 ? (
+        <Text style={styles.empty}>No groups yet. Create one for a trip, a flat or a dinner.</Text>
+      ) : (
+        <View style={styles.list}>
+          {groups.map((g) => {
+            const expenses = splitExpenses.filter((e) => e.groupId === g.id);
+            const groupSettlements = settlements.filter((s) => s.groupId === g.id);
+            const net = computeNetBalances(g.memberIds, expenses, groupSettlements)[ME] ?? 0;
+            return (
+              <Pressable
+                key={g.id}
+                accessibilityRole="button"
+                onPress={() => router.push(`/split/${g.id}`)}
+                style={styles.row}
+              >
+                <Text style={styles.rowName}>{g.name}</Text>
+                <Text style={styles.meta}>
+                  {g.memberIds.map((id) => memberName(id, friends)).join(', ')}
+                </Text>
+                <Text style={[styles.meta, { color: net >= 0 ? colors.income : colors.expense }]}>
+                  {net === 0
+                    ? 'Settled up'
+                    : net > 0
+                      ? `You are owed ${formatRupees(net)}`
+                      : `You owe ${formatRupees(-net)}`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
+  link: { fontSize: 15, fontWeight: '700', color: colors.primary },
+  section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
+  card: { backgroundColor: colors.white, borderRadius: 16, padding: 16 },
+  addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
+  smallButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },
+  form: { backgroundColor: colors.white, borderRadius: 16, padding: 16, marginBottom: 12 },
+  fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
+  input: {
+    fontSize: 16,
+    color: colors.textDark,
+    backgroundColor: colors.background,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: colors.chipBorder,
+    backgroundColor: colors.white,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+  chipTextActive: { color: colors.white },
+  error: { color: colors.expense, fontSize: 13, marginTop: 10 },
+  save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+  saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
+  empty: { color: colors.textGray, fontSize: 14, marginVertical: 8 },
+  list: { backgroundColor: colors.white, borderRadius: 16, overflow: 'hidden' },
+  row: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.chipBorder,
+  },
+  rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark, paddingVertical: 4 },
+  meta: { fontSize: 12, color: colors.textGray, marginTop: 2, fontWeight: '600' },
+});

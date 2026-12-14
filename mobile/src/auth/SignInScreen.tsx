@@ -1,0 +1,154 @@
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSession } from './session';
+import { colors } from '@/ui/theme';
+
+type Mode = 'signIn' | 'signUp';
+
+/** Shown instead of the app while nobody is signed in. */
+export function SignInScreen() {
+  const session = useSession();
+  const [mode, setMode] = useState<Mode>('signIn');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function run(action: () => Promise<string | null>, success?: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    const problem = await action();
+    setBusy(false);
+    if (problem) setError(problem);
+    else if (success) setNotice(success);
+  }
+
+  const signingUp = mode === 'signUp';
+
+  return (
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.brand}>FinStreak</Text>
+        <Text style={styles.heading}>{signingUp ? 'Create your account' : 'Sign in'}</Text>
+
+        {!session.configured ? (
+          <Text style={styles.warning}>
+            Sign-in is not set up in this build. Add the EXPO_PUBLIC_FIREBASE_* values to mobile/.env.local and restart.
+          </Text>
+        ) : null}
+
+        <Text style={styles.label}>Email</Text>
+        <TextInput
+          value={email}
+          onChangeText={(v) => {
+            setEmail(v);
+            setError(null);
+          }}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          placeholder="you@example.com"
+          placeholderTextColor={colors.textLight}
+          style={styles.input}
+          editable={session.configured && !busy}
+          accessibilityLabel="Email"
+        />
+
+        <Text style={styles.label}>Password</Text>
+        <TextInput
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            setError(null);
+          }}
+          secureTextEntry
+          autoComplete={signingUp ? 'new-password' : 'current-password'}
+          placeholder={signingUp ? 'At least 6 characters' : 'Your password'}
+          placeholderTextColor={colors.textLight}
+          style={styles.input}
+          editable={session.configured && !busy}
+          accessibilityLabel="Password"
+        />
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={!session.configured || busy}
+          style={[styles.primary, (!session.configured || busy) && styles.disabled]}
+          onPress={() =>
+            run(() =>
+              signingUp ? session.signUpWithEmail(email, password) : session.signInWithEmail(email, password),
+            )
+          }
+        >
+          <Text style={styles.primaryText}>{busy ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in'}</Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={!session.configured || busy}
+          onPress={() => {
+            setMode(signingUp ? 'signIn' : 'signUp');
+            setError(null);
+            setNotice(null);
+          }}
+        >
+          <Text style={styles.link}>{signingUp ? 'Already have an account? Sign in' : 'New here? Create an account'}</Text>
+        </Pressable>
+
+        {!signingUp ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!session.configured || busy}
+            onPress={() => run(() => session.sendPasswordReset(email), 'If that email has an account, a reset link is on its way.')}
+          >
+            <Text style={styles.link}>Forgot password?</Text>
+          </Pressable>
+        ) : null}
+
+        <View style={styles.divider} />
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={!session.configured || busy}
+          style={[styles.secondary, (!session.configured || busy) && styles.disabled]}
+          onPress={() => run(() => session.signInAsGuest())}
+        >
+          <Text style={styles.secondaryText}>Continue as guest</Text>
+        </Pressable>
+        <Text style={styles.hint}>A guest account keeps your data on this device only until you create an account.</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 24, paddingTop: 88, paddingBottom: 40 },
+  brand: { fontSize: 16, fontWeight: '800', color: colors.primary, letterSpacing: 1 },
+  heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6, marginBottom: 16 },
+  warning: { fontSize: 13, color: '#9A3412', backgroundColor: '#FFF7ED', padding: 12, borderRadius: 12, marginBottom: 12 },
+  label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
+  input: {
+    fontSize: 16,
+    color: colors.textDark,
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  error: { color: colors.expense, fontSize: 13, marginTop: 12 },
+  notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
+  primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
+  primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+  secondary: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary },
+  secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
+  disabled: { opacity: 0.5 },
+  link: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 14, textAlign: 'center' },
+  divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 24 },
+  hint: { fontSize: 12, color: colors.textGray, marginTop: 10, textAlign: 'center' },
+});
