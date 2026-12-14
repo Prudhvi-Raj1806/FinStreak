@@ -1,3 +1,4 @@
+import type { Txn } from './activity';
 import { SpendRow } from './transactionSplits';
 import { spendBy, SpendLine } from './spend';
 import { startOfDay } from './dates';
@@ -129,4 +130,18 @@ function pad2(n: number): string {
 function csvField(v: string): string {
   if (/[,"\n\r]/.test(v)) return `"${v.replace(/"/g, '""')}"`;
   return v;
+}
+
+/** Turns the ledger's transactions into report rows. Splits are not used yet, so each transaction counts once. */
+export function txnsToSpendRows(txns: readonly Txn[]): SpendRow[] {
+  return txns.map((t) => ({
+    transactionId: t.id,
+    type: t.type,
+    date: t.occurredOn,
+    categoryId: t.category,
+    categoryName: t.category,
+    paise: t.amountPaise,
+    payee: t.payee,
+    tag: t.tagId ?? null,
+  }));
 }

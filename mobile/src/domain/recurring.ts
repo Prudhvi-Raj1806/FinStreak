@@ -1,3 +1,4 @@
+import type { Txn } from './activity';
 import { addDays, addMonthsClamped, startOfDay } from './dates';
 
 export type RecurringFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
@@ -58,6 +59,39 @@ export function statusOf(bill: RecurringBill, now: Date, soonDays = 7): DueStatu
   return 'upcoming';
 }
 
-export function sortedByDue(bills: RecurringBill[]): RecurringBill[] {
+export function sortedByDue<T extends RecurringBill>(bills: T[]): T[] {
   return [...bills].sort((a, b) => a.nextDue.getTime() - b.nextDue.getTime());
+}
+
+/** A bill as the app stores it: the schedule plus the category and account it is paid from. */
+export interface StoredBill extends RecurringBill {
+  categoryName: string;
+  /** Account to record payments against. Null means payments are not recorded as transactions. */
+  accountId: string | null;
+}
+
+export interface BillPayment {
+  nextDue: Date;
+  /** The expense to record, or null when the bill has no account. */
+  expense: Omit<Txn, 'id'> | null;
+}
+
+/**
+ * Marks a bill paid today. Records an expense against the bill's account when it
+ * has one, and moves the due date on by one period. Ported from
+ * RecurringActions.markPaid.
+ */
+export function payBill(bill: StoredBill, today: Date): BillPayment {
+  const expense: Omit<Txn, 'id'> | null =
+    bill.accountId === null
+      ? null
+      : {
+          type: 'expense',
+          amountPaise: bill.amountPaise,
+          category: bill.categoryName,
+          payee: bill.name,
+          accountId: bill.accountId,
+          occurredOn: today,
+        };
+  return { nextDue: advanceDue(bill.nextDue, bill.frequency), expense };
 }

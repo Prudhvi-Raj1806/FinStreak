@@ -18,8 +18,30 @@ ported module has a test that mirrors the Dart test it replaces.
 | Reports and CSV | `features/reports/domain/report_math.dart` | `src/domain/reports.ts` | `reports_splits_tags.test.ts` | Ported |
 | Tags | `core/constants/transaction_tags.dart` | `src/domain/tags.ts` | `reports_splits_tags.test.ts` | Ported |
 
-Not started: data layer, screens, SMS and email import, PDF parsing, Gmail sync,
-notifications, payments, AI, auth, settings, onboarding, Finsco score.
+### Screens
+
+| Screen | Flutter source | Rewrite | State |
+|---|---|---|---|
+| Tab shell (Home, Txns, FIN AI, Insights, More) | `core/router/app_router.dart` | `src/app/(tabs)/_layout.tsx` | Ported |
+| Home (month totals, recent) | `features/home/presentation/home_screen.dart` | `src/app/(tabs)/index.tsx` | Simplified: no accounts, budgets or streak yet |
+| Activity (search, category chips, month sections) | `features/activity/presentation/activity_screen.dart` | `src/app/(tabs)/activity.tsx` | Free-tier filters only; no AI alerts or recurring cards yet |
+| Add transaction | `features/transactions/presentation/new_transaction_screen.dart` | `src/app/add-transaction.tsx` | Simplified: amount, type, category, account, payee. No tags, dates or splits yet |
+| Accounts (totals, cash/bank/credit card, add with merge) | `features/accounts/presentation/accounts_screen.dart`, `viewmodel/accounts_view_model.dart` | `src/app/accounts.tsx`, `src/domain/accounts.ts` | Ported logic; no transfers yet |
+| Budgets (monthly, per category, month navigation) | `features/budgets/presentation/budgets_screen.dart`, `viewmodel/budgets_view_model.dart` | `src/app/budgets.tsx`, `src/domain/budgets.ts` | Ported logic; split-aware spend not yet (no splits in the rewrite UI) |
+| Recurring payments (groups by due status, mark paid, add/edit/remove) | `features/recurring/presentation/recurring_screen.dart`, `viewmodel/recurring_providers.dart` | `src/app/recurring.tsx`, `src/domain/recurring.ts` (`payBill`) | Ported; no notifications for due bills yet |
+| Goals (progress, milestones, add money, remove) | `features/goals/presentation/goals_screen.dart`, `models/goal_model.dart` | `src/app/goals.tsx`, `src/domain/goals.ts` | Ported. The Flutter screen shows three hard-coded demo goals and is not copied. Progress comes from contributions. No reminders or AI tips yet |
+| Investments (portfolio, allocation, holdings, SIPs) | `features/investments/presentation/investments_screen.dart`, `domain/investment_math.dart` | `src/app/investments.tsx`, `src/domain/investments.ts` | Ported. Mark paid on a SIP only moves its date on, as in the Flutter app. No charts yet |
+| Categories (this month's spend, add your own, built-in list) | `features/categories/presentation/categories_screen.dart`, `domain/spend_breakdown.dart` | `src/app/categories.tsx`, `src/domain/categories.ts`, `src/domain/spend.ts` | Ported. Custom categories feed the transaction, budget and recurring forms. Renaming and icons/colours not yet |
+| Tags (this month's spend, add your own) | `features/tags/presentation/tags_screen.dart`, `core/constants/transaction_tags.dart` | `src/app/tags.tsx`, `src/domain/tags.ts` | Ported. Tags can be chosen on a transaction. Edit and icons not yet |
+| Reports (periods, totals, savings rate, by month, categories, merchants, CSV preview) | `features/reports/presentation/reports_screen.dart`, `domain/report_math.dart` | `src/app/reports.tsx`, `src/domain/reports.ts` | Ported logic and screen. Custom date range and PDF export not yet. CSV is shown in the app, not saved (needs the share sheet). Splits are not used yet |
+| More (menu) | `features/more/presentation/more_screen.dart` | `src/app/(tabs)/more.tsx` | Accounts, Budgets, Recurring, Goals, Investments, Categories, Tags and Reports linked; the rest listed as not ported |
+| FIN AI, Insights | various | placeholders | Not ported |
+
+The screens read from an in-memory store (`src/data/transactions.tsx`). Nothing is
+saved yet. The data layer will replace it.
+
+Not started: data layer, remaining screens, SMS and email import, PDF parsing,
+Gmail sync, notifications, payments, AI, auth, settings, onboarding, Finsco score.
 
 ## Decisions
 

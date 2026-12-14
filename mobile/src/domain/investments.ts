@@ -77,3 +77,24 @@ export function advanceSipDate(date: Date, frequency: SipFrequency): Date {
   }
   return addMonthsClamped(date, frequency === 'quarterly' ? 3 : 1);
 }
+
+/** A holding as the app stores it, with the name the user gave it. */
+export interface StoredHolding extends Holding {
+  name: string;
+}
+
+/** A SIP as the app stores it, with the name the user gave it. */
+export interface StoredSip extends Sip {
+  name: string;
+}
+
+export const HOLDING_TYPE_LABEL: Record<HoldingType, string> = {
+  stock: 'Stock',
+  mutual_fund: 'Mutual fund',
+  fixed_deposit: 'Fixed deposit',
+  ppf: 'PPF',
+  gold: 'Gold',
+  other: 'Other',
+};
+
+export const HOLDING_TYPES: HoldingType[] = ['stock', 'mutual_fund', 'fixed_deposit', 'ppf', 'gold', 'other'];
