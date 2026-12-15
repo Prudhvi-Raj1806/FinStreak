@@ -6,6 +6,7 @@ import { StepStage } from "@/components/motion/StepStage";
 import { Problem } from "@/components/motion/Problem";
 import { FinScoreScene } from "@/components/motion/FinScoreScene";
 import { StreakScene } from "@/components/motion/StreakScene";
+import { SavingsScene } from "@/components/motion/SavingsScene";
 import { Closing } from "@/components/motion/Closing";
 
 function Header() {
@@ -38,6 +39,7 @@ export default function Home() {
         <HabitStage />
         <Problem />
         <StepStage />
+        <SavingsScene />
         <FinScoreScene />
         <StreakScene />
         <Closing />
