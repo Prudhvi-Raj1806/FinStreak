@@ -1,4 +1,4 @@
-import { uidFromRequest } from "@/lib/server/auth";
+import { identityFromRequest } from "@/lib/server/auth";
 import { adminDb } from "@/lib/server/firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 
@@ -22,10 +22,16 @@ const GEMINI_TIMEOUT_MS = 20_000;
 // Requires a Firebase ID token. The Gemini key lives only in server env
 // (GEMINI_API_KEY), so it is never shipped inside the mobile app.
 export async function POST(request: Request) {
-  const uid = await uidFromRequest(request);
-  if (!uid) {
+  const identity = await identityFromRequest(request);
+  if (!identity) {
     return Response.json({ error: "Sign in required" }, { status: 401 });
   }
+  // Guest accounts cost nothing to create, so they could get past the daily limit
+  // by making new ones. FIN AI needs a real account.
+  if (identity.anonymous) {
+    return Response.json({ error: "Create an account to use FinStreak AI" }, { status: 403 });
+  }
+  const uid = identity.uid;
 
   const body = (await request.json().catch(() => null)) as { prompt?: unknown } | null;
   const prompt = typeof body?.prompt === "string" ? body.prompt : "";

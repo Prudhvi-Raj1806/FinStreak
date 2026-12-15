@@ -157,7 +157,8 @@ create table savings_sweeps (
   goal_id uuid references goals(id) on delete set null,
   swept_on timestamptz not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
 );
 
 create table loans (

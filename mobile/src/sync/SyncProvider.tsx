@@ -6,6 +6,7 @@ import { canSync, type SyncState } from './status';
 import { type LocalStore } from './store';
 import { openUserSyncStore } from './open-store';
 import { createHttpTransport } from './transport';
+import { markAllDeleted } from './erase';
 
 /**
  * Tables synced, parents first: accounts before transactions, goals before their
@@ -48,6 +49,8 @@ export interface SyncApi {
   store: LocalStore;
   /** True when the local copy is kept on the device and survives a restart. */
   persistent: boolean;
+  /** Marks every row deleted and syncs the deletions, so the server removes the data too. */
+  eraseAll: () => Promise<void>;
   syncNow: () => Promise<void>;
 }
 
@@ -123,8 +126,15 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   }, [enabled, syncNow]);
 
+  const eraseAll = useCallback(async () => {
+    markAllDeleted(store, SYNC_SPECS, new Date());
+    touch();
+    await syncNow();
+  }, [store, touch, syncNow]);
+
   const value = useMemo<SyncApi>(
     () => ({
+      eraseAll,
       state: enabled ? state : 'off',
       lastSyncedAt,
       error,
@@ -134,7 +144,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       persistent,
       syncNow,
     }),
-    [enabled, state, lastSyncedAt, error, revision, touch, store, persistent, syncNow],
+    [enabled, state, lastSyncedAt, error, revision, touch, store, persistent, syncNow, eraseAll],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

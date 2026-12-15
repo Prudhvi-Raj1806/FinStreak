@@ -3,6 +3,7 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { makePinRecord, pinMatches, type Digest, type PinRecord } from '@/auth/pin';
+import { NO_ATTEMPTS, afterFailure, retryInMs, type AttemptState } from '@/auth/pin-lockout';
 import { PinPad } from '@/ui/PinPad';
 import { colors, makeStyles } from '@/ui/theme';
 
@@ -12,6 +13,8 @@ export interface PinLockApi {
   hasPin: boolean;
   /** The app is covered by the lock screen right now. */
   locked: boolean;
+  /** Seconds to wait before PIN checks are allowed again. Zero when not locked out. */
+  retrySeconds: number;
   /** Sets a new PIN. Returns false if one is already set. */
   setPin: (pin: string) => Promise<boolean>;
   /** Checks the current PIN without unlocking. */
@@ -30,6 +33,10 @@ function keyFor(uid: string): string {
   return `finstreak:pin:${uid}`;
 }
 
+function attemptsKeyFor(uid: string): string {
+  return `finstreak:pin-attempts:${uid}`;
+}
+
 function randomSalt(): string {
   const bytes = Crypto.getRandomBytes(16);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -38,6 +45,7 @@ function randomSalt(): string {
 const NO_PIN: PinLockApi = {
   hasPin: false,
   locked: false,
+  retrySeconds: 0,
   setPin: async () => false,
   verifyPin: async () => false,
   changePin: async () => false,
@@ -59,6 +67,15 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
   const [record, setRecord] = useState<PinRecord | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [attempts, setAttempts] = useState<AttemptState>(NO_ATTEMPTS);
+  const [now, setNow] = useState(() => Date.now());
+
+  // While locked out, refresh the clock once a second so the wait on screen counts down.
+  useEffect(() => {
+    if (attempts.lockedUntil === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [attempts.lockedUntil]);
 
   useEffect(() => {
     let alive = true;
@@ -78,6 +95,27 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
     };
   }, [uid]);
 
+  // Wrong-PIN tries are remembered, so closing the app does not reset the lockout.
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(attemptsKeyFor(uid))
+      .then((raw) => {
+        if (alive && raw) setAttempts(JSON.parse(raw) as AttemptState);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
+
+  const saveAttempts = useCallback(
+    async (next: AttemptState) => {
+      setAttempts(next);
+      await AsyncStorage.setItem(attemptsKeyFor(uid), JSON.stringify(next)).catch(() => undefined);
+    },
+    [uid],
+  );
+
   // Lock again whenever the app goes to the background.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -95,45 +133,62 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
     [uid],
   );
 
+  // Checks a PIN, counting wrong tries and refusing checks during a lockout.
+  const checkPin = useCallback(
+    async (pin: string): Promise<boolean> => {
+      if (!record) return false;
+      const current = Date.now();
+      if (retryInMs(attempts, current) > 0) return false;
+      if (await pinMatches(record, pin, digest)) {
+        await saveAttempts(NO_ATTEMPTS);
+        return true;
+      }
+      await saveAttempts(afterFailure(attempts, current));
+      return false;
+    },
+    [record, attempts, saveAttempts],
+  );
+
   const api = useMemo<PinLockApi>(
     () => ({
       hasPin: record !== null,
       locked,
+      retrySeconds: Math.ceil(retryInMs(attempts, now) / 1000),
       setPin: async (pin) => {
         if (record) return false;
         await save(await makePinRecord(pin, digest, randomSalt()));
         return true;
       },
-      verifyPin: async (pin) => (record ? pinMatches(record, pin, digest) : false),
+      verifyPin: checkPin,
       changePin: async (current, next) => {
-        if (!record || !(await pinMatches(record, current, digest))) return false;
+        if (!(await checkPin(current))) return false;
         await save(await makePinRecord(next, digest, randomSalt()));
         return true;
       },
       removePin: async (current) => {
-        if (!record || !(await pinMatches(record, current, digest))) return false;
+        if (!(await checkPin(current))) return false;
         await save(null);
         setLocked(false);
         return true;
       },
       unlock: async (pin) => {
-        if (!record || !(await pinMatches(record, pin, digest))) return false;
+        if (!(await checkPin(pin))) return false;
         setLocked(false);
         return true;
       },
     }),
-    [record, locked, save],
+    [record, locked, save, checkPin, now, attempts],
   );
 
   if (!loaded) return <View style={styles.blank} />;
   return (
     <PinLockContext.Provider value={api}>
-      {locked && record ? <LockScreen onUnlock={api.unlock} /> : children}
+      {locked && record ? <LockScreen onUnlock={api.unlock} retrySeconds={api.retrySeconds} /> : children}
     </PinLockContext.Provider>
   );
 }
 
-function LockScreen({ onUnlock }: { onUnlock: (pin: string) => Promise<boolean> }) {
+function LockScreen({ onUnlock, retrySeconds }: { onUnlock: (pin: string) => Promise<boolean>; retrySeconds: number }) {
   const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -141,7 +196,7 @@ function LockScreen({ onUnlock }: { onUnlock: (pin: string) => Promise<boolean> 
       <Text style={styles.brand}>FinStreak</Text>
       <Text style={styles.title}>Enter your PIN</Text>
       <PinPad
-        error={error}
+        error={retrySeconds > 0 ? `Too many wrong tries. Wait ${retrySeconds} seconds.` : error}
         onComplete={async (pin) => {
           const ok = await onUnlock(pin);
           setError(ok ? null : 'Wrong PIN. Try again.');

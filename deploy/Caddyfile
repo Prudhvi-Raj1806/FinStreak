@@ -3,14 +3,27 @@
 	email {$ACME_EMAIL}
 }
 
+# Headers sent on every response from both hosts.
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
 # Website, sync API and AI API.
 {$APP_DOMAIN}, www.{$APP_DOMAIN} {
+	import security
 	encode zstd gzip
 	reverse_proxy app:3000
 }
 
 # The Expo web app (the dashboard), served as static files.
 {$DASHBOARD_DOMAIN} {
+	import security
 	encode zstd gzip
 	root * /srv/dashboard
 	# Hashed bundles can be cached for a long time; the HTML must not be.

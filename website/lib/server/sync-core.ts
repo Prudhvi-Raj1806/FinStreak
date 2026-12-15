@@ -5,6 +5,8 @@ export type Query = { text: string; params: unknown[] };
 
 const SAFE_NAME = /^[a-z_][a-z0-9_]*$/;
 const MAX_TEXT = 2000;
+// Streak history grows by one day per reconcile, so this allows years of entries.
+const MAX_ARRAY = 5000;
 
 /** Quotes a table or column name after checking it is a plain identifier. */
 function ident(name: string): string {
@@ -24,7 +26,7 @@ function checkValue(column: string, value: unknown): unknown {
     return value;
   }
   if (typeof value === "boolean") return value;
-  if (Array.isArray(value) && value.every((v) => typeof v === "string" && v.length <= MAX_TEXT)) return value;
+  if (Array.isArray(value) && value.length <= MAX_ARRAY && value.every((v) => typeof v === "string" && v.length <= MAX_TEXT)) return value;
   throw new Error(`Unsupported value in ${column}`);
 }
 

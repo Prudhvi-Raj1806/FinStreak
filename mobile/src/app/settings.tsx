@@ -109,6 +109,14 @@ export default function SettingsScreen() {
 
       <Text style={styles.section}>About</Text>
       <View style={styles.card}>
+        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/help')}>
+          <View style={styles.flex}>
+            <Text style={styles.rowName}>Help & Support</Text>
+            <Text style={styles.meta}>Answers to common questions, and how to reach us</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+        <View style={styles.divider} />
         <Text style={styles.rowName}>FinStreak</Text>
         <Text style={styles.meta}>Version 1.0.0</Text>
       </View>
@@ -127,7 +135,7 @@ export default function SettingsScreen() {
               style={styles.erase}
               onPress={() => {
                 setConfirming(false);
-                resetLedger();
+                void sync.eraseAll().finally(() => resetLedger());
               }}
             >
               <Text style={styles.eraseText}>Erase everything</Text>

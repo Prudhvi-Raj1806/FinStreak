@@ -5,6 +5,7 @@ import { preflight, withCors } from "@/lib/server/cors";
 import { syncTable } from "@/lib/server/sync-tables";
 
 const MAX_ROWS = 200;
+const MAX_BODY_CHARS = 2_000_000;
 
 // POST /api/sync/push  { table: string, rows: object[] }
 // Writes the device's changed rows. Each row is kept only if it is newer than
@@ -23,7 +24,18 @@ async function handlePush(request: Request): Promise<Response> {
     return Response.json({ error: "Sign in required" }, { status: 401 });
   }
 
-  const body = (await request.json().catch(() => null)) as { table?: unknown; rows?: unknown } | null;
+  // Reject oversized requests before parsing them. A full push is 200 rows, far below this.
+  const text = await request.text();
+  if (text.length > MAX_BODY_CHARS) {
+    return Response.json({ error: "Request too large" }, { status: 413 });
+  }
+  let parsed: unknown = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = null;
+  }
+  const body = parsed as { table?: unknown; rows?: unknown } | null;
   const name = typeof body?.table === "string" ? body.table : "";
   const spec = syncTable(name);
   if (!spec) {

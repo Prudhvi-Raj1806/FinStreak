@@ -72,6 +72,8 @@ function AppGate() {
                 <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
                 <Stack.Screen name="profile" />
                 <Stack.Screen name="pin" />
+                <Stack.Screen name="help" />
+                <Stack.Screen name="finscore" />
               </Stack>
             </AppFrame>
           </TransactionsProvider>

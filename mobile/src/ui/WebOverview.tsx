@@ -1,6 +1,7 @@
 import { useMemo, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { computeFinScore } from '@/domain/finscore';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { useStreak } from '@/data/streak';
@@ -123,7 +124,7 @@ export function WebOverview() {
       />
       <Metric label="Bank accounts" value={formatRupees(bank)} sub={`${bankCount} bank accounts`} icon="business-outline" wide={metricsInRow} />
       <Metric label="Cash" value={formatRupees(cash)} sub={`${cashCount} cash accounts`} icon="cash-outline" wide={metricsInRow} />
-      <Placeholder title="FinScore" text="Coming soon." wide={metricsInRow} />
+      <ScoreCard now={now} wide={metricsInRow} />
     </View>
   );
 
@@ -228,6 +229,57 @@ function Placeholder({ title, text, wide }: { title: string; text: string; wide?
       <Text style={styles.metricLabel}>{title}</Text>
       <Text style={styles.placeholderText}>{text}</Text>
     </View>
+  );
+}
+
+/** The FinScore card: a ring with the score. Tapping it opens the breakdown. */
+function ScoreCard({ now, wide }: { now: Date; wide: boolean }) {
+  const styles = useStyles();
+  const ledger = useLedger();
+  const { streak } = useStreak();
+  const result = computeFinScore({
+    now,
+    txns: ledger.txns,
+    accounts: ledger.accounts,
+    budgets: ledger.budgets,
+    goals: ledger.goals,
+    contributions: ledger.contributions,
+    loans: ledger.loans,
+    streak,
+  });
+  const size = 62;
+  const radius = (size - 6) / 2;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() => router.push('/finscore')}
+      style={[styles.metric, wide ? styles.metricWide : styles.metricNarrow]}
+    >
+      <View style={styles.scoreRow}>
+        <View style={styles.ringWrap}>
+          <Svg width={size} height={size}>
+            <Circle cx={size / 2} cy={size / 2} r={radius} stroke={WEB.soft} strokeWidth={6} fill="none" />
+            <Circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              stroke={WEB.green}
+              strokeWidth={6}
+              fill="none"
+              strokeDasharray={`${(circumference * result.score) / 100} ${circumference}`}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            />
+          </Svg>
+          <Text style={styles.ringText}>{result.score}</Text>
+        </View>
+        <View style={styles.flex}>
+          <Text style={styles.scoreLabel}>FinScore</Text>
+          <Text style={styles.scoreValue}>{result.label}</Text>
+          <Text style={styles.scoreMeta}>Top {result.topPercent}% of users</Text>
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -461,6 +513,13 @@ const useStyles = makeStyles(() =>
     metric: { backgroundColor: WEB.surface, borderRadius: 12, borderWidth: 1, borderColor: WEB.line, padding: 18, minHeight: 126, justifyContent: 'space-between' },
     metricWide: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
     metricNarrow: { width: '48%', minHeight: 110 },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1 },
+  flex: { flex: 1 },
+  ringWrap: { width: 62, height: 62, alignItems: 'center', justifyContent: 'center' },
+  ringText: { position: 'absolute', fontSize: 18, fontWeight: '700', color: WEB.ink },
+  scoreLabel: { fontSize: 12, color: WEB.muted },
+  scoreValue: { fontSize: 18, fontWeight: '700', color: WEB.ink },
+  scoreMeta: { fontSize: 11, color: WEB.muted },
     metricHero: { backgroundColor: WEB.hero, borderColor: WEB.hero },
     metricTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     metricLabel: { fontSize: 12, color: WEB.muted },
