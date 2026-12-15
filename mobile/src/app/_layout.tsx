@@ -74,6 +74,7 @@ function AppGate() {
                 <Stack.Screen name="pin" />
                 <Stack.Screen name="help" />
                 <Stack.Screen name="finscore" />
+                <Stack.Screen name="backup" />
               </Stack>
             </AppFrame>
           </TransactionsProvider>

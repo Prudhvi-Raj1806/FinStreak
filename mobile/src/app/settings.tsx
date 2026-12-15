@@ -123,6 +123,15 @@ export default function SettingsScreen() {
 
       <Text style={styles.section}>Data</Text>
       <View style={styles.card}>
+        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/backup')}>
+          <View style={styles.flex}>
+            <Text style={styles.rowName}>Backup & Restore</Text>
+            <Text style={styles.meta}>Save your data to a file, or restore it from one</Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </Pressable>
+      </View>
+      <View style={styles.card}>
         <Text style={styles.rowName}>Erase all data in this app</Text>
         <Text style={styles.meta}>Removes every transaction, account, budget, goal, bill, loan and split from this session.</Text>
         {confirming ? (
