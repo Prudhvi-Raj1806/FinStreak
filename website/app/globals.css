@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * FinStreak colour system. Light is the default. Dark is a deep green.
+ * FinStreak colour system. Light is the default. Dark is a near-black with a green cast.
  * A visitor's choice (data-theme on <html>) wins; otherwise the system setting applies.
  */
 :root {
@@ -23,12 +23,12 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #071510;
-  --surface: #0d211a;
-  --soft: #133127;
-  --ink: #eaf5ee;
-  --dim: #9db3a6;
-  --rule: #213d31;
+  --bg: #0a0d0b;
+  --surface: #121714;
+  --soft: #1a221e;
+  --ink: #eef3ef;
+  --dim: #98a49d;
+  --rule: #242e28;
   --accent: #0a7d44;
   --accent-text: #49b632;
   --on-accent: #ffffff;
@@ -37,12 +37,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #071510;
-    --surface: #0d211a;
-    --soft: #133127;
-    --ink: #eaf5ee;
-    --dim: #9db3a6;
-    --rule: #213d31;
+    --bg: #0a0d0b;
+    --surface: #121714;
+    --soft: #1a221e;
+    --ink: #eef3ef;
+    --dim: #98a49d;
+    --rule: #242e28;
     --accent: #0a7d44;
     --accent-text: #49b632;
     --on-accent: #ffffff;
@@ -100,7 +100,7 @@ section[id] { scroll-margin-top: 5rem; }
 
 h1, h2, h3 {
   font-weight: 600;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   text-wrap: balance;
   line-height: 1.04;
 }

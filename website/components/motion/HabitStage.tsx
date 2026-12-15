@@ -33,7 +33,7 @@ export function HabitStage() {
             style={{ opacity: heroOpacity, y: heroY }}
             className="max-md:![opacity:1] max-md:![transform:none] md:absolute md:inset-0 md:flex md:flex-col md:justify-center"
           >
-            <h1 className="font-display text-5xl font-semibold leading-[1.04] tracking-tight text-ink md:text-6xl">
+            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.035em] text-ink md:text-6xl lg:text-[4.5rem]">
               {HEADLINE.map((w, i) => (
                 <motion.span
                   key={`${w}-${i}`}
