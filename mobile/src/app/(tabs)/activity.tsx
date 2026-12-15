@@ -96,7 +96,7 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     sectionHeader: {

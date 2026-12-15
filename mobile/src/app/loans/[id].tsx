@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -23,7 +24,7 @@ export default function LoanDetailScreen() {
       <View style={styles.screen}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" onPress={() => goBack()}>
-            <Text style={styles.link}>‹ Back</Text>
+            <BackLabel />
           </Pressable>
         </View>
         <Text style={styles.empty}>This loan no longer exists.</Text>
@@ -50,7 +51,7 @@ export default function LoanDetailScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
           {loan.name}
@@ -137,10 +138,10 @@ const useStyles = makeStyles(() =>
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark, flex: 1, textAlign: 'center', marginHorizontal: 8 },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalCard: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#E8F5E9', fontWeight: '600' },
     totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
-    totalMeta: { fontSize: 12, color: '#B7C9C1', marginTop: 6 },
+    totalMeta: { fontSize: 12, color: '#E8F5E9', marginTop: 6 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 12 },
     row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
     rowLabel: { fontSize: 13, color: colors.textGray, fontWeight: '600' },
@@ -149,7 +150,7 @@ const useStyles = makeStyles(() =>
     body: { fontSize: 14, color: colors.textDark, marginBottom: 8 },
     input: { fontSize: 16, color: colors.textDark, backgroundColor: colors.background, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
     error: { color: colors.expense, fontSize: 13, marginTop: 8 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 12 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     result: { fontSize: 13, color: colors.primary, fontWeight: '700', marginTop: 12 },
     empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },

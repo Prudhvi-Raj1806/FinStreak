@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePinLock } from '@/auth/PinLock';
@@ -99,7 +100,7 @@ export default function PinScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={() => goBack()}>
-        <Text style={styles.link}>‹ Back</Text>
+        <BackLabel />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
 
@@ -147,7 +148,7 @@ const useStyles = makeStyles(() =>
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 12 },
     meta: { fontSize: 13, color: colors.textGray, lineHeight: 19 },
     done: { fontSize: 13, color: colors.primary, fontWeight: '700' },
-    primary: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
+    primary: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center' },
     primaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     outline: { borderRadius: 12, paddingVertical: 14, alignItems: 'center', borderWidth: 1, borderColor: colors.expense },
     outlineText: { color: colors.expense, fontSize: 15, fontWeight: '700' },

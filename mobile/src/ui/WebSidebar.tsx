@@ -106,7 +106,7 @@ export function WebSidebar() {
       <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
         {NAV_GROUPS.map((group) => (
           <View key={group.title}>
-            <Text style={styles.groupTitle}>{group.title.toUpperCase()}</Text>
+            <Text style={styles.groupTitle}>{group.title}</Text>
             {group.items.map(renderItem)}
           </View>
         ))}
@@ -127,8 +127,7 @@ const useStyles = makeStyles(() =>
     },
     groupTitle: {
       color: '#8FA69A',
-      fontSize: 10,
-      letterSpacing: 1.3,
+      fontSize: 12,
       fontWeight: '700',
       paddingHorizontal: 12,
       paddingTop: 14,

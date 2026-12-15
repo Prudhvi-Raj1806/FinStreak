@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -68,7 +69,7 @@ export default function SavingsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Savings</Text>
         <View style={{ width: 56 }} />
@@ -257,8 +258,8 @@ const useStyles = makeStyles(() =>
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-    label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
+    summary: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
+    label: { fontSize: 12, color: '#E8F5E9', fontWeight: '600' },
     big: { fontSize: 30, fontWeight: '800', color: colors.white, marginTop: 4 },
     summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
     value: { fontSize: 16, fontWeight: '700', color: colors.white, marginTop: 2 },
@@ -287,11 +288,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { textAlign: 'center', marginVertical: 12, color: colors.textGray, fontSize: 14 },
     list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
@@ -304,7 +305,7 @@ const useStyles = makeStyles(() =>
     rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
     actions: { flexDirection: 'row', gap: 16, marginTop: 10 },
     action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
-    runButton: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+    runButton: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
     runText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     hint: { fontSize: 13, color: colors.primary, marginTop: 8, textAlign: 'center' },
     line: { marginBottom: 10 },

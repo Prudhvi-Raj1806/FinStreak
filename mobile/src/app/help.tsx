@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { goBack } from '@/ui/nav';
 import { colors, makeStyles } from '@/ui/theme';
@@ -33,7 +34,7 @@ export default function HelpScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={goBack}>
-        <Text style={styles.link}>‹ Back</Text>
+        <BackLabel />
       </Pressable>
       <Text style={styles.title}>Help & Support</Text>
 
@@ -68,7 +69,7 @@ const useStyles = makeStyles(() =>
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 8 },
     question: { fontSize: 15, fontWeight: '700', color: colors.textDark },
     answer: { fontSize: 13, color: colors.textGray, lineHeight: 19 },
-    primary: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
+    primary: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
     primaryText: { color: colors.white, fontSize: 14, fontWeight: '700' },
   }),
 );

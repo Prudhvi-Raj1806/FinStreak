@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -32,7 +33,7 @@ export default function GroupDetailScreen() {
       <View style={styles.screen}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" onPress={() => goBack()}>
-            <Text style={styles.link}>‹ Back</Text>
+            <BackLabel />
           </Pressable>
         </View>
         <Text style={styles.empty}>This group no longer exists.</Text>
@@ -72,7 +73,7 @@ export default function GroupDetailScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title} numberOfLines={1}>
           {group.name}
@@ -249,11 +250,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { color: colors.textGray, fontSize: 14, marginVertical: 8 },
     rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },

@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
@@ -25,7 +26,7 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={() => goBack()}>
-        <Text style={styles.link}>‹ Back</Text>
+        <BackLabel />
       </Pressable>
       <Text style={styles.title}>Profile</Text>
 
@@ -108,7 +109,7 @@ const useStyles = makeStyles(() =>
       color: colors.textDark,
     },
     status: { fontSize: 13, fontWeight: '600' },
-    primary: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+    primary: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
     primaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     disabled: { opacity: 0.5 },
   }),

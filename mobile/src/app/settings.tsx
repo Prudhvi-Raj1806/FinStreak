@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -33,7 +34,7 @@ export default function SettingsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Settings</Text>
         <View style={{ width: 56 }} />

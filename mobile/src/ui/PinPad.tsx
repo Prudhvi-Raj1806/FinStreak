@@ -67,7 +67,7 @@ const useStyles = makeStyles(() =>
     wrap: { alignItems: 'center', width: '100%', maxWidth: 320, alignSelf: 'center' },
     dots: { flexDirection: 'row', gap: 16, marginTop: 8 },
     dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 1.5, borderColor: colors.textGray },
-    dotFilled: { backgroundColor: colors.primary, borderColor: colors.primary },
+    dotFilled: { backgroundColor: colors.accent, borderColor: colors.primary },
     error: { color: colors.expense, fontSize: 13, fontWeight: '600', marginTop: 12, minHeight: 18, textAlign: 'center' },
     errorSpace: { height: 30 },
     grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: '100%' },

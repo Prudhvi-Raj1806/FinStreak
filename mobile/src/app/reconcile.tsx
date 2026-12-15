@@ -51,7 +51,6 @@ export default function ReconcileScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.kicker}>Reconcile</Text>
       <Text style={styles.title}>Let&apos;s close your day</Text>
       <Text style={styles.subtitle}>
         {alreadyDone ? 'You already reconciled today.' : 'Add your closing bank balance to reconcile today.'} Current streak: {days} day{days === 1 ? '' : 's'}.
@@ -120,7 +119,6 @@ const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: 20, gap: 14, paddingBottom: 40, maxWidth: 720, width: '100%', alignSelf: 'center' },
-    kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1.2, color: colors.primary },
     title: { fontSize: 26, fontWeight: '700', color: colors.textDark },
     subtitle: { fontSize: 13, color: colors.textGray },
     card: { backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 10, borderWidth: 1, borderColor: colors.chipBorder },
@@ -134,7 +132,7 @@ const useStyles = makeStyles(() =>
     input: { borderWidth: 1, borderColor: colors.chipBorder, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 18, color: colors.textDark },
     hint: { fontSize: 12, color: colors.textGray },
     error: { fontSize: 13, color: colors.expense, fontWeight: '600' },
-    primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+    primary: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
     primaryText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     later: { alignItems: 'center', paddingVertical: 10 },
     laterText: { color: colors.primary, fontSize: 14, fontWeight: '700' },

@@ -132,14 +132,13 @@ export function WebOverview() {
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { padding: wide ? 32 : 16 }]}>
       <View style={styles.headerRow}>
         <View style={styles.header}>
-          <Text style={styles.kicker}>OVERVIEW</Text>
           <Text style={styles.title}>Welcome back.</Text>
           <Text style={styles.subtitle}>
             Your financial overview · {MONTHS[now.getMonth()]} {now.getFullYear()}
           </Text>
         </View>
         <Pressable accessibilityRole="button" style={styles.reconcileButton} onPress={() => router.push('/reconcile')}>
-          <Text style={styles.reconcileText}>✓ Reconcile today</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="checkmark" size={16} color="#FFFFFF" /><Text style={styles.reconcileText}>Reconcile today</Text></View>
         </Pressable>
       </View>
 
@@ -502,9 +501,8 @@ const useStyles = makeStyles(() =>
     monthValue: { fontSize: 16, fontWeight: '700', marginTop: 2 },
     headerRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 16, marginBottom: 8 },
     header: { flex: 1 },
-    reconcileButton: { backgroundColor: WEB.green, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
+    reconcileButton: { backgroundColor: colors.accent, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
     reconcileText: { color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
-    kicker: { fontSize: 10, fontWeight: '700', letterSpacing: 1.5, color: WEB.green },
     title: { fontSize: 30, fontWeight: '700', color: WEB.ink, marginTop: 5 },
     subtitle: { fontSize: 13, color: WEB.muted, marginTop: 4 },
     grid: { gap: 16 },

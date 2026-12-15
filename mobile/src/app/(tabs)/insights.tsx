@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -44,7 +45,7 @@ export default function InsightsScreen() {
 
       <View style={styles.monthRow}>
         <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => setMonth((m) => shiftMonth(m, -1))} style={styles.navBtn}>
-          <Text style={styles.navText}>‹</Text>
+          <Ionicons name="chevron-back" size={22} color={colors.primary} />
         </Pressable>
         <Text style={styles.monthText}>{monthLabel(month)}</Text>
         <Pressable
@@ -54,7 +55,7 @@ export default function InsightsScreen() {
           onPress={() => setMonth((m) => shiftMonth(m, 1))}
           style={[styles.navBtn, isThisMonth && styles.navDisabled]}
         >
-          <Text style={styles.navText}>›</Text>
+          <Ionicons name="chevron-forward" size={22} color={colors.primary} />
         </Pressable>
       </View>
 
@@ -153,20 +154,20 @@ const useStyles = makeStyles(() =>
     content: { padding: 20, paddingBottom: 40, gap: 14 },
     title: { fontSize: 24, fontWeight: '800', color: colors.textDark },
     monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+    navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
     navDisabled: { opacity: 0.35 },
     navText: { fontSize: 22, color: colors.primary, fontWeight: '700' },
     monthText: { fontSize: 16, fontWeight: '700', color: colors.textDark },
     summary: { flexDirection: 'row', gap: 10 },
-    stat: { flex: 1, backgroundColor: colors.white, borderRadius: 14, padding: 12 },
+    stat: { flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 12 },
     statLabel: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
     statValue: { fontSize: 16, fontWeight: '800', color: colors.textDark, marginTop: 4 },
-    card: { backgroundColor: colors.white, borderRadius: 16, padding: 16, gap: 10 },
+    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 10 },
     cardTitle: { fontSize: 14, fontWeight: '700', color: colors.textDark },
     cardBig: { fontSize: 24, fontWeight: '800', color: colors.primary },
-    tabs: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: 12, padding: 4 },
+    tabs: { flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 12, padding: 4 },
     tab: { flex: 1, paddingVertical: 9, borderRadius: 9, alignItems: 'center' },
-    tabActive: { backgroundColor: colors.primary },
+    tabActive: { backgroundColor: colors.accent },
     tabText: { fontWeight: '700', color: colors.textGray },
     tabTextActive: { color: colors.white },
     line: { gap: 6 },
@@ -174,9 +175,9 @@ const useStyles = makeStyles(() =>
     lineLabel: { flex: 1, fontSize: 14, fontWeight: '600', color: colors.textDark },
     lineValue: { fontSize: 13, color: colors.textGray },
     barTrack: { height: 8, borderRadius: 4, backgroundColor: colors.chipBorder, overflow: 'hidden' },
-    barFill: { height: 8, borderRadius: 4, backgroundColor: colors.primary },
+    barFill: { height: 8, borderRadius: 4, backgroundColor: colors.accent },
     sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.textDark, marginTop: 4 },
-    insight: { flexDirection: 'row', gap: 12, backgroundColor: colors.white, borderRadius: 14, padding: 14, alignItems: 'flex-start' },
+    insight: { flexDirection: 'row', gap: 12, backgroundColor: colors.surface, borderRadius: 14, padding: 14, alignItems: 'flex-start' },
     dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5 },
     insightTitle: { fontSize: 14, fontWeight: '700', color: colors.textDark, marginBottom: 2 },
     muted: { fontSize: 13, color: colors.textGray },

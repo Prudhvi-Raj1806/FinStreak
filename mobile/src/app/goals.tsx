@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -63,7 +64,7 @@ export default function GoalsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>My goals</Text>
         <Pressable accessibilityRole="button" onPress={() => setAdding((v) => !v)}>
@@ -206,7 +207,7 @@ const useStyles = makeStyles(() =>
       paddingVertical: 10,
     },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
@@ -224,11 +225,11 @@ const useStyles = makeStyles(() =>
     },
     amounts: { fontSize: 13, color: colors.textGray, marginTop: 4 },
     track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
-    fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
+    fill: { height: 8, borderRadius: 6, backgroundColor: colors.accent },
     meta: { fontSize: 12, color: colors.textGray, marginTop: 8, fontWeight: '600' },
     contribRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
     contribInput: { flex: 1 },
-    smallSave: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
+    smallSave: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
     smallSaveText: { color: colors.white, fontSize: 14, fontWeight: '700' },
     actions: { flexDirection: 'row', gap: 16, marginTop: 12 },
     primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },

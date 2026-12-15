@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -74,7 +75,7 @@ export default function LoansScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Loans</Text>
         <Pressable accessibilityRole="button" onPress={() => setAdding((v) => !v)}>
@@ -158,19 +159,19 @@ const useStyles = makeStyles(() =>
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalCard: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#E8F5E9', fontWeight: '600' },
     totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
     form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
     fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 10, marginBottom: 6 },
     input: { fontSize: 16, color: colors.textDark, backgroundColor: colors.background, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, borderWidth: 1.5, borderColor: colors.chipBorder, backgroundColor: colors.surface },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 12 },
@@ -180,6 +181,6 @@ const useStyles = makeStyles(() =>
     closed: { fontSize: 10, fontWeight: '800', color: colors.textGray },
     meta: { fontSize: 12, color: colors.textGray, marginTop: 4, fontWeight: '600' },
     track: { height: 6, borderRadius: 4, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
-    fill: { height: 6, borderRadius: 4, backgroundColor: colors.primary },
+    fill: { height: 6, borderRadius: 4, backgroundColor: colors.accent },
   }),
 );

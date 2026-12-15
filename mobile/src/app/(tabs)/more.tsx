@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, makeStyles } from '@/ui/theme';
@@ -52,7 +53,7 @@ export default function MoreScreen() {
             style={styles.row}
           >
             <Text style={styles.rowLabel}>{item.label}</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
           </Pressable>
         ))}
       </View>

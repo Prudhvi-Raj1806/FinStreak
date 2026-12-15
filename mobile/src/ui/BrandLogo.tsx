@@ -1,19 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/ui/theme';
 
 /**
- * The FinStreak mark (mint rounded square with a trend line) and wordmark.
- * Same artwork as the desktop sidebar. Use onDark on a dark background;
- * otherwise the wordmark uses the theme's primary colour.
+ * The FinStreak mark (dark green tile, white F, green check) and wordmark.
+ * Mark artwork: assets/brand/finstreak-mark.png. Use onDark on a dark
+ * background; otherwise the wordmark uses the theme's primary colour.
  */
+const MARK = require('../../assets/brand/finstreak-mark.png');
+
 export function BrandLogo({ onDark = false, size = 'large' }: { onDark?: boolean; size?: 'small' | 'large' }) {
   const large = size === 'large';
   return (
     <View style={styles.row} accessibilityRole="header" accessibilityLabel="FinStreak">
-      <View style={[styles.mark, large ? styles.markLarge : styles.markSmall]}>
-        <Ionicons name="trending-up" size={large ? 18 : 14} color="#102E25" />
-      </View>
+      <Image source={MARK} style={large ? styles.markLarge : styles.markSmall} accessibilityIgnoresInvertColors />
       <Text style={[styles.word, large ? styles.wordLarge : styles.wordSmall, { color: onDark ? '#FFFFFF' : colors.primary }]}>
         FinStreak
       </Text>
@@ -23,9 +22,8 @@ export function BrandLogo({ onDark = false, size = 'large' }: { onDark?: boolean
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mark: { borderRadius: 10, backgroundColor: '#BCE6BD', alignItems: 'center', justifyContent: 'center' },
-  markLarge: { width: 33, height: 33 },
-  markSmall: { width: 26, height: 26, borderRadius: 8 },
+  markLarge: { width: 36, height: 36 },
+  markSmall: { width: 28, height: 28 },
   word: { fontWeight: '700' },
   wordLarge: { fontSize: 22 },
   wordSmall: { fontSize: 17 },

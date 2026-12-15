@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
@@ -105,7 +106,7 @@ export default function BackupScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={() => goBack()}>
-        <Text style={styles.link}>‹ Back</Text>
+        <BackLabel />
       </Pressable>
       <Text style={styles.title}>Backup & Restore</Text>
 
@@ -222,7 +223,7 @@ const useStyles = makeStyles(() =>
       fontSize: 12,
       textAlignVertical: 'top',
     },
-    primary: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.primary },
+    primary: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.accent },
     primaryText: { color: colors.white, fontSize: 14, fontWeight: '700' },
     outline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.primary },
     outlineText: { color: colors.primary, fontSize: 14, fontWeight: '700' },

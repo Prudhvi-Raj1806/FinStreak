@@ -207,11 +207,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 13, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-    save: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
+    save: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
     saveText: { color: colors.white, fontSize: 16, fontWeight: '700' },
   }),
 );

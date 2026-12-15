@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -135,7 +136,7 @@ export default function RecurringScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Recurring payments</Text>
         <Pressable accessibilityRole="button" onPress={() => (formOpen ? closeForm() : openNew())}>
@@ -305,8 +306,8 @@ const useStyles = makeStyles(() =>
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalCard: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#E8F5E9', fontWeight: '600' },
     totalValue: { fontSize: 28, fontWeight: '800', color: colors.white, marginTop: 6 },
     form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
     label: { fontSize: 15, fontWeight: '800', color: colors.textDark, marginBottom: 4 },
@@ -329,11 +330,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
     group: { marginTop: 20 },

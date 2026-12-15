@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -48,7 +49,7 @@ export default function SplitScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Split bills</Text>
         <View style={{ width: 56 }} />
@@ -179,7 +180,7 @@ const useStyles = makeStyles(() =>
     sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16 },
     addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
-    smallButton: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
+    smallButton: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
     smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },
     form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
     fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 8, marginBottom: 6 },
@@ -200,11 +201,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { color: colors.textGray, fontSize: 14, marginVertical: 8 },
     list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },

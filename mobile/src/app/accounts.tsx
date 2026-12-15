@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -47,7 +48,7 @@ export default function AccountsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Accounts</Text>
         <Pressable accessibilityRole="button" onPress={() => setAdding((v) => !v)}>
@@ -65,12 +66,12 @@ export default function AccountsScreen() {
           </View>
           <View>
             <Text style={styles.metricLabel}>Liabilities</Text>
-            <Text style={[styles.metricValue, { color: '#F87171' }]}>{formatRupees(state.liabilitiesPaise)}</Text>
+            <Text style={[styles.metricValue, { color: colors.white }]}>{formatRupees(state.liabilitiesPaise)}</Text>
           </View>
         </View>
         <View style={styles.spentRow}>
           <Text style={styles.metricLabel}>Total spent</Text>
-          <Text style={[styles.metricValue, { color: '#FBBF24' }]}>{formatRupees(state.totalExpensePaise)}</Text>
+          <Text style={[styles.metricValue, { color: colors.white }]}>{formatRupees(state.totalExpensePaise)}</Text>
         </View>
       </View>
 
@@ -177,11 +178,11 @@ const useStyles = makeStyles(() =>
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    totalCard: { backgroundColor: colors.primary, borderRadius: 20, padding: 20 },
-    totalLabel: { fontSize: 14, color: '#B7C9C1', fontWeight: '600' },
+    totalCard: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
+    totalLabel: { fontSize: 14, color: '#E8F5E9', fontWeight: '600' },
     totalValue: { fontSize: 32, fontWeight: '800', color: colors.white, marginTop: 6 },
     metricRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-    metricLabel: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
+    metricLabel: { fontSize: 12, color: '#E8F5E9', fontWeight: '600' },
     metricValue: { fontSize: 16, fontWeight: '700', color: colors.white, marginTop: 2 },
     spentRow: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#1C5443' },
     notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
@@ -204,11 +205,11 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.primary, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
+    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
     saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     empty: { textAlign: 'center', marginTop: 40, color: colors.textGray, fontSize: 14 },
     group: { marginTop: 20 },

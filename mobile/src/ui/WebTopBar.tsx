@@ -80,7 +80,7 @@ const useStyles = makeStyles(() =>
       fontWeight: '600',
     },
     add: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.accent,
       borderRadius: 8,
       paddingHorizontal: 16,
       paddingVertical: 10,

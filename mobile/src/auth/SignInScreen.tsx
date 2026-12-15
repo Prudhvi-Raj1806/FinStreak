@@ -145,7 +145,7 @@ const useStyles = makeStyles(() =>
     },
     error: { color: colors.expense, fontSize: 13, marginTop: 12 },
     notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
-    primary: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
+    primary: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
     primaryText: { color: colors.white, fontSize: 16, fontWeight: '700' },
     secondary: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary },
     secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '700' },

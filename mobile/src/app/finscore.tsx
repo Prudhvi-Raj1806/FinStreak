@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -30,7 +31,7 @@ export default function FinScoreScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={goBack}>
-        <Text style={styles.link}>‹ Back</Text>
+        <BackLabel />
       </Pressable>
       <Text style={styles.title}>FinScore</Text>
 

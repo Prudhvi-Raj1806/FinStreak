@@ -8,6 +8,8 @@ import { useThemeMode } from '@/ui/ThemeProvider';
  */
 export type Palette = {
   primary: string;
+  /** Solid fill behind white text: buttons and hero cards. Passes 4.5:1 in both modes. */
+  accent: string;
   background: string;
   /** Card and sheet background. */
   surface: string;
@@ -25,6 +27,7 @@ export type Palette = {
 
 export const LIGHT: Palette = {
   primary: '#2E7D32',
+  accent: '#2E7D32',
   background: '#F7FAF4',
   surface: '#FFFFFF',
   white: '#FFFFFF',
@@ -40,6 +43,7 @@ export const LIGHT: Palette = {
 
 export const DARK: Palette = {
   primary: '#66BB6A',
+  accent: '#2E7D32',
   background: '#0F1412',
   surface: '#1A211E',
   white: '#FFFFFF',

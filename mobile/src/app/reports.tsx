@@ -1,3 +1,4 @@
+import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
@@ -34,7 +35,7 @@ export default function ReportsScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.link}>‹ Back</Text>
+          <BackLabel />
         </Pressable>
         <Text style={styles.title}>Reports</Text>
         <View style={{ width: 56 }} />
@@ -171,12 +172,12 @@ const useStyles = makeStyles(() =>
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
-    summary: { backgroundColor: colors.primary, borderRadius: 20, padding: 20, marginTop: 16 },
+    summary: { backgroundColor: colors.accent, borderRadius: 20, padding: 20, marginTop: 16 },
     summaryRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 14 },
-    label: { fontSize: 12, color: '#B7C9C1', fontWeight: '600' },
+    label: { fontSize: 12, color: '#E8F5E9', fontWeight: '600' },
     value: { fontSize: 18, fontWeight: '800', color: colors.white, marginTop: 2 },
     hint: { fontSize: 12, color: colors.textGray, marginTop: 8 },
     section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
@@ -191,7 +192,7 @@ const useStyles = makeStyles(() =>
     name: { fontSize: 14, fontWeight: '700', color: colors.textDark, flex: 1, paddingRight: 8 },
     meta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
     track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 4, overflow: 'hidden' },
-    fill: { height: 8, borderRadius: 6, backgroundColor: colors.primary },
+    fill: { height: 8, borderRadius: 6, backgroundColor: colors.accent },
     csvBox: { marginTop: 12, backgroundColor: colors.background, borderRadius: 10, padding: 10, maxHeight: 220 },
     csv: { fontFamily: 'monospace', fontSize: 12, color: colors.textDark },
   }),
