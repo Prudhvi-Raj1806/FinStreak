@@ -1,4 +1,4 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSession } from '@/auth/session';
 import { BrandLogo } from '@/ui/BrandLogo';
@@ -42,7 +42,11 @@ export function WebTopBar() {
         onPress={() => router.push('/settings')}
         style={styles.avatar}
       >
-        <Text style={styles.avatarText}>{initial}</Text>
+        {session.photoURL ? (
+          <Image source={{ uri: session.photoURL }} style={styles.avatarImage} accessibilityIgnoresInvertColors />
+        ) : (
+          <Text style={styles.avatarText}>{initial}</Text>
+        )}
       </Pressable>
     </View>
   );
@@ -104,6 +108,11 @@ const useStyles = makeStyles(() =>
     avatarText: {
       color: colors.primary,
       fontWeight: '700',
+    },
+    avatarImage: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
     },
   }),
 );

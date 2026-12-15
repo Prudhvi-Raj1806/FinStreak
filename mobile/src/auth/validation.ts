@@ -8,6 +8,8 @@ const MESSAGES: Record<string, string> = {
   'auth/wrong-password': 'Email or password is incorrect.',
   'auth/user-not-found': 'Email or password is incorrect.',
   'auth/email-already-in-use': 'An account with this email already exists. Try signing in.',
+  'auth/account-exists-with-different-credential': 'This email already has an account with a password. Sign in with your email instead.',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site and try again.',
   'auth/too-many-requests': 'Too many attempts. Wait a few minutes and try again.',
   'auth/network-request-failed': 'No network connection. Try again.',
   'auth/operation-not-allowed': 'This sign-in method is turned off for the app.',

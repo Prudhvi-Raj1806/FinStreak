@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   updateProfile,
   sendPasswordResetEmail,
   signInAnonymously,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
   type User,
@@ -26,9 +28,12 @@ export interface Session {
   email: string | null;
   /** The name the user set on their profile, or null. */
   displayName: string | null;
+  /** The Google profile photo, set when the account signed in with Google. Null otherwise. */
+  photoURL: string | null;
   /** Saves the profile name. Returns an error message, or null when saved. */
   updateDisplayName: (name: string) => Promise<string | null>;
   isGuest: boolean;
+  signInWithGoogle: () => Promise<string | null>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signUpWithEmail: (email: string, password: string) => Promise<string | null>;
   sendPasswordReset: (email: string) => Promise<string | null>;
@@ -70,6 +75,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       uid: user?.uid ?? null,
       email: user?.email ?? null,
       displayName: user?.displayName ?? null,
+      photoURL: user?.photoURL ?? null,
       updateDisplayName: async (name) => {
         if (!auth || !auth.currentUser) return messageForAuthError('auth/no-user');
         const current = auth.currentUser;
@@ -80,6 +86,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return result;
       },
       isGuest: user?.isAnonymous ?? false,
+      signInWithGoogle: async () => {
+        if (!auth) return messageForAuthError('auth/not-configured');
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        try {
+          await signInWithPopup(auth, provider);
+          return null;
+        } catch (e) {
+          const code = (e as { code?: string }).code;
+          // Closing the Google window on purpose is not an error.
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return null;
+          return messageForAuthError(code);
+        }
+      },
       signInWithEmail: async (email, password) => {
         const problem = checkEmail(email) ?? checkPassword(password, false);
         if (problem) return problem;

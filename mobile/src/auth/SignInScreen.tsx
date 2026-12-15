@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSession } from './session';
 import { colors, makeStyles } from '@/ui/theme';
 import { BrandLogo } from '@/ui/BrandLogo';
@@ -39,6 +40,25 @@ export function SignInScreen() {
           <Text style={styles.warning}>
             Sign-in is not set up in this build. Add the EXPO_PUBLIC_FIREBASE_* values to mobile/.env.local and restart.
           </Text>
+        ) : null}
+
+        {Platform.OS === 'web' ? (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!session.configured || busy}
+              style={[styles.google, (!session.configured || busy) && styles.disabled]}
+              onPress={() => run(() => session.signInWithGoogle())}
+            >
+              <Ionicons name="logo-google" size={18} color={colors.textDark} />
+              <Text style={styles.googleText}>Continue with Google</Text>
+            </Pressable>
+            <View style={styles.orRow}>
+              <View style={styles.orLine} />
+              <Text style={styles.orText}>or with email</Text>
+              <View style={styles.orLine} />
+            </View>
+          </>
         ) : null}
 
         <Text style={styles.label}>Email</Text>
@@ -150,6 +170,21 @@ const useStyles = makeStyles(() =>
     secondary: { borderRadius: 14, paddingVertical: 14, alignItems: 'center', borderWidth: 1.5, borderColor: colors.primary },
     secondaryText: { color: colors.primary, fontSize: 15, fontWeight: '700' },
     disabled: { opacity: 0.5 },
+    google: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      backgroundColor: colors.surface,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      paddingVertical: 14,
+    },
+    googleText: { color: colors.textDark, fontSize: 15, fontWeight: '700' },
+    orRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 20 },
+    orLine: { flex: 1, height: 1, backgroundColor: colors.chipBorder },
+    orText: { color: colors.textGray, fontSize: 13 },
     link: { color: colors.primary, fontSize: 14, fontWeight: '700', marginTop: 14, textAlign: 'center' },
     divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 24 },
     hint: { fontSize: 12, color: colors.textGray, marginTop: 10, textAlign: 'center' },

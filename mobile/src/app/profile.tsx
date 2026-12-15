@@ -1,6 +1,6 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
@@ -33,7 +33,11 @@ export default function ProfileScreen() {
       <View style={styles.card}>
         <View style={styles.avatarRow}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+            {session.photoURL ? (
+              <Image source={{ uri: session.photoURL }} style={styles.avatarImage} accessibilityLabel="Profile photo" />
+            ) : (
+              <Text style={styles.avatarText}>{initial}</Text>
+            )}
           </View>
           <View style={styles.flex}>
             <Text style={styles.name} numberOfLines={1}>
@@ -95,6 +99,7 @@ const useStyles = makeStyles(() =>
     avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.searchBg, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontSize: 22, fontWeight: '700', color: colors.primary },
+    avatarImage: { width: 52, height: 52, borderRadius: 26 },
     flex: { flex: 1 },
     name: { fontSize: 17, fontWeight: '700', color: colors.textDark },
     label: { fontSize: 12, fontWeight: '700', color: colors.textGray },
