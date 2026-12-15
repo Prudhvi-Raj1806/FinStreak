@@ -6,6 +6,7 @@ import { makePinRecord, pinMatches, type Digest, type PinRecord } from '@/auth/p
 import { NO_ATTEMPTS, afterFailure, retryInMs, type AttemptState } from '@/auth/pin-lockout';
 import { PinPad } from '@/ui/PinPad';
 import { colors, makeStyles } from '@/ui/theme';
+import { BrandLogo } from '@/ui/BrandLogo';
 
 /** The device's own PIN lock. The record is stored per user on this device. */
 export interface PinLockApi {
@@ -193,7 +194,7 @@ function LockScreen({ onUnlock, retrySeconds }: { onUnlock: (pin: string) => Pro
   const [error, setError] = useState<string | null>(null);
   return (
     <View style={styles.screen}>
-      <Text style={styles.brand}>FinStreak</Text>
+      <BrandLogo size="small" />
       <Text style={styles.title}>Enter your PIN</Text>
       <PinPad
         error={retrySeconds > 0 ? `Too many wrong tries. Wait ${retrySeconds} seconds.` : error}
@@ -213,7 +214,6 @@ const styles = StyleSheet.create({
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
-    brand: { fontSize: 14, fontWeight: '800', color: colors.primary, letterSpacing: 0.5 },
     title: { fontSize: 22, fontWeight: '700', color: colors.textDark, marginBottom: 8 },
   }),
 );

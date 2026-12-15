@@ -23,10 +23,10 @@ function AppFrame({ children }: { children: React.ReactNode }) {
     return <View style={{ flex: 1 }}>{children}</View>;
   }
   return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <WebSidebar />
-      <View style={{ flex: 1 }}>
-        <WebTopBar />
+    <View style={{ flex: 1 }}>
+      <WebTopBar />
+      <View style={{ flex: 1, flexDirection: 'row' }}>
+        <WebSidebar />
         <View style={{ flex: 1 }}>{children}</View>
       </View>
     </View>

@@ -1,8 +1,9 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSession } from '@/auth/session';
+import { BrandLogo } from '@/ui/BrandLogo';
 import { colors, makeStyles } from '@/ui/theme';
-import { titleFor } from '@/ui/WebSidebar';
+import { WEB_SIDEBAR_WIDTH, titleFor } from '@/ui/WebSidebar';
 
 /**
  * Top bar for the web build, the same layout as the web dashboard: the page
@@ -21,6 +22,9 @@ export function WebTopBar() {
 
   return (
     <View style={styles.bar}>
+      <View style={styles.logoCell}>
+        <BrandLogo onDark size="small" />
+      </View>
       <Text style={styles.breadcrumb} numberOfLines={1}>
         <Text style={styles.muted}>Workspace  /  </Text>
         <Text style={styles.title}>{titleFor(pathname)}</Text>
@@ -51,10 +55,18 @@ const useStyles = makeStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
-      paddingHorizontal: 24,
+      paddingRight: 24,
+      overflow: 'hidden',
       backgroundColor: colors.surface,
       borderBottomWidth: 1,
       borderBottomColor: colors.chipBorder,
+    },
+    logoCell: {
+      width: WEB_SIDEBAR_WIDTH,
+      height: '100%',
+      justifyContent: 'center',
+      paddingLeft: 22,
+      backgroundColor: '#102E25',
     },
     breadcrumb: {
       flex: 1,

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from './session';
 import { colors, makeStyles } from '@/ui/theme';
+import { BrandLogo } from '@/ui/BrandLogo';
 
 type Mode = 'signIn' | 'signUp';
 
@@ -31,7 +32,7 @@ export function SignInScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.brand}>FinStreak</Text>
+        <BrandLogo />
         <Text style={styles.heading}>{signingUp ? 'Create your account' : 'Sign in'}</Text>
 
         {!session.configured ? (
@@ -131,7 +132,6 @@ const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: 24, paddingTop: 88, paddingBottom: 40 },
-    brand: { fontSize: 16, fontWeight: '800', color: colors.primary, letterSpacing: 1 },
     heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6, marginBottom: 16 },
     warning: { fontSize: 13, color: '#9A3412', backgroundColor: '#FFF7ED', padding: 12, borderRadius: 12, marginBottom: 12 },
     label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },

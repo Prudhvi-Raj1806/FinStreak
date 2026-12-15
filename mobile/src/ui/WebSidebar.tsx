@@ -103,12 +103,6 @@ export function WebSidebar() {
 
   return (
     <View style={styles.sidebar}>
-      <View style={styles.brand}>
-        <View style={styles.mark}>
-          <Ionicons name="trending-up" size={18} color="#102E25" />
-        </View>
-        <Text style={styles.brandText}>FinStreak</Text>
-      </View>
       <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
         {NAV_GROUPS.map((group) => (
           <View key={group.title}>
@@ -128,28 +122,8 @@ const useStyles = makeStyles(() =>
       width: WEB_SIDEBAR_WIDTH,
       backgroundColor: '#102E25',
       paddingHorizontal: 14,
-      paddingTop: 24,
+      paddingTop: 16,
       paddingBottom: 14,
-    },
-    brand: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 8,
-      paddingBottom: 22,
-    },
-    mark: {
-      width: 33,
-      height: 33,
-      borderRadius: 10,
-      backgroundColor: '#BCE6BD',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    brandText: {
-      color: '#FFFFFF',
-      fontSize: 22,
-      fontWeight: '700',
     },
     groupTitle: {
       color: '#8FA69A',
