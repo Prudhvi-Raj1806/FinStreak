@@ -4,6 +4,10 @@ import { Moon, Sun } from "@phosphor-icons/react";
 
 const KEY = "finstreak-theme";
 
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => unknown;
+};
+
 function currentTheme(): "light" | "dark" {
   const set = document.documentElement.dataset.theme;
   if (set === "light" || set === "dark") return set;
@@ -14,7 +18,19 @@ function currentTheme(): "light" | "dark" {
 export function ThemeToggle() {
   function toggle() {
     const next = currentTheme() === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
+    const apply = () => {
+      document.documentElement.dataset.theme = next;
+    };
+
+    // Cross-fade the whole page between the two palettes where the browser supports it.
+    const doc = document as ViewTransitionDocument;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (doc.startViewTransition && !reduceMotion) {
+      doc.startViewTransition(apply);
+    } else {
+      apply();
+    }
+
     try {
       localStorage.setItem(KEY, next);
     } catch {
