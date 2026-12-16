@@ -12,6 +12,7 @@ import { WebSidebar, useWideWeb } from '@/ui/WebSidebar';
 import { colors } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 import { PinLockProvider } from '@/auth/PinLock';
+import { OnboardingGate } from '@/onboarding/OnboardingGate';
 
 /**
  * Wide web: sidebar on the left, top bar above the page (the dashboard layout).
@@ -65,18 +66,20 @@ function AppGate() {
       <PinLockProvider key={`pin-${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
         <SyncProvider key={`sync-${session.uid ?? 'none'}-${epoch}`}>
           <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
-            <AppFrame>
-              <Stack screenOptions={{ headerShown: false }}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
-                <Stack.Screen name="profile" />
-                <Stack.Screen name="pin" />
-                <Stack.Screen name="help" />
-                <Stack.Screen name="finscore" />
-                <Stack.Screen name="backup" />
-              </Stack>
-            </AppFrame>
+            <OnboardingGate uid={session.uid ?? 'none'}>
+              <AppFrame>
+                <Stack screenOptions={{ headerShown: false }}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="profile" />
+                  <Stack.Screen name="pin" />
+                  <Stack.Screen name="help" />
+                  <Stack.Screen name="finscore" />
+                  <Stack.Screen name="backup" />
+                </Stack>
+              </AppFrame>
+            </OnboardingGate>
           </TransactionsProvider>
         </SyncProvider>
       </PinLockProvider>
