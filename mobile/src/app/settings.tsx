@@ -10,6 +10,7 @@ import { describeSync } from '@/sync/status';
 import { useTheme } from '@/ui/ThemeProvider';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
+import { PremiumCard } from '@/premium/PremiumCard';
 
 /** Features that are not built yet. Each one shows as "Soon" until it is. */
 const NOT_YET: { section: string; items: string[] }[] = [
@@ -18,7 +19,6 @@ const NOT_YET: { section: string; items: string[] }[] = [
   { section: 'Bank sync', items: ['Connect a bank'] },
   { section: 'AI preferences', items: ['AI alert frequency'] },
   { section: 'Notifications', items: ['Push notifications', 'WhatsApp notifications'] },
-  { section: 'Premium', items: ['Upgrade'] },
 ];
 
 export default function SettingsScreen() {
@@ -39,6 +39,9 @@ export default function SettingsScreen() {
         <Text style={styles.title}>Settings</Text>
         <View style={{ width: 56 }} />
       </View>
+
+      <Text style={styles.section}>Premium</Text>
+      <PremiumCard />
 
       <Text style={styles.section}>Sync</Text>
       <View style={styles.card}>
