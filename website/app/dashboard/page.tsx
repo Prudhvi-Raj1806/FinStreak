@@ -9,23 +9,44 @@ import {
   signOut,
   type User,
 } from "firebase/auth";
-import { auth } from "@/lib/firebase";
 import { Logo } from "@/components/site-chrome";
 
 // undefined = still checking, null = signed out, User = signed in
 type AuthState = User | null | undefined;
+
+// Firebase is initialised lazily, inside effects and handlers, so the page can
+// be prerendered without any Firebase configuration present. A signed-in
+// dashboard has no useful static HTML anyway, and building it at build time
+// made the whole build depend on the auth config being available there.
+const loadAuth = () => import("@/lib/firebase").then((mod) => mod.auth);
 
 export default function DashboardPage() {
   const [user, setUser] = useState<AuthState>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => onAuthStateChanged(auth, setUser), []);
+  useEffect(() => {
+    let unsubscribe: (() => void) | undefined;
+    let cancelled = false;
+    loadAuth()
+      .then((auth) => {
+        if (cancelled) return;
+        unsubscribe = onAuthStateChanged(auth, setUser);
+      })
+      .catch(() => {
+        if (!cancelled) setUser(null);
+      });
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, []);
 
   async function handleSignIn() {
     setError(null);
     setBusy(true);
     try {
+      const auth = await loadAuth();
       await signInWithPopup(auth, new GoogleAuthProvider());
     } catch (e) {
       const code = (e as { code?: string }).code ?? "unknown";
@@ -42,6 +63,7 @@ export default function DashboardPage() {
   }
 
   async function handleSignOut() {
+    const auth = await loadAuth();
     await signOut(auth);
   }
 
