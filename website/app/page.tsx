@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { DASHBOARD_URL, Logo, SiteFooter } from "@/components/site-chrome";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -39,7 +40,12 @@ export default function Home() {
         <HabitStage />
         <Problem />
         <StepStage />
-        <SavingsScene />
+        {/* Remotion's player reads Date.now() while rendering, and Cache
+            Components refuses to prerender a client component that does, so the
+            reel sits behind a boundary with a deterministic fallback. */}
+        <Suspense fallback={<div aria-hidden className="h-[420px]" />}>
+          <SavingsScene />
+        </Suspense>
         <FinScoreScene />
         <StreakScene />
         <Closing />
