@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { apiBaseUrl } from '@/sync/SyncProvider';
-import { PLAN_NAME, PLAN_PRICE, buyPremium, fetchPremiumStatus, type PlanId, type PremiumStatus } from '@/premium/billing';
+import { CHECKOUT_AVAILABLE, PLAN_NAME, PLAN_PRICE, buyPremium, fetchPremiumStatus, type PlanId, type PremiumStatus } from '@/premium/billing';
 import { colors, makeStyles } from '@/ui/theme';
 
 const PLANS: PlanId[] = ['monthly', 'yearly'];
@@ -40,7 +40,7 @@ export function PremiumCard() {
   }, [signedIn, baseUrl, getIdToken]);
 
   const buy = async (plan: PlanId) => {
-    if (!baseUrl) return;
+    if (!CHECKOUT_AVAILABLE || !baseUrl) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -62,7 +62,7 @@ export function PremiumCard() {
   if (!baseUrl) {
     return (
       <View style={styles.card}>
-        <Text style={styles.muted}>Upgrades are not available in this build.</Text>
+        <Text style={styles.muted}>{CHECKOUT_AVAILABLE ? 'Upgrades are not available in this build.' : 'Premium status is unavailable.'}</Text>
       </View>
     );
   }
@@ -70,7 +70,7 @@ export function PremiumCard() {
   if (!signedIn) {
     return (
       <View style={styles.card}>
-        <Text style={styles.muted}>Sign in to upgrade to premium.</Text>
+        <Text style={styles.muted}>{CHECKOUT_AVAILABLE ? 'Sign in to upgrade to Premium.' : 'Sign in to see your Premium status.'}</Text>
       </View>
     );
   }
@@ -81,8 +81,24 @@ export function PremiumCard() {
     return (
       <View style={styles.card}>
         <Text style={styles.rowName}>Premium is on</Text>
-        <Text style={styles.muted}>{`${plan} plan, active${until}.`}</Text>
+        <Text style={styles.muted}>{`${plan}, active${until}.`}</Text>
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      </View>
+    );
+  }
+
+  if (!CHECKOUT_AVAILABLE) {
+    const message = session.isGuest
+      ? 'Sign in to see your Premium status.'
+      : error
+        ? 'Could not load Premium status.'
+        : status
+          ? 'Premium is not active on this account.'
+          : 'Checking Premium status…';
+    return (
+      <View style={styles.card}>
+        <Text style={styles.rowName}>Premium</Text>
+        <Text style={styles.muted}>{message}</Text>
       </View>
     );
   }
@@ -99,7 +115,7 @@ export function PremiumCard() {
   return (
     <View style={styles.card}>
       <Text style={styles.rowName}>Premium</Text>
-      <Text style={styles.muted}>Pick a plan. You confirm the payment in the secure payment window.</Text>
+      <Text style={styles.muted}>One-time payment. No automatic renewal.</Text>
       <View style={styles.plans}>
         {PLANS.map((plan) => (
           <Pressable
