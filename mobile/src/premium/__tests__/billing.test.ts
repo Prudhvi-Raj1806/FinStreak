@@ -1,7 +1,12 @@
-import { BillingError, buyPremium, fetchPremiumStatus } from '@/premium/billing';
+import { BillingError, PLAN_PRICE, buyPremium, fetchPremiumStatus } from '@/premium/billing';
 import { openCheckout } from '@/premium/checkout';
 
-jest.mock('@/premium/checkout', () => ({ openCheckout: jest.fn() }));
+let mockCheckoutAvailable = true;
+
+jest.mock('@/premium/checkout', () => ({
+  get CHECKOUT_AVAILABLE() { return mockCheckoutAvailable; },
+  openCheckout: jest.fn(),
+}));
 
 const mockedOpen = openCheckout as jest.MockedFunction<typeof openCheckout>;
 const BASE = 'https://example.test';
@@ -13,12 +18,14 @@ function respond(body: unknown, status = 200): Promise<Response> {
 }
 
 beforeEach(() => {
+  mockCheckoutAvailable = true;
   mockedOpen.mockReset();
   globalThis.fetch = jest.fn() as unknown as typeof fetch;
 });
 
 describe('fetchPremiumStatus', () => {
   it('reads premium state from the status route with the sign-in token', async () => {
+    mockCheckoutAvailable = false;
     fetchMock().mockReturnValueOnce(respond({ premium: true, plan: 'yearly', expiresAt: '2027-12-01T00:00:00.000Z' }));
 
     const status = await fetchPremiumStatus(BASE, TOKEN);
@@ -33,6 +40,17 @@ describe('fetchPremiumStatus', () => {
 
 describe('buyPremium', () => {
   const base = { baseUrl: BASE, token: TOKEN, email: 'a@example.test' };
+
+  it('blocks checkout before making any request when the adapter is disabled', async () => {
+    mockCheckoutAvailable = false;
+    await expect(buyPremium({ ...base, plan: 'monthly' })).rejects.toThrow('Checkout is not available');
+    expect(fetchMock()).not.toHaveBeenCalled();
+    expect(mockedOpen).not.toHaveBeenCalled();
+  });
+
+  it('labels both passes with their exact prices and durations', () => {
+    expect(PLAN_PRICE).toEqual({ monthly: '₹199 for 30 days', yearly: '₹1,499 for 365 days' });
+  });
 
   it('creates an order, takes the payment, then verifies it on the server', async () => {
     fetchMock()

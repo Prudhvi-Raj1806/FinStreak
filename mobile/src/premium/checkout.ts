@@ -1,6 +1,5 @@
 /**
- * Razorpay Checkout in the browser (the website, and any web build). The phone
- * build uses checkout.native.ts instead.
+ * Razorpay Checkout for web builds. Native builds resolve the disabled adapter.
  */
 
 export interface CheckoutOptions {
@@ -18,6 +17,8 @@ export interface CheckoutResult {
   orderId: string;
   signature: string;
 }
+
+export const CHECKOUT_AVAILABLE = true;
 
 const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 
