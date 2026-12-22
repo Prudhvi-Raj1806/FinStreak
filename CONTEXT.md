@@ -1,7 +1,7 @@
 # FinStreak — Domain & Architecture Context
 
 Names for the seams that matter, so future work (and architecture reviews) reuse
-them instead of re-deriving them. The Flutter app lives in `finella/`.
+them instead of re-deriving them. The Flutter app was removed; it is in git history.
 
 ## Domain language
 

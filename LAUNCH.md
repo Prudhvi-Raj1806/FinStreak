@@ -21,7 +21,7 @@ Status key: **PASS** verified in code or config (file given). **FIXED** changed 
 
 | # | Check | Status | Evidence | Your one thing |
 |---|---|---|---|---|
-| 1.1 | Sign-up cannot set role, plan, balance or verified | PASS | Sign-up is Firebase Auth. No route reads a role. Premium lives in `users/{uid}/billing`, which the rules block from clients (`finella/firestore.rules`, `match /billing/{doc}`). | None |
+| 1.1 | Sign-up cannot set role, plan, balance or verified | PASS | Sign-up is Firebase Auth. No route reads a role. Premium lives in `users/{uid}/billing`, which the rules block from clients (`firebase/firestore.rules`, `match /billing/{doc}`). | None |
 | 1.2 | Every route checks the session on the server | PASS | `identityFromRequest` or `uidFromRequest` runs first in every sync, AI, Razorpay and account route. The webhook checks its signature instead. `waitlist` is public by design. No server actions. No admin routes exist. | None |
 | 1.3 | Passwords hashed with bcrypt, argon2 or scrypt; no plaintext column | PASS | Firebase stores passwords with scrypt (Firebase's documented method). `db/schema.sql` has no password column (`grep -ci password` = 0). | None |
 | 1.4 | Login rate limit per account and per IP, one error for wrong email or password | FAIL | Only Firebase's own throttling applies. Nothing in the app limits per IP. Firebase may still show different messages; check `messageForAuthError` in `mobile/src/auth/validation.ts`. | Decide the limit. Firebase App Check (reCAPTCHA) adds bot protection in the Firebase console (MINE). |
@@ -45,7 +45,7 @@ Status key: **PASS** verified in code or config (file given). **FIXED** changed 
 | 2.5 | No string-built SQL, including exports | PASS | `sync-core.ts`: identifiers pass a `^[a-z_][a-z0-9_]*$` check before quoting, and values are always bound as `$n` parameters. Account deletion takes table names from the constant `ACCOUNT_TABLES` (`website/lib/server/account-tables.ts`). No reports or exports on the server. | None |
 | 2.6 | Object storage private, signed URLs, namespaced uploads | N/A | No uploads or object storage. | Revisit when receipts or attachments are built |
 | 2.7 | Update handlers whitelist fields | PASS | `checkValue` and `spec.columns` (`sync-tables.ts`). A column not on the list is rejected with "Column not synced" (tested). | None |
-| 2.8 | Firestore rules deny by default | PASS | Catch-all `match /{document=**} { allow read, write: if false; }` at the end of `finella/firestore.rules`. `payments`, `invites`, `gmailIndex` and `aiUsage` are server-only. | Deploy these rules: they live in `finella/`, not in `website/`. Confirm the deployed rules match this file (MINE). |
+| 2.8 | Firestore rules deny by default | PASS | Catch-all `match /{document=**} { allow read, write: if false; }` at the end of `firebase/firestore.rules`. `payments`, `invites`, `gmailIndex` and `aiUsage` are server-only. | Deploy these rules: they live in `firebase/`, not in `website/`. Confirm the deployed rules match this file (MINE). |
 
 ### The isolation test
 
@@ -187,7 +187,7 @@ Then check: `sudo ufw status verbose`, and from another machine `nmap -Pn <VPS-I
 
 **Found in the repo or its history: none.** I searched the tracked files and every commit for private keys, database URLs with passwords, live Razorpay keys and service-account JSON. Nothing matched.
 
-**Not secrets, but restrict them.** The Firebase web API keys (`AIza…`) appear in `finella/` and in the old Flutter build I removed (in history). Firebase treats them as public. Restrict them to your domains in the Google Cloud console.
+**Not secrets, but restrict them.** The Firebase web API keys (`AIza…`) appear in the removed Flutter app and in the old Flutter build (both in history). Firebase treats them as public. Restrict them to your domains in the Google Cloud console.
 
 **Rotate only if they were ever pasted in chat, a log or a screenshot.** Where each is used:
 

@@ -1,6 +1,6 @@
 # FinStreak rewrite (Expo + TypeScript)
 
-Source of truth for behaviour: the Flutter app in `../finella` on `main`. Every
+Source of truth for behaviour: the Flutter app, removed from the repo. Its last version is in git history. Every
 ported module has a test that mirrors the Dart test it replaces.
 
 ## Status
