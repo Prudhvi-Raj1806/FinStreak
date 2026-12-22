@@ -8,7 +8,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_EMAIL = 254;
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { email?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { email?: unknown; company?: unknown } | null;
+  // Honeypot: real visitors never see or fill the `company` field. A filled one
+  // is a bot, so it gets the same success reply and nothing is saved.
+  if (typeof body?.company === "string" && body.company.trim() !== "") {
+    console.warn("waitlist honeypot filled", { at: new Date().toISOString() });
+    return Response.json({ ok: true });
+  }
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email || email.length > MAX_EMAIL || !EMAIL.test(email)) {
     return Response.json({ error: "Enter a valid email address." }, { status: 400 });

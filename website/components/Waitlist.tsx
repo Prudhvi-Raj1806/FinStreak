@@ -13,7 +13,7 @@ export function Waitlist() {
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("We'll email you when the app is ready.");
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!EMAIL.test(email.trim())) {
       setMessage("Enter a valid email address, like name@example.com.");
@@ -22,10 +22,12 @@ export function Waitlist() {
     }
     setState("loading");
     try {
+      // `company` is a honeypot: hidden from people, so only bots fill it in.
+      const company = new FormData(e.currentTarget).get("company");
       const res = await fetch("/api/waitlist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
+        body: JSON.stringify({ email: email.trim(), company: typeof company === "string" ? company : "" }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -54,6 +56,10 @@ export function Waitlist() {
       <label htmlFor="wl-email" className="mb-2 block text-sm font-semibold text-white">
         Email address
       </label>
+      <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+        <label htmlFor="wl-company">Company (leave empty)</label>
+        <input id="wl-company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
           id="wl-email"

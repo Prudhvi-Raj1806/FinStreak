@@ -18,6 +18,11 @@
 {$APP_DOMAIN}, www.{$APP_DOMAIN} {
 	import security
 	encode zstd gzip
+	# Reject oversized bodies before they reach the app. The sync push is the
+	# largest legitimate request (about 2 MB).
+	request_body {
+		max_size 3MB
+	}
 	reverse_proxy app:3000
 }
 
