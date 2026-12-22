@@ -1,7 +1,7 @@
 import { identityFromRequest } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
-import { SYNC_TABLES } from "@/lib/server/sync-tables";
+import { ACCOUNT_TABLES } from "@/lib/server/account-tables";
 
 // POST /api/account/delete
 // Requires a Firebase ID token. Permanently deletes the signed-in account:
@@ -16,10 +16,10 @@ export async function POST(request: Request) {
   const uid = identity.uid;
 
   try {
-    // Child tables are listed after their parents in SYNC_TABLES, so deleting in
-    // reverse removes children first (for example splits before transactions).
+    // Children are listed after their parents, so deleting in reverse removes
+    // children first (for example splits before transactions).
     const sql = db();
-    for (const table of Object.keys(SYNC_TABLES).reverse()) {
+    for (const table of [...ACCOUNT_TABLES].reverse()) {
       await sql.query(`delete from ${table} where user_id = $1`, [uid]);
     }
 
