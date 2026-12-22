@@ -1,25 +1,18 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useResetLedger } from '@/data/reset';
 import { useSession } from '@/auth/session';
 import { usePinLock } from '@/auth/PinLock';
-import { useSyncApi } from '@/sync/SyncProvider';
+import { SYNC_SPECS, apiBaseUrl, useSyncApi } from '@/sync/SyncProvider';
+import { markAllDeleted } from '@/sync/erase';
 import { describeSync } from '@/sync/status';
 import { useTheme } from '@/ui/ThemeProvider';
+import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 import { PremiumCard } from '@/premium/PremiumCard';
-
-/** Features that are not built yet. Each one shows as "Soon" until it is. */
-const NOT_YET: { section: string; items: string[] }[] = [
-  { section: 'Security', items: ['Biometric unlock'] },
-  { section: 'Input method', items: ['SMS parsing', 'Email parsing', 'PDF statement'] },
-  { section: 'Bank sync', items: ['Connect a bank'] },
-  { section: 'AI preferences', items: ['AI alert frequency'] },
-  { section: 'Notifications', items: ['Push notifications', 'WhatsApp notifications'] },
-];
 
 export default function SettingsScreen() {
   const styles = useStyles();
@@ -29,6 +22,45 @@ export default function SettingsScreen() {
   const pin = usePinLock();
   const theme = useTheme();
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  /** Deletes the account on the server, then clears this device and signs out. */
+  const deleteAccount = async () => {
+    const sure = await confirmAction(
+      'Delete your account?',
+      'This permanently deletes your FinStreak account and all its data, here and on our server. It cannot be undone.',
+      'Delete account',
+    );
+    if (!sure) return;
+
+    const baseUrl = apiBaseUrl();
+    setDeleteError(null);
+    if (!baseUrl) {
+      setDeleteError('Account deletion is not available in this build.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      const token = await session.getIdToken();
+      if (!token) throw new Error('Sign in again, then try again.');
+      const res = await fetch(`${baseUrl}/api/account/delete`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? 'Could not delete your account. Try again.');
+      }
+      // Clear this device without syncing: the server copy is already gone.
+      markAllDeleted(sync.store, SYNC_SPECS, new Date());
+      sync.touch();
+      await session.signOut();
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not delete your account. Try again.');
+      setDeleting(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -40,8 +72,12 @@ export default function SettingsScreen() {
         <View style={{ width: 56 }} />
       </View>
 
-      <Text style={styles.section}>Premium</Text>
-      <PremiumCard />
+      {Platform.OS === 'web' ? (
+        <>
+          <Text style={styles.section}>Premium</Text>
+          <PremiumCard />
+        </>
+      ) : null}
 
       <Text style={styles.section}>Sync</Text>
       <View style={styles.card}>
@@ -161,18 +197,26 @@ export default function SettingsScreen() {
         )}
       </View>
 
-      <Text style={styles.section}>Coming soon</Text>
-      {NOT_YET.map((group) => (
-        <View key={group.section} style={styles.card}>
-          <Text style={styles.groupLabel}>{group.section}</Text>
-          {group.items.map((item) => (
-            <View key={item} style={styles.row}>
-              <Text style={styles.muted}>{item}</Text>
-              <Text style={styles.badge}>Soon</Text>
-            </View>
-          ))}
-        </View>
-      ))}
+      {session.status === 'signedIn' ? (
+        <>
+          <Text style={styles.section}>Account</Text>
+          <View style={styles.card}>
+            <Text style={styles.rowName}>Delete account</Text>
+            <Text style={styles.meta}>
+              Permanently deletes your FinStreak account, the data stored with it, and your sign-in. This cannot be undone.
+            </Text>
+            {deleteError ? <Text style={styles.deleteError}>{deleteError}</Text> : null}
+            <Pressable
+              accessibilityRole="button"
+              disabled={deleting}
+              style={[styles.eraseOutline, deleting && styles.disabled]}
+              onPress={() => void deleteAccount()}
+            >
+              <Text style={styles.eraseOutlineText}>{deleting ? 'Deleting…' : 'Delete account…'}</Text>
+            </Pressable>
+          </View>
+        </>
+      ) : null}
     </ScrollView>
   );
 }
@@ -204,5 +248,6 @@ const useStyles = makeStyles(() =>
     eraseOutline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.expense, marginTop: 12 },
     eraseOutlineText: { color: colors.expense, fontSize: 14, fontWeight: '700' },
     disabled: { opacity: 0.5 },
+    deleteError: { color: colors.expense, fontSize: 13, marginTop: 8 },
   }),
 );
