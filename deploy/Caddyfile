@@ -14,9 +14,20 @@
 	}
 }
 
+# Content policies. Each host states exactly what it loads, so an injected script from
+# anywhere else is refused by the browser.
+(website_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+}
+
+(dashboard_csp) {
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://checkout.razorpay.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://www.finstreak.app https://*.googleapis.com https://*.firebaseapp.com https://*.firebaseio.com https://*.razorpay.com; frame-src https://*.firebaseapp.com https://accounts.google.com https://api.razorpay.com https://checkout.razorpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://api.razorpay.com; frame-ancestors 'none'"
+}
+
 # Website, sync API and AI API.
 {$APP_DOMAIN}, www.{$APP_DOMAIN} {
 	import security
+	import website_csp
 	encode zstd gzip
 	# Reject oversized bodies before they reach the app. The sync push is the
 	# largest legitimate request (about 2 MB).
@@ -29,6 +40,7 @@
 # The Expo web app (the dashboard), served as static files.
 {$DASHBOARD_DOMAIN} {
 	import security
+	import dashboard_csp
 	encode zstd gzip
 	root * /srv/dashboard
 	# Hashed bundles can be cached for a long time; the HTML must not be.
