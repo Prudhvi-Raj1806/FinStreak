@@ -5,21 +5,39 @@ import { CheckCircle, WarningCircle } from "@phosphor-icons/react";
 
 type State = "idle" | "loading" | "done" | "error";
 
-/** Waitlist capture, styled for the accent-colored final section. No backend yet: validates and confirms locally. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Waitlist capture, styled for the accent-colored final section. Saves the email through /api/waitlist. */
 export function Waitlist() {
   const [state, setState] = useState<State>("idle");
   const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("We'll email you when the app is ready.");
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!EMAIL.test(email.trim())) {
+      setMessage("Enter a valid email address, like name@example.com.");
       setState("error");
       return;
     }
     setState("loading");
-    // TODO: POST to the real waitlist endpoint.
-    await new Promise((r) => setTimeout(r, 700));
-    setState("done");
+    try {
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        setMessage(data.error ?? "Could not save your email. Try again.");
+        setState("error");
+        return;
+      }
+      setState("done");
+    } catch {
+      setMessage("Could not save your email. Check your connection and try again.");
+      setState("error");
+    }
   }
 
   if (state === "done") {
@@ -60,10 +78,10 @@ export function Waitlist() {
         {state === "error" ? (
           <>
             <WarningCircle size={18} weight="fill" aria-hidden />
-            Enter a valid email address, like name@example.com.
+            {message}
           </>
         ) : (
-          "We'll email you when the app is ready."
+          message
         )}
       </p>
     </form>
