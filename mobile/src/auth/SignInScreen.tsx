@@ -17,6 +17,9 @@ export function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Every way in creates or uses an account, so every one waits for this.
+  const [adult, setAdult] = useState(false);
+  const canAct = session.configured && !busy && adult;
 
   async function run(action: () => Promise<string | null>, success?: string) {
     setBusy(true);
@@ -46,8 +49,8 @@ export function SignInScreen() {
           <>
             <Pressable
               accessibilityRole="button"
-              disabled={!session.configured || busy}
-              style={[styles.google, (!session.configured || busy) && styles.disabled]}
+              disabled={!canAct}
+              style={[styles.google, !canAct && styles.disabled]}
               onPress={() => run(() => session.signInWithGoogle())}
             >
               <Ionicons name="logo-google" size={18} color={colors.textDark} />
@@ -94,13 +97,23 @@ export function SignInScreen() {
           accessibilityLabel="Password"
         />
 
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: adult }}
+          onPress={() => setAdult((v) => !v)}
+          style={styles.adultRow}
+        >
+          <Ionicons name={adult ? 'checkbox' : 'square-outline'} size={22} color={colors.primary} />
+          <Text style={styles.adultText}>I am 18 or older. FinStreak is not for anyone under 18.</Text>
+        </Pressable>
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
         <Pressable
           accessibilityRole="button"
-          disabled={!session.configured || busy}
-          style={[styles.primary, (!session.configured || busy) && styles.disabled]}
+          disabled={!canAct}
+          style={[styles.primary, !canAct && styles.disabled]}
           onPress={() =>
             run(() =>
               signingUp ? session.signUpWithEmail(email, password) : session.signInWithEmail(email, password),
@@ -136,8 +149,8 @@ export function SignInScreen() {
 
         <Pressable
           accessibilityRole="button"
-          disabled={!session.configured || busy}
-          style={[styles.secondary, (!session.configured || busy) && styles.disabled]}
+          disabled={!canAct}
+          style={[styles.secondary, !canAct && styles.disabled]}
           onPress={() => run(() => session.signInAsGuest())}
         >
           <Text style={styles.secondaryText}>Continue as guest</Text>
@@ -163,6 +176,8 @@ const useStyles = makeStyles(() =>
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
+    adultRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 12 },
+    adultText: { flex: 1, fontSize: 14, color: colors.textDark },
     error: { color: colors.expense, fontSize: 13, marginTop: 12 },
     notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
     primary: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 18 },
