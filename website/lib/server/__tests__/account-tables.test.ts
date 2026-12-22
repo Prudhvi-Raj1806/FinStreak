@@ -74,3 +74,15 @@ test("upsert writes the caller's id and only updates rows the caller already own
   assert.match(q.text, /on conflict/i);
   assert.match(q.text, /user_id = excluded\.user_id/);
 });
+
+test("the baseline migration matches db/schema.sql, so the two cannot drift", () => {
+  const baseline = readFileSync(path.join(import.meta.dirname, "../../../../db/migrations/0001_baseline.sql"), "utf8");
+  assert.equal(baseline, schema);
+});
+
+test("the pending row level security migration covers every user table", () => {
+  const pending = readFileSync(path.join(import.meta.dirname, "../../../../db/pending/0002_row_level_security.sql"), "utf8");
+  for (const table of schemaTables()) {
+    assert.match(pending, new RegExp(`alter table ${table} force row level security`), `${table} has no RLS in the pending migration`);
+  }
+});
