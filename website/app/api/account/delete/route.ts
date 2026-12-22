@@ -2,6 +2,7 @@ import { identityFromRequest } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
 import { adminAuth, adminDb } from "@/lib/server/firebase-admin";
 import { ACCOUNT_TABLES } from "@/lib/server/account-tables";
+import { allowRequest, HOUR } from "@/lib/server/rate-limit";
 
 // POST /api/account/delete
 // Requires a Firebase ID token. Permanently deletes the signed-in account:
@@ -14,6 +15,9 @@ export async function POST(request: Request) {
     return Response.json({ error: "Sign in required" }, { status: 401 });
   }
   const uid = identity.uid;
+  if (!(await allowRequest(`uid:${uid}:delete`, 3, HOUR))) {
+    return Response.json({ error: "Too many attempts. Try again later." }, { status: 429 });
+  }
 
   try {
     // Children are listed after their parents, so deleting in reverse removes

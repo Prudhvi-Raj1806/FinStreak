@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { adminDb } from "@/lib/server/firebase-admin";
+import { allowRequest, HOUR } from "@/lib/server/rate-limit";
+import { clientIp } from "@/lib/server/rate-limit-core";
 
 // POST /api/waitlist  { email }
 // Public: anyone can join. The email is stored once per address (a repeat
@@ -14,6 +16,10 @@ export async function POST(request: Request) {
   if (typeof body?.company === "string" && body.company.trim() !== "") {
     console.warn("waitlist honeypot filled", { at: new Date().toISOString() });
     return Response.json({ ok: true });
+  }
+  // Five requests per IP per hour. Bots that get past the honeypot still stop here.
+  if (!(await allowRequest(`ip:${clientIp(request.headers.get("x-forwarded-for"))}:waitlist`, 5, HOUR))) {
+    return Response.json({ error: "Too many attempts. Try again later." }, { status: 429 });
   }
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email || email.length > MAX_EMAIL || !EMAIL.test(email)) {
