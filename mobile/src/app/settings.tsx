@@ -25,6 +25,31 @@ export default function SettingsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
+  /** Ends every session for this account on the server, then signs this device out. */
+  const signOutEverywhere = async () => {
+    const baseUrl = apiBaseUrl();
+    setDeleteError(null);
+    if (!baseUrl) {
+      setDeleteError('Signing out of all devices is not available in this build.');
+      return;
+    }
+    try {
+      const token = await session.getIdToken();
+      if (!token) throw new Error('Sign in again, then try again.');
+      const res = await fetch(`${baseUrl}/api/account/revoke-sessions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? 'Could not sign out your other devices. Try again.');
+      }
+      await session.signOut();
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not sign out your other devices. Try again.');
+    }
+  };
+
   /** Deletes the account on the server, then clears this device and signs out. */
   const deleteAccount = async () => {
     const sure = await confirmAction(
@@ -214,6 +239,15 @@ export default function SettingsScreen() {
             >
               <Text style={styles.eraseOutlineText}>{deleting ? 'Deleting…' : 'Delete account…'}</Text>
             </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={deleting}
+              style={[styles.signOutAll, deleting && styles.disabled]}
+              onPress={() => void signOutEverywhere()}
+            >
+              <Text style={styles.signOutAllText}>Sign out of all devices</Text>
+            </Pressable>
+            <Text style={styles.meta}>Signing out of all devices also signs out this one. You can sign in again straight away.</Text>
           </View>
         </>
       ) : null}
@@ -249,5 +283,7 @@ const useStyles = makeStyles(() =>
     eraseOutlineText: { color: colors.expense, fontSize: 14, fontWeight: '700' },
     disabled: { opacity: 0.5 },
     deleteError: { color: colors.expense, fontSize: 13, marginTop: 8 },
+    signOutAll: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.chipBorder, marginTop: 12 },
+    signOutAllText: { color: colors.textDark, fontSize: 14, fontWeight: '700' },
   }),
 );
