@@ -68,8 +68,13 @@ export async function buyPremium(opts: {
   token: string;
   plan: PlanId;
   email: string | null;
+  /** One key per purchase attempt, so a double tap makes one order. */
+  idempotencyKey: string;
 }): Promise<PremiumStatus | null> {
-  const order = await call<OrderResponse>(opts.baseUrl, opts.token, '/api/razorpay/order', { plan: opts.plan });
+  const order = await call<OrderResponse>(opts.baseUrl, opts.token, '/api/razorpay/order', {
+    plan: opts.plan,
+    idempotencyKey: opts.idempotencyKey,
+  });
 
   const paid = await openCheckout({
     keyId: order.keyId,

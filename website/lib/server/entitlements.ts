@@ -1,5 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { adminDb } from "@/lib/server/firebase-admin";
+import { shouldRevokeOnRefund } from "@/lib/server/billing-rules";
 import { PLANS, type PlanId } from "@/lib/server/razorpay";
 
 /**
@@ -54,5 +55,37 @@ export async function grantPremium(params: {
     );
 
     return { alreadyProcessed: false, expiresAt };
+  });
+}
+
+/**
+ * Handles a refund reported by the webhook. Premium ends now, but only when the
+ * refunded payment is the one granting it. The refund time is recorded on the
+ * payment either way. A payment we never recorded is ignored.
+ */
+export async function revokeForRefund(paymentId: string): Promise<{ revoked: boolean }> {
+  const db = adminDb();
+  const paymentRef = db.doc(`payments/${paymentId}`);
+
+  return db.runTransaction(async (tx) => {
+    const paid = await tx.get(paymentRef);
+    if (!paid.exists) return { revoked: false };
+    const uid = paid.data()?.uid as string | undefined;
+    if (!uid) return { revoked: false };
+
+    const entitlementRef = db.doc(`users/${uid}/billing/entitlement`);
+    const entitlement = await tx.get(entitlementRef);
+    const now = new Date();
+
+    tx.set(paymentRef, { refundedAt: Timestamp.fromDate(now) }, { merge: true });
+    if (!shouldRevokeOnRefund(entitlement.data()?.lastPaymentId, paymentId)) {
+      return { revoked: false };
+    }
+    tx.set(
+      entitlementRef,
+      { tier: "free", expiresAt: Timestamp.fromDate(now), updatedAt: Timestamp.fromDate(now) },
+      { merge: true },
+    );
+    return { revoked: true };
   });
 }

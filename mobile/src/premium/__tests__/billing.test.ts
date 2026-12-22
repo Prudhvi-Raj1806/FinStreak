@@ -40,10 +40,10 @@ describe('buyPremium', () => {
       .mockReturnValueOnce(respond({ premium: true, expiresAt: '2027-01-17T00:00:00.000Z' }));
     mockedOpen.mockResolvedValueOnce({ paymentId: 'pay_1', orderId: 'order_1', signature: 'sig_1' });
 
-    const result = await buyPremium({ ...base, plan: 'monthly' });
+    const result = await buyPremium({ ...base, plan: 'monthly', idempotencyKey: 'attempt-key-1' });
 
     expect(fetchMock().mock.calls[0][0]).toBe(`${BASE}/api/razorpay/order`);
-    expect(JSON.parse(fetchMock().mock.calls[0][1].body)).toEqual({ plan: 'monthly' });
+    expect(JSON.parse(fetchMock().mock.calls[0][1].body)).toEqual({ plan: 'monthly', idempotencyKey: 'attempt-key-1' });
     expect(mockedOpen).toHaveBeenCalledWith(
       expect.objectContaining({ keyId: 'rzp_test_x', orderId: 'order_1', amount: 19900, currency: 'INR', email: base.email }),
     );
@@ -56,7 +56,7 @@ describe('buyPremium', () => {
     fetchMock().mockReturnValueOnce(respond({ orderId: 'order_2', amount: 149900, currency: 'INR', keyId: 'rzp_test_x' }));
     mockedOpen.mockResolvedValueOnce(null);
 
-    const result = await buyPremium({ ...base, plan: 'yearly' });
+    const result = await buyPremium({ ...base, plan: 'yearly', idempotencyKey: 'attempt-key-1' });
 
     expect(result).toBeNull();
     expect(fetchMock()).toHaveBeenCalledTimes(1);
@@ -65,8 +65,8 @@ describe('buyPremium', () => {
   it('stops with the server message when the order cannot be made', async () => {
     fetchMock().mockImplementation(() => respond({ error: 'Could not start payment' }, 502));
 
-    await expect(buyPremium({ ...base, plan: 'monthly' })).rejects.toThrow(BillingError);
-    await expect(buyPremium({ ...base, plan: 'monthly' })).rejects.toThrow('Could not start payment');
+    await expect(buyPremium({ ...base, plan: 'monthly', idempotencyKey: 'attempt-key-1' })).rejects.toThrow(BillingError);
+    await expect(buyPremium({ ...base, plan: 'monthly', idempotencyKey: 'attempt-key-1' })).rejects.toThrow('Could not start payment');
     expect(mockedOpen).not.toHaveBeenCalled();
   });
 
@@ -76,6 +76,6 @@ describe('buyPremium', () => {
       .mockReturnValueOnce(respond({ error: 'Payment could not be verified' }, 400));
     mockedOpen.mockResolvedValueOnce({ paymentId: 'pay_3', orderId: 'order_3', signature: 'bad' });
 
-    await expect(buyPremium({ ...base, plan: 'monthly' })).rejects.toThrow('Payment could not be verified');
+    await expect(buyPremium({ ...base, plan: 'monthly', idempotencyKey: 'attempt-key-1' })).rejects.toThrow('Payment could not be verified');
   });
 });
