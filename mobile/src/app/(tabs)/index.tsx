@@ -1,6 +1,12 @@
+import { PhoneHome } from '@/ui/PhoneHome';
 import { WebOverview } from '@/ui/WebOverview';
+import { useWideWeb } from '@/ui/WebSidebar';
 
-/** Home is the Overview on every screen size: the cards stack on phones and sit in rows on wide screens. */
+/**
+ * Home: the Flutter app's Home on phones and narrow browsers (PhoneHome), and
+ * the desktop Overview on the wide web, which has the sidebar layout.
+ */
 export default function HomeScreen() {
-  return <WebOverview />;
+  const wide = useWideWeb();
+  return wide ? <WebOverview /> : <PhoneHome />;
 }

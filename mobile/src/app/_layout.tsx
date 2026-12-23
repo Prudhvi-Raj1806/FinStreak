@@ -13,6 +13,8 @@ import { colors } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 import { PinLockProvider } from '@/auth/PinLock';
 import { OnboardingGate } from '@/onboarding/OnboardingGate';
+import { useFonts } from 'expo-font';
+import { FONT_FILES } from '@/ui/fonts';
 
 /**
  * Wide web: sidebar on the left, top bar above the page (the dashboard layout).
@@ -35,6 +37,11 @@ function AppFrame({ children }: { children: React.ReactNode }) {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts(FONT_FILES);
+  if (!fontsLoaded) {
+    // Hold the first frame until Open Sans is ready, so no text flashes in another face.
+    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  }
   return (
     <ThemeProvider>
       <SessionProvider>
