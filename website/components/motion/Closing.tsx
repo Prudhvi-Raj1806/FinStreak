@@ -96,9 +96,9 @@ export function Closing() {
             </div>
             <p className="mt-5 flex items-baseline gap-3">
               <span className="font-display text-6xl font-semibold tracking-tight tnum">₹199</span>
-              <span>/ month</span>
+              <span>for 30 days</span>
             </p>
-            <p className="mt-1 text-sm">or ₹1,499 / year</p>
+            <p className="mt-1 text-sm">or ₹1,499 for 365 days · No automatic renewal</p>
             <p className="mt-3">Full FinScore and automated transaction capture.</p>
             <ul className="mt-8 grid gap-x-8 gap-y-3 sm:grid-cols-2">
               {PLUS.map((f) => (

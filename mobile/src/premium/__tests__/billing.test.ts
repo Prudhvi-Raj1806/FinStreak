@@ -1,7 +1,12 @@
-import { BillingError, buyPremium, fetchPremiumStatus } from '@/premium/billing';
+import { BillingError, PLAN_PRICE, buyPremium, fetchPremiumStatus } from '@/premium/billing';
 import { openCheckout } from '@/premium/checkout';
 
-jest.mock('@/premium/checkout', () => ({ openCheckout: jest.fn() }));
+let mockCheckoutAvailable = true;
+
+jest.mock('@/premium/checkout', () => ({
+  get CHECKOUT_AVAILABLE() { return mockCheckoutAvailable; },
+  openCheckout: jest.fn(),
+}));
 
 const mockedOpen = openCheckout as jest.MockedFunction<typeof openCheckout>;
 const BASE = 'https://example.test';
@@ -13,12 +18,14 @@ function respond(body: unknown, status = 200): Promise<Response> {
 }
 
 beforeEach(() => {
+  mockCheckoutAvailable = true;
   mockedOpen.mockReset();
   globalThis.fetch = jest.fn() as unknown as typeof fetch;
 });
 
 describe('fetchPremiumStatus', () => {
   it('reads premium state from the status route with the sign-in token', async () => {
+    mockCheckoutAvailable = false;
     fetchMock().mockReturnValueOnce(respond({ premium: true, plan: 'yearly', expiresAt: '2027-12-01T00:00:00.000Z' }));
 
     const status = await fetchPremiumStatus(BASE, TOKEN);
@@ -33,6 +40,17 @@ describe('fetchPremiumStatus', () => {
 
 describe('buyPremium', () => {
   const base = { baseUrl: BASE, token: TOKEN, email: 'a@example.test' };
+
+  it('blocks checkout before making any request when the adapter is disabled', async () => {
+    mockCheckoutAvailable = false;
+    await expect(buyPremium({ ...base, plan: 'monthly', idempotencyKey: 'attempt-key-1' })).rejects.toThrow('Checkout is not available');
+    expect(fetchMock()).not.toHaveBeenCalled();
+    expect(mockedOpen).not.toHaveBeenCalled();
+  });
+
+  it('labels both passes with their exact prices and durations', () => {
+    expect(PLAN_PRICE).toEqual({ monthly: '₹199 for 30 days', yearly: '₹1,499 for 365 days' });
+  });
 
   it('creates an order, takes the payment, then verifies it on the server', async () => {
     fetchMock()
@@ -60,6 +78,24 @@ describe('buyPremium', () => {
 
     expect(result).toBeNull();
     expect(fetchMock()).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the purchase key on a retry after checkout is closed', async () => {
+    const order = { orderId: 'order_retry', amount: 19900, currency: 'INR', keyId: 'rzp_test_x' };
+    fetchMock()
+      .mockReturnValueOnce(respond(order))
+      .mockReturnValueOnce(respond(order))
+      .mockReturnValueOnce(respond({ premium: true, expiresAt: '2027-01-17T00:00:00.000Z' }));
+    mockedOpen.mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ paymentId: 'pay_retry', orderId: order.orderId, signature: 'sig_retry' });
+    const attempt = { ...base, plan: 'monthly' as const, idempotencyKey: 'attempt-retry' };
+
+    expect(await buyPremium(attempt)).toBeNull();
+    expect((await buyPremium(attempt))?.premium).toBe(true);
+    const calls = fetchMock().mock.calls;
+    expect(JSON.parse(calls[0][1].body)).toEqual(JSON.parse(calls[1][1].body));
+    expect(JSON.parse(calls[1][1].body)).toEqual({ plan: 'monthly', idempotencyKey: 'attempt-retry' });
+    expect(mockedOpen).toHaveBeenNthCalledWith(2, expect.objectContaining({ orderId: order.orderId }));
   });
 
   it('stops with the server message when the order cannot be made', async () => {

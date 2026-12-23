@@ -1,10 +1,12 @@
-import { openCheckout } from '@/premium/checkout';
+import { CHECKOUT_AVAILABLE, openCheckout } from '@/premium/checkout';
+
+export { CHECKOUT_AVAILABLE };
 
 export type PlanId = 'monthly' | 'yearly';
 
 /** Shown on the upgrade card. The server sets the real charge (see website/lib/server/razorpay.ts). */
-export const PLAN_NAME: Record<PlanId, string> = { monthly: 'Monthly', yearly: 'Yearly' };
-export const PLAN_PRICE: Record<PlanId, string> = { monthly: '₹199 a month', yearly: '₹1,499 a year' };
+export const PLAN_NAME: Record<PlanId, string> = { monthly: '30-day pass', yearly: '365-day pass' };
+export const PLAN_PRICE: Record<PlanId, string> = { monthly: '₹199 for 30 days', yearly: '₹1,499 for 365 days' };
 
 export interface PremiumStatus {
   premium: boolean;
@@ -71,6 +73,8 @@ export async function buyPremium(opts: {
   /** One key per purchase attempt, so a double tap makes one order. */
   idempotencyKey: string;
 }): Promise<PremiumStatus | null> {
+  if (!CHECKOUT_AVAILABLE) throw new BillingError('Checkout is not available in this build.');
+
   const order = await call<OrderResponse>(opts.baseUrl, opts.token, '/api/razorpay/order', {
     plan: opts.plan,
     idempotencyKey: opts.idempotencyKey,
@@ -81,7 +85,7 @@ export async function buyPremium(opts: {
     orderId: order.orderId,
     amount: order.amount,
     currency: order.currency,
-    description: `${PLAN_NAME[opts.plan]} plan`,
+    description: PLAN_NAME[opts.plan],
     email: opts.email,
   });
   if (!paid) return null;
