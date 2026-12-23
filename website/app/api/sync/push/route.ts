@@ -11,11 +11,11 @@ const MAX_BODY_CHARS = 2_000_000;
 // Writes the device's changed rows. Each row is kept only if it is newer than
 // the stored copy. Requires a Firebase ID token.
 export async function POST(request: Request) {
-  return withCors(await handlePush(request));
+  return withCors(request, await handlePush(request));
 }
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(request: Request) {
+  return preflight(request);
 }
 
 async function handlePush(request: Request): Promise<Response> {

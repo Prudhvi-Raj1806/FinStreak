@@ -10,6 +10,8 @@
 
 services:
   app:
+    # Tagged with the git commit (APP_TAG) so a release can be rolled back by tag.
+    image: finstreak/app:${APP_TAG:-local}
     build:
       context: ../website
       args:

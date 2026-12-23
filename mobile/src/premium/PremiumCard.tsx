@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import * as Crypto from 'expo-crypto';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { apiBaseUrl } from '@/sync/SyncProvider';
@@ -6,6 +7,11 @@ import { CHECKOUT_AVAILABLE, PLAN_NAME, PLAN_PRICE, buyPremium, fetchPremiumStat
 import { colors, makeStyles } from '@/ui/theme';
 
 const PLANS: PlanId[] = ['monthly', 'yearly'];
+
+/** A key for one purchase attempt. The server returns the same order for the same key. */
+function newAttemptKey(): string {
+  return Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 function messageOf(e: unknown): string {
   return e instanceof Error ? e.message : 'Something went wrong. Try again.';
@@ -22,6 +28,8 @@ export function PremiumCard() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { getIdToken, email } = session;
+  const attemptKey = useRef<string | null>(null);
+  const inFlight = useRef(false);
 
   useEffect(() => {
     if (!signedIn || !baseUrl) return;
@@ -40,21 +48,25 @@ export function PremiumCard() {
   }, [signedIn, baseUrl, getIdToken]);
 
   const buy = async (plan: PlanId) => {
-    if (!CHECKOUT_AVAILABLE || !baseUrl) return;
+    if (!CHECKOUT_AVAILABLE || !baseUrl || inFlight.current) return;
+    inFlight.current = true;
+    if (!attemptKey.current) attemptKey.current = newAttemptKey();
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       const token = await getIdToken();
       if (!token) throw new Error('Sign in to upgrade.');
-      const result = await buyPremium({ baseUrl, token, plan, email });
+      const result = await buyPremium({ baseUrl, token, plan, email, idempotencyKey: attemptKey.current });
       if (result) {
+        attemptKey.current = null;
         setStatus(result);
         setNotice('Premium is on. Thank you.');
       }
     } catch (e) {
       setError(messageOf(e));
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

@@ -11,11 +11,11 @@ const EPOCH = "1970-01-01T00:00:00.000Z";
 // Returns the signed-in user's rows in that table changed after `since`.
 // Requires a Firebase ID token.
 export async function GET(request: Request) {
-  return withCors(await handlePull(request));
+  return withCors(request, await handlePull(request));
 }
 
-export function OPTIONS() {
-  return preflight();
+export function OPTIONS(request: Request) {
+  return preflight(request);
 }
 
 async function handlePull(request: Request): Promise<Response> {
