@@ -5,47 +5,51 @@ import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { StoryPhone } from "./StoryPhone";
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
-const HEADLINE = ["Your", "money", "habits,", "built", "one", "day", "at", "a", "time"];
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const HEADLINE = "Your money habits, built one day at a time";
 
-/**
- * Scenes 1 and 2. On desktop the stage pins: the headline gives way to the habit line,
- * and the phone shrinks as the jar drops in. On mobile (below md) CSS neutralises the
- * scroll transforms, so everything stacks in normal flow.
- */
+/** The opening story shifts from the daily habit to the phone demo. Reduced-motion users get both, stacked. */
 export function HabitStage() {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const reduce = useReducedMotion() ?? false;
+  const { scrollYProgress: progress } = useScroll({ target: ref, offset: ["start start", "end end"] });
 
-  const phoneScale = useTransform(p, [0, 0.42], reduce ? [1, 1] : [1, 0.86]);
-  const heroOpacity = useTransform(p, [0.26, 0.4], [1, 0]);
-  const heroY = useTransform(p, [0.26, 0.4], [0, -36]);
-  const habitOpacity = useTransform(p, [0.4, 0.52], [0, 1]);
-  const habitY = useTransform(p, [0.4, 0.52], [36, 0]);
-  const jarY = useTransform(p, [0.42, 0.6], reduce ? [0, 0] : [-200, 0]);
+  const phoneScale = useTransform(progress, [0, 0.42], reduce ? [1, 1] : [1, 0.93]);
+  const heroOpacity = useTransform(progress, [0.26, 0.4], reduce ? [1, 1] : [1, 0]);
+  const heroY = useTransform(progress, [0.26, 0.4], reduce ? [0, 0] : [0, -18]);
+  const habitOpacity = useTransform(progress, [0.4, 0.52], reduce ? [1, 1] : [0, 1]);
+  const habitY = useTransform(progress, [0.4, 0.52], reduce ? [0, 0] : [12, 0]);
+  const jarY = useTransform(progress, [0.42, 0.6], reduce ? [0, 0] : [-140, 0]);
+
+  const sectionClass = reduce ? "relative" : "relative md:h-[300vh]";
+  const stageClass = reduce
+    ? "mx-auto grid max-w-6xl gap-14 px-6 py-16 md:grid-cols-12 md:items-start md:gap-10 md:px-8"
+    : "mx-auto grid max-w-6xl gap-14 px-6 pb-20 pt-16 md:sticky md:top-0 md:h-screen md:grid-cols-12 md:items-center md:gap-10 md:px-8 md:py-0";
+  const copyClass = reduce ? "flex flex-col gap-12 md:col-span-6" : "relative md:col-span-6 md:h-[440px]";
+  const heroClass = reduce
+    ? "relative"
+    : "md:absolute md:inset-0 md:flex md:flex-col md:justify-center";
+  const habitClass = reduce
+    ? "relative"
+    : "md:absolute md:inset-0 md:flex md:flex-col md:justify-end";
+  const jarClass = reduce ? "mt-8 w-36" : "mt-8 w-36 md:absolute md:left-0 md:top-0 md:mt-0";
 
   return (
-    <section ref={ref} className="relative md:h-[300vh]" aria-label="Your money habits">
-      <div className="mx-auto grid max-w-6xl gap-14 px-6 pb-20 pt-16 md:sticky md:top-0 md:h-screen md:grid-cols-12 md:items-center md:gap-10 md:px-8 md:py-0">
-        <div className="relative md:col-span-6 md:h-[440px]">
+    <section ref={ref} className={sectionClass} aria-label="Your money habits">
+      <div className={stageClass}>
+        <div className={copyClass}>
           <motion.div
             style={{ opacity: heroOpacity, y: heroY }}
-            className="max-md:![opacity:1] max-md:![transform:none] md:absolute md:inset-0 md:flex md:flex-col md:justify-center"
+            className={heroClass}
           >
-            <h1 className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.035em] text-ink md:text-6xl lg:text-[4.5rem]">
-              {HEADLINE.map((w, i) => (
-                <motion.span
-                  key={`${w}-${i}`}
-                  className="mr-[0.22em] inline-block"
-                  initial={{ y: "0.7em", opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.8, delay: 0.1 + i * 0.07, ease: EASE }}
-                >
-                  {w}
-                </motion.span>
-              ))}
-            </h1>
+            <motion.h1
+              className="font-display text-5xl font-semibold leading-[1.02] tracking-[-0.035em] text-ink md:text-6xl lg:text-[4.5rem]"
+              initial={reduce ? false : { opacity: 0.96, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.32, ease: EASE }}
+            >
+              {HEADLINE}
+            </motion.h1>
             <p className="mt-6 max-w-md text-lg leading-8 text-dim">
               FinStreak is a personal finance app for how India earns. Two minutes a day builds your money habit.
             </p>
@@ -65,24 +69,18 @@ export function HabitStage() {
             </div>
           </motion.div>
 
-          <motion.div
-            style={{ opacity: habitOpacity, y: habitY }}
-            className="mt-16 max-md:![opacity:1] max-md:![transform:none] md:absolute md:inset-0 md:mt-0 md:flex md:flex-col md:justify-end"
-          >
+          <motion.div style={{ opacity: habitOpacity, y: habitY }} className={habitClass}>
             <p className="font-display text-4xl font-semibold leading-[1.1] tracking-tight text-ink md:text-5xl">
               Access is not the problem. <span className="text-accent-text">Habit is.</span>
             </p>
-            <motion.div
-              style={{ y: jarY }}
-              className="mt-10 w-40 max-md:![transform:none] md:absolute md:left-0 md:top-0 md:mt-0 md:w-36"
-            >
+            <motion.div style={{ y: jarY }} className={jarClass}>
               <Image src="/art/savings-jar.svg" alt="" width={200} height={380} unoptimized className="h-auto w-full" />
             </motion.div>
           </motion.div>
         </div>
 
         <div className="flex flex-col items-center md:col-span-6 md:items-end">
-          <StoryPhone step="hero" scale={phoneScale} tilt className="max-md:![transform:none]" />
+          <StoryPhone step="hero" scale={phoneScale} tilt={!reduce} />
         </div>
       </div>
     </section>

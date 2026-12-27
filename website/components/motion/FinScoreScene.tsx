@@ -2,11 +2,9 @@
 
 import { useRef } from "react";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 
-const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-/** Category names exactly as on the live site. */
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const CATEGORIES = [
   "Income Stability",
   "Savings Discipline",
@@ -20,17 +18,23 @@ const CATEGORIES = [
   "Financial Learning",
 ];
 
-/** Scene 7: Foundation (40, free) fills first, Performance (60, earned) fills as you keep scrolling. */
+/** The score breakdown fills once on entry; category rows settle in a short, single stagger. */
 export function FinScoreScene() {
   const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start end", "end start"] });
-
-  const foundation = useTransform(p, [0.12, 0.34], ["0%", "40%"]);
-  const performance = useTransform(p, [0.34, 0.66], ["0%", "60%"]);
-  const artScale = useTransform(p, [0.05, 0.4], [0.9, 1]);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const reduce = useReducedMotion() ?? false;
+  const chartVisible = reduce || inView;
 
   return (
-    <section ref={ref} id="finscore" className="mx-auto max-w-6xl px-6 py-32 md:px-8">
+    <motion.section
+      ref={ref}
+      id="finscore"
+      className="mx-auto max-w-6xl px-6 py-32 md:px-8"
+      initial={reduce ? false : { opacity: 0.97, y: 7 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.18 }}
+      transition={{ duration: reduce ? 0 : 0.34, ease: EASE }}
+    >
       <div className="grid items-center gap-16 md:grid-cols-2">
         <div>
           <h2 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-ink md:text-5xl">
@@ -39,8 +43,19 @@ export function FinScoreScene() {
 
           <div className="mt-12">
             <div className="relative h-5 overflow-hidden rounded-full bg-soft">
-              <motion.div className="absolute inset-y-0 left-0 bg-lime" style={{ width: foundation }} />
-              <motion.div className="absolute inset-y-0 bg-accent" style={{ left: "40%", width: performance }} />
+              <motion.div
+                className="absolute inset-y-0 left-0 bg-lime"
+                initial={reduce ? false : { width: "0%" }}
+                animate={{ width: chartVisible ? "40%" : "0%" }}
+                transition={{ duration: reduce ? 0 : 0.62, ease: EASE }}
+              />
+              <motion.div
+                className="absolute inset-y-0 bg-accent"
+                style={{ left: "40%" }}
+                initial={reduce ? false : { width: "0%" }}
+                animate={{ width: chartVisible ? "60%" : "0%" }}
+                transition={{ duration: reduce ? 0 : 0.62, delay: 0.06, ease: EASE }}
+              />
             </div>
             <div className="mt-4 flex justify-between text-sm">
               <span className="font-semibold text-ink">
@@ -52,26 +67,25 @@ export function FinScoreScene() {
             </div>
           </div>
 
-          <motion.div style={{ scale: artScale }} className="mt-12 w-56">
+          <div className="mt-12 w-56">
             <Image src="/art/financial-growth.svg" alt="" width={280} height={300} unoptimized className="h-auto w-full" />
-          </motion.div>
+          </div>
         </div>
 
         <ul className="grid gap-2 sm:grid-cols-2">
-          {CATEGORIES.map((c, i) => (
+          {CATEGORIES.map((category, i) => (
             <motion.li
-              key={c}
+              key={category}
               className="rounded-xl bg-soft px-4 py-3 text-sm font-medium text-ink"
-              initial={{ y: 18, scale: 0.97 }}
-              whileInView={{ y: 0, scale: 1, backgroundColor: ["#edf5ef", "#e3f3a6", "#edf5ef"] }}
-              viewport={{ once: true, amount: 0.6 }}
-              transition={{ duration: 0.6, delay: Math.floor(i / 2) * 0.22 + (i % 2) * 0.08, ease: EASE }}
+              initial={reduce ? false : { y: 5, opacity: 0.96 }}
+              animate={{ y: chartVisible ? 0 : 5, opacity: chartVisible ? 1 : 0.96 }}
+              transition={{ duration: reduce ? 0 : 0.26, delay: reduce ? 0 : Math.min(i * 0.035, 0.14), ease: EASE }}
             >
-              {c}
+              {category}
             </motion.li>
           ))}
         </ul>
       </div>
-    </section>
+    </motion.section>
   );
 }
