@@ -1,7 +1,6 @@
 import { db } from "@/lib/server/db";
 
 // Checked on every request, never at build time.
-export const dynamic = "force-dynamic";
 
 // GET /api/health
 // For the uptime monitor. Answers 200 when the database responds, and 503 when
