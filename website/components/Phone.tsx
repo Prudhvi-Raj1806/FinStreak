@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { animate, useInView, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, Fire } from "@phosphor-icons/react";
 
 /** Device frame. Screens inside are 250 x 520 CSS px. */
@@ -20,10 +21,26 @@ export function Phone({ children, className = "" }: { children: ReactNode; class
 export function Ring({ value, size = 120, stroke = 11 }: { value: number; size?: number; stroke?: number }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  const svgRef = useRef<SVGSVGElement>(null);
+  const progressRef = useRef<SVGCircleElement>(null);
+  const inView = useInView(svgRef, { once: true, amount: 0.6 });
+  const reduce = useReducedMotion() ?? false;
+  const offset = c * (1 - value / 100);
+
+  useEffect(() => {
+    if (!inView || reduce || !progressRef.current) return;
+    const controls = animate(progressRef.current, { strokeDashoffset: [c, offset] }, {
+      duration: 0.65,
+      ease: [0.22, 1, 0.36, 1],
+    });
+    return () => controls.stop();
+  }, [c, inView, offset, reduce]);
+
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`FinScore ${value} out of 100`}>
+    <svg ref={svgRef} width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`FinScore ${value} out of 100`}>
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--a-soft)" strokeWidth={stroke} />
       <circle
+        ref={progressRef}
         cx={size / 2}
         cy={size / 2}
         r={r}
@@ -31,9 +48,9 @@ export function Ring({ value, size = 120, stroke = 11 }: { value: number; size?:
         stroke="var(--a-acc)"
         strokeWidth={stroke}
         strokeLinecap="round"
-        strokeDasharray={`${(c * value) / 100} ${c}`}
+        strokeDasharray={`${c} ${c}`}
+        strokeDashoffset={offset}
         transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        style={{ transition: "stroke-dasharray 0.9s cubic-bezier(0.16,1,0.3,1)" }}
       />
       <text
         x="50%"

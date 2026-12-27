@@ -17,10 +17,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 24 }}
+      initial={reduce ? false : { opacity: 0.96, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.7, delay, ease: [0.16, 1, 0.3, 1] }}
+      viewport={{ once: true, amount: 0.18 }}
+      transition={{ duration: 0.34, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -36,10 +36,10 @@ export function StreakWeek({ days }: { days: string[] }) {
         <motion.li
           key={i}
           className="grid aspect-square place-items-center rounded-[var(--r)] bg-accent text-lg font-semibold text-on-accent"
-          initial={reduce ? false : { opacity: 0.25, scale: 0.9 }}
+          initial={reduce ? false : { opacity: 0.92, scale: 0.98 }}
           whileInView={{ opacity: 1, scale: 1 }}
           viewport={{ once: true, amount: 0.8 }}
-          transition={{ duration: 0.4, delay: i * 0.1, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.26, delay: i * 0.045, ease: [0.22, 1, 0.36, 1] }}
         >
           {d}
         </motion.li>
