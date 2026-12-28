@@ -1,4 +1,4 @@
-import { cleanName, toNum, type ParsedTransaction } from '../types';
+import { toNum, type ParsedTransaction } from '../types';
 
 /**
  * Bank alert email parser. Ported from email_parser_service.dart. Each bank
