@@ -402,21 +402,31 @@ const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
 };
 
-/** Handles 03-Jun-2026, 2026-06-13, 13-06-2026 and 13/06/26. */
+/** The date, or null when there is no such day (month 13, 31 February). */
+function realDate(year: number, month: number, day: number): Date | null {
+  const d = new Date(year < 100 ? 2000 + year : year, month - 1, day);
+  return d.getMonth() === month - 1 && d.getDate() === day ? d : null;
+}
+
+/**
+ * The date written in the message: 03-Jun-2026, 08Jun26, 3 June 2026, 2026-06-13,
+ * 13-06-26, 13/06/2026 or 13.06.26. Days come before months, as Indian banks write them.
+ * The APK missed 13-06-26 and read 13/06/2026 as 2020. A pasted message has no
+ * received time to fall back on, so the date in the text has to be right.
+ */
 function extractDate(body: string): Date | null {
-  let m = /(\d{2})-?([A-Za-z]{3})-?(\d{4}|\d{2})/.exec(body);
-  if (m) {
-    const mon = MONTHS[m[2].toLowerCase()];
-    if (mon !== undefined) {
-      const yy = Number(m[3]);
-      return new Date(yy < 100 ? 2000 + yy : yy, mon - 1, Number(m[1]));
-    }
+  for (const m of body.matchAll(/(?:^|\D)(\d{1,2})[-\s]?([A-Za-z]{3})[a-z]*[-\s,]{0,2}(\d{4}|\d{2})(?!\d)/g)) {
+    const month = MONTHS[m[2].toLowerCase()];
+    const date = month === undefined ? null : realDate(Number(m[3]), month, Number(m[1]));
+    if (date) return date;
   }
-  m = /(\d{4})-(\d{2})-(\d{2})/.exec(body);
-  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  m = /(\d{2})-(\d{2})-(\d{4})/.exec(body);
-  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-  m = /(\d{2})\/(\d{2})\/(\d{2})/.exec(body);
-  if (m) return new Date(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  for (const m of body.matchAll(/(?:^|\D)(\d{4})-(\d{2})-(\d{2})(?!\d)/g)) {
+    const date = realDate(Number(m[1]), Number(m[2]), Number(m[3]));
+    if (date) return date;
+  }
+  for (const m of body.matchAll(/(?:^|\D)(\d{1,2})([-/.])(\d{1,2})\2(\d{4}|\d{2})(?!\d)/g)) {
+    const date = realDate(Number(m[4]), Number(m[3]), Number(m[1]));
+    if (date) return date;
+  }
   return null;
 }
