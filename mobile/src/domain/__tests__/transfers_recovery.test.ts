@@ -6,7 +6,7 @@ import {
   recoveryAvailable,
   reconcileSummary,
   resetIfLapsed,
-  useRecovery,
+  applyRecovery,
   isStreakBroken,
   effectiveStreak,
   type StreakState,
@@ -80,7 +80,7 @@ describe('streak recovery', () => {
     const now = NOON(2026, 12, 14);
     const state = lapsedBy(2, now);
     expect(recoveryAvailable(state, now)).toBe(true);
-    const used = useRecovery(state, now);
+    const used = applyRecovery(state, now);
     expect(used.recoveryMonth).toBe(monthKey(now));
     expect(recoveryAvailable(used, now)).toBe(false);
   });
@@ -94,7 +94,7 @@ describe('streak recovery', () => {
     const now = NOON(2026, 12, 14);
     const state = lapsedBy(2, now);
     expect(isStreakBroken(state, now)).toBe(true);
-    const used = useRecovery(state, now);
+    const used = applyRecovery(state, now);
     expect(isStreakBroken(used, now)).toBe(false);
     expect(effectiveStreak(used, now)).toBe(10);
   });

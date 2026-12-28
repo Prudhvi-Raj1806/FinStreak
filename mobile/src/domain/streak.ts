@@ -167,7 +167,7 @@ export function recoveryAvailable(state: StreakState, now: Date): boolean {
  * The streak after using the monthly recovery: the missed day is counted as
  * covered, so the streak continues. Only call this when recoveryAvailable is true.
  */
-export function useRecovery(state: StreakState, now: Date): StreakState {
+export function applyRecovery(state: StreakState, now: Date): StreakState {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
   return { ...state, lastReconciled: yesterday.toISOString(), recoveryMonth: monthKey(now) };
 }

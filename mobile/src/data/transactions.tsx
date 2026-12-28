@@ -75,6 +75,8 @@ export interface Ledger {
   holdings: StoredHolding[];
   sips: StoredSip[];
   addTxn: (draft: Omit<Txn, 'id'>) => void;
+  /** Records a transfer as two linked rows: money out of one account and into the other. */
+  addTransfer: (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => void;
   /** The reconcile streak for this user. */
   streak: StreakState;
   /** Saves a new streak state to the sync store. */
@@ -210,6 +212,28 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
     (draft: Omit<Txn, 'id'>) => {
       const txn: Txn = { ...draft, id: newUuid() };
       writeRow(store, 'transactions', transactionToRow(txn, accountNameOf(accounts, txn.accountId)));
+      touch();
+    },
+    [accounts, store, touch],
+  );
+
+  const addTransfer = useCallback(
+    (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => {
+      const ref = newUuid();
+      const out: Txn = {
+        id: newUuid(),
+        type: 'transfer_out',
+        amountPaise: draft.amountPaise,
+        category: 'Transfer',
+        payee: '',
+        accountId: draft.fromAccountId,
+        occurredOn: draft.occurredOn,
+        memo: draft.memo,
+        transferRef: ref,
+      };
+      const into: Txn = { ...out, id: newUuid(), type: 'transfer_in', accountId: draft.toAccountId };
+      writeRow(store, 'transactions', transactionToRow(out, accountNameOf(accounts, out.accountId)));
+      writeRow(store, 'transactions', transactionToRow(into, accountNameOf(accounts, into.accountId)));
       touch();
     },
     [accounts, store, touch],
@@ -585,6 +609,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       holdings,
       sips,
       addTxn,
+      addTransfer,
       addAccount,
       updateAccount,
       removeAccount,
@@ -641,6 +666,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       holdings,
       sips,
       addTxn,
+      addTransfer,
       addAccount,
       updateAccount,
       removeAccount,

@@ -7,6 +7,8 @@ import { router } from 'expo-router';
 import { useLedger } from '@/data/transactions';
 import { useStreak } from '@/data/streak';
 import { useSession } from '@/auth/session';
+import { usePremium } from '@/premium/usePremium';
+import { useStreakRecoveryPrompt } from '@/data/streakRecovery';
 import { accountsState, type AccountType } from '@/domain/accounts';
 import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
@@ -427,6 +429,7 @@ function StreakCalendar({ styles, now, history }: { styles: Styles; now: Date; h
 
 export function PhoneHome() {
   const styles = useStyles();
+  useStreakRecoveryPrompt(usePremium());
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const ledger = useLedger();
