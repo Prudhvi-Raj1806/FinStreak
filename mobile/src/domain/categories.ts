@@ -12,9 +12,16 @@ export interface CustomCategory {
   type: CategoryType;
 }
 
+/** The Flutter app's built-in categories, in its order (category_picker_sheet.dart). */
 export const BUILT_IN_CATEGORIES: Record<CategoryType, string[]> = {
-  expense: ['Food', 'Travel', 'EMI', 'Shopping', 'Others'],
-  income: ['Salary', 'Other income'],
+  expense: [
+    'Food & Drink', 'Groceries', 'Cafe', 'Transport', 'Bills', 'Entertainment', 'Health', 'Shopping',
+    'Education', 'Utilities', 'Insurance', 'Finance', 'Travel', 'Other',
+  ],
+  income: [
+    'Salary', 'Business', 'Investment', 'Sale', 'Gift', 'Rent', 'Freelance', 'Bonus', 'Dividend',
+    'Refund', 'Interest', 'Opening Balance', 'Other',
+  ],
 };
 
 const norm = (s: string) => s.trim().toLowerCase();

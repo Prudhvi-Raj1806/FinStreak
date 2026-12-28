@@ -6,12 +6,20 @@ const bonus: CustomCategory = { id: 'c2', name: 'Bonus', type: 'income' };
 
 describe('categoryNames', () => {
   it('lists built-in names first, then the user categories of that type', () => {
-    expect(categoryNames('expense', [pet, bonus])).toEqual(['Food', 'Travel', 'EMI', 'Shopping', 'Others', 'Pet food']);
-    expect(categoryNames('income', [pet, bonus])).toEqual(['Salary', 'Other income', 'Bonus']);
+    const expense = categoryNames('expense', [pet, bonus]);
+    expect(expense.slice(0, 2)).toEqual(['Food & Drink', 'Groceries']);
+    expect(expense[expense.length - 1]).toBe('Pet food');
+    const income = categoryNames('income', [pet, bonus]);
+    expect(income.slice(0, 2)).toEqual(['Salary', 'Business']);
+    // "Bonus" is built in now, so the user's own "Bonus" is dropped rather than added again.
+    expect(income.filter((n) => n === 'Bonus')).toHaveLength(1);
+    expect(income[income.length - 1]).toBe('Other');
   });
 
   it('drops a custom name that matches a built-in one, ignoring case', () => {
-    expect(categoryNames('expense', [{ id: 'x', name: ' food ', type: 'expense' }])).toEqual(['Food', 'Travel', 'EMI', 'Shopping', 'Others']);
+    const expense = categoryNames('expense', [{ id: 'x', name: ' food & drink ', type: 'expense' }]);
+    expect(expense.filter((n) => n.toLowerCase() === 'food & drink')).toHaveLength(1);
+    expect(expense).toHaveLength(14);
   });
 });
 

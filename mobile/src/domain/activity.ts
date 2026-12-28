@@ -31,7 +31,8 @@ const MONTHS = [
 export function filterTxns(txns: readonly Txn[], filter: ActivityFilter, query: string): Txn[] {
   const q = query.trim().toLowerCase();
   return txns
-    .filter((t) => filter === 'All' || t.category === filter)
+    // The Flutter app matches a chip by containing its name, so "Food" catches "Food & Drink".
+    .filter((t) => filter === 'All' || t.category.includes(filter))
     .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))
     .sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime());
 }

@@ -13,7 +13,8 @@ export function formatRupees(paise: number, withSign = false): string {
   return `${sign}₹${groupIndian(String(rupees))}.${cents}`;
 }
 
-function groupIndian(digits: string): string {
+/** Groups the digits of a whole number Indian-style: 1234567 → 12,34,567. */
+export function groupIndian(digits: string): string {
   if (digits.length <= 3) return digits;
   const last3 = digits.slice(-3);
   let rest = digits.slice(0, -3);
