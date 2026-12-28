@@ -33,6 +33,7 @@ const TILES: Tile[] = [
 
 /** Features the Expo app has that the Flutter grid does not show, kept reachable below it. */
 const MORE_TOOLS: { label: string; route: string }[] = [
+  { label: 'R-Streak', route: '/streak' },
   { label: 'Recurring payments', route: '/recurring' },
   { label: 'Categories', route: '/categories' },
   { label: 'Tags', route: '/tags' },
