@@ -1,6 +1,7 @@
-import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { FONT } from '@/ui/fonts';
 import { usePinLock } from '@/auth/PinLock';
 import { PinPad } from '@/ui/PinPad';
 import { colors, makeStyles } from '@/ui/theme';
@@ -84,24 +85,27 @@ export default function PinScreen() {
 
   const title =
     mode === 'menu'
-      ? 'PIN lock'
+      ? 'Reset PIN'
       : mode === 'set'
         ? step === 'new'
-          ? 'Choose a 4-digit PIN'
-          : 'Enter the PIN again'
+          ? 'Set a new PIN'
+          : 'Confirm new PIN'
         : mode === 'change'
           ? step === 'current'
             ? 'Enter your current PIN'
             : step === 'new'
-              ? 'Choose a new PIN'
-              : 'Enter the new PIN again'
+              ? 'Set a new PIN'
+              : 'Confirm new PIN'
           : 'Enter your PIN to turn it off';
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="button" onPress={() => goBack()}>
-        <BackLabel />
-      </Pressable>
+      <View style={styles.header}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} style={styles.back}>
+          <Ionicons name="chevron-back" size={22} color={colors.textDark} />
+        </Pressable>
+        <Text style={styles.headerTitle}>Reset PIN</Text>
+      </View>
       <Text style={styles.title}>{title}</Text>
 
       {mode === 'menu' ? (
@@ -115,7 +119,7 @@ export default function PinScreen() {
           {pin.hasPin ? (
             <>
               <Pressable accessibilityRole="button" style={styles.primary} onPress={() => start('change')}>
-                <Text style={styles.primaryText}>Change PIN</Text>
+                <Text style={styles.primaryText}>Reset PIN</Text>
               </Pressable>
               <Pressable accessibilityRole="button" style={styles.outline} onPress={() => start('off')}>
                 <Text style={styles.outlineText}>Turn off PIN lock</Text>
@@ -143,6 +147,9 @@ const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+    header: { flexDirection: 'row', alignItems: 'center' },
+    back: { padding: 4, marginRight: 4 },
+    headerTitle: { fontFamily: FONT.bold, fontSize: 17, color: colors.primary },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     title: { fontSize: 22, fontWeight: '700', color: colors.textDark, marginBottom: 4 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 12 },
