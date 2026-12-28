@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLedger } from '@/data/transactions';
 import { usePinLock } from '@/auth/PinLock';
 import { ACCOUNT_TYPES, type AccountType } from '@/domain/accounts';
@@ -10,7 +11,7 @@ import { FONT } from '@/ui/fonts';
 import { colors, makeStyles } from '@/ui/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
-type Step = 'welcome' | 'create' | 'confirm' | 'account';
+type Step = 'welcome' | 'currency' | 'create' | 'confirm' | 'account';
 
 const isWeb = Platform.OS === 'web';
 
@@ -21,6 +22,21 @@ const FEATURES: { icon: IconName; title: string; text: string }[] = [
     : { icon: 'cloud-offline-outline', title: 'Works offline', text: 'Track expenses anywhere, anytime.' },
   { icon: 'lock-closed-outline', title: 'Locked with a PIN', text: 'Only you can see your numbers.' },
 ];
+
+const CURRENCIES = [
+  { code: 'USD', name: 'US Dollar', symbol: '$' },
+  { code: 'EUR', name: 'Euro', symbol: '€' },
+  { code: 'GBP', name: 'British Pound', symbol: '£' },
+  { code: 'INR', name: 'Indian Rupee', symbol: '₹' },
+  { code: 'JPY', name: 'Japanese Yen', symbol: '¥' },
+  { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$' },
+  { code: 'AUD', name: 'Australian Dollar', symbol: 'A$' },
+  { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$' },
+  { code: 'AED', name: 'UAE Dirham', symbol: 'د.إ' },
+];
+
+/** Where the chosen currency is remembered. As in the Flutter app, nothing reads it yet: amounts are in rupees. */
+export const CURRENCY_KEY = 'finstreak:currency';
 
 const DEFAULT_NAME: Record<AccountType, string> = {
   cash: 'My Wallet',
@@ -48,8 +64,8 @@ function balanceToPaise(text: string): number | null {
 }
 
 /**
- * First-run setup: welcome, a PIN, then the first account. The app is rupee-only,
- * so there is no currency step. Calls onDone once the first account is saved.
+ * First-run setup: welcome, currency, a PIN, then the first account. Calls onDone
+ * once the first account is saved.
  */
 export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   const styles = useStyles();
@@ -57,6 +73,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
   const { addAccount } = useLedger();
 
   const [step, setStep] = useState<Step>('welcome');
+  const [currency, setCurrency] = useState('INR');
   const [firstPin, setFirstPin] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
 
@@ -81,6 +98,12 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
       return;
     }
     setStep('account');
+  };
+
+  const saveCurrency = () => {
+    // Remembering it is best effort. Setup must not stop on it.
+    void AsyncStorage.setItem(CURRENCY_KEY, currency).catch(() => {});
+    setStep('create');
   };
 
   const chooseType = (next: AccountType) => {
@@ -122,8 +145,46 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
             ))}
           </View>
         </ScrollView>
-        <Pressable accessibilityRole="button" onPress={() => setStep('create')} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" onPress={() => setStep('currency')} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
           <Text style={styles.primaryText}>Get started</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (step === 'currency') {
+    return (
+      <View style={styles.screen}>
+        <View style={styles.currencyHead}>
+          <Text style={styles.title}>Choose your currency</Text>
+          <Text style={styles.currencySub}>FinStreak shows amounts in ₹ for now. We will remember your choice.</Text>
+        </View>
+        <ScrollView style={styles.currencyList} accessibilityRole="radiogroup">
+          {CURRENCIES.map((c) => {
+            const selected = c.code === currency;
+            return (
+              <Pressable
+                key={c.code}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: selected }}
+                accessibilityLabel={`${c.code}, ${c.name}`}
+                onPress={() => setCurrency(c.code)}
+                style={[styles.currencyCard, selected && styles.currencyCardSelected]}
+              >
+                <View style={[styles.symbol, selected && styles.symbolSelected]}>
+                  <Text style={[styles.symbolText, selected && styles.symbolTextSelected]}>{c.symbol}</Text>
+                </View>
+                <View style={styles.featureText}>
+                  <Text style={styles.currencyCode}>{c.code}</Text>
+                  <Text style={styles.currencyName}>{c.name}</Text>
+                </View>
+                {selected ? <Ionicons name="checkmark" size={22} color={colors.primary} /> : null}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <Pressable accessibilityRole="button" onPress={saveCurrency} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
+          <Text style={styles.primaryText}>Continue</Text>
         </Pressable>
       </View>
     );
@@ -234,6 +295,27 @@ const useStyles = makeStyles(() =>
     featureText: { flex: 1 },
     featureTitle: { fontSize: 15, fontWeight: '600', color: colors.textDark },
     featureBody: { fontSize: 13, color: colors.textGray, marginTop: 3, lineHeight: 18 },
+    currencyHead: { paddingBottom: 16, gap: 6 },
+    currencySub: { fontSize: 14, color: colors.textGray },
+    currencyList: { flex: 1, marginBottom: 12 },
+    currencyCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
+      marginBottom: 10,
+      padding: 16,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    currencyCardSelected: { borderColor: colors.primary, backgroundColor: colors.mintFill },
+    symbol: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.searchBg },
+    symbolSelected: { backgroundColor: colors.accent },
+    symbolText: { fontSize: 18, fontWeight: '600', color: colors.chipText },
+    symbolTextSelected: { color: colors.white },
+    currencyCode: { fontSize: 16, fontWeight: '700', color: colors.textDark },
+    currencyName: { fontSize: 13, color: colors.textGray },
     pinHead: { alignItems: 'center', marginTop: 40, gap: 8 },
     title: { fontSize: 24, fontWeight: '700', color: colors.textDark },
     subtitle: { fontSize: 14, color: colors.textGray, textAlign: 'center' },
