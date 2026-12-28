@@ -45,6 +45,13 @@ export function parseRupeesToPaise(text: string): number | null {
  * Like parseRupeesToPaise, but allows zero and a leading minus. Used for a bank
  * balance, which can be negative (an overdraft).
  */
+/** Like parseRupeesToPaise, but an empty field or a zero is 0 rather than an error: a balance may be nothing. */
+export function parseOptionalRupeesToPaise(text: string): number | null {
+  const t = text.trim();
+  if (t === '' || /^0+(\.0{1,2})?$/.test(t)) return 0;
+  return parseRupeesToPaise(t);
+}
+
 export function parseSignedRupeesToPaise(text: string): number | null {
   const cleaned = text.replace(/,/g, '').replace(/₹/g, '').trim();
   const match = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(cleaned);

@@ -92,7 +92,10 @@ export interface Ledger {
   removeBill: (id: string) => void;
   /** Records a payment for the bill today and moves its due date on. */
   payBillNow: (id: string, today: Date) => void;
-  addGoal: (draft: Omit<Goal, 'id'>) => void;
+  /** Adds a goal and returns its id. */
+  addGoal: (draft: Omit<Goal, 'id'>) => string;
+  /** Saves the name, target and target date of a goal. Its savings are its contributions. */
+  updateGoal: (id: string, changes: Omit<Goal, 'id'>) => void;
   removeGoal: (id: string) => void;
   /** Adds money to a goal. Contributions are never edited, only added or removed with the goal. */
   contributeToGoal: (goalId: string, amountPaise: number, date: Date) => void;
@@ -307,8 +310,18 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const addGoal = useCallback(
-    (draft: Omit<Goal, 'id'>) => {
-      writeRow(store, 'goals', goalToRow({ ...draft, id: newUuid() }));
+    (draft: Omit<Goal, 'id'>): string => {
+      const id = newUuid();
+      writeRow(store, 'goals', goalToRow({ ...draft, id }));
+      touch();
+      return id;
+    },
+    [store, touch],
+  );
+
+  const updateGoal = useCallback(
+    (id: string, changes: Omit<Goal, 'id'>) => {
+      writeRow(store, 'goals', goalToRow({ ...changes, id }));
       touch();
     },
     [store, touch],
@@ -582,6 +595,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       removeBill,
       payBillNow,
       addGoal,
+      updateGoal,
       removeGoal,
       contributeToGoal,
       addHolding,
@@ -637,6 +651,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       removeBill,
       payBillNow,
       addGoal,
+      updateGoal,
       removeGoal,
       contributeToGoal,
       addHolding,

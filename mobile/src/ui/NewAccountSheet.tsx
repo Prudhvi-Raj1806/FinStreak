@@ -3,7 +3,7 @@ import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { Account, AccountType } from '@/domain/accounts';
-import { parseRupeesToPaise } from '@/domain/money';
+import { parseOptionalRupeesToPaise } from '@/domain/money';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 
@@ -50,7 +50,7 @@ export function NewAccountSheet({
       setError('Please enter an account name');
       return;
     }
-    const openingPaise = opening.trim() === '' ? 0 : parseRupeesToPaise(opening.trim());
+    const openingPaise = parseOptionalRupeesToPaise(opening);
     if (openingPaise === null) {
       setError('Enter the balance as a number, such as 5,000 or 1200.50.');
       return;

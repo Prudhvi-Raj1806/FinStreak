@@ -1,238 +1,211 @@
-import { BackLabel } from '@/ui/BackLabel';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useSession } from '@/auth/session';
 import { useLedger } from '@/data/transactions';
-import { formatIsoDate, parseIsoDate } from '@/domain/dates';
-import { formatRupees, parseRupeesToPaise } from '@/domain/money';
-import { goalProgress } from '@/domain/goals';
+import { goalProgress, type Goal } from '@/domain/goals';
+import { usePremium } from '@/premium/usePremium';
+import { GoalCard } from '@/ui/GoalCard';
+import { GoalDetailSheet, GoalFormSheet, type GoalDraft } from '@/ui/GoalSheets';
+import { MilestonePopup, crossedMilestone, type CelebrationInput } from '@/ui/MilestonePopup';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
+
+/**
+ * The Flutter app's Goals screen: "My Goals" with New Goal, a premium banner for
+ * free users, the goal cards, the Goal Reminders switch, and the sheets for new,
+ * edit and details. A goal that crosses a milestone shows the celebration.
+ */
+const GREEN = '#2E7D32';
+const REMINDERS_KEY = 'goal_reminders';
+
+type Sheet = { kind: 'new' } | { kind: 'edit'; id: string } | { kind: 'detail'; id: string } | null;
 
 export default function GoalsScreen() {
   const styles = useStyles();
-  const { goals, contributions, addGoal, removeGoal, contributeToGoal } = useLedger();
+  const insets = useSafeAreaInsets();
+  const session = useSession();
+  const premium = usePremium() === true;
+  const { goals, contributions, addGoal, updateGoal, removeGoal, contributeToGoal } = useLedger();
 
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [target, setTarget] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [reminders, setReminders] = useState(true);
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const [celebrate, setCelebrate] = useState<CelebrationInput | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const [contributingId, setContributingId] = useState<string | null>(null);
-  const [amount, setAmount] = useState('');
-  const [amountError, setAmountError] = useState<string | null>(null);
+  // The reminder switch is saved on this device and is on by default.
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(REMINDERS_KEY).then((value) => {
+      if (alive && value !== null) setReminders(value === 'true');
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  function saveGoal() {
-    if (name.trim() === '') {
-      setError('Give the goal a name.');
-      return;
+  function setRemindersOn(value: boolean) {
+    setReminders(value);
+    void AsyncStorage.setItem(REMINDERS_KEY, String(value));
+  }
+
+  const userName = session.displayName?.trim().split(/\s+/)[0] ?? 'there';
+
+  function celebrateIfCrossed(name: string, beforePaise: number, afterPaise: number, targetPaise: number) {
+    const milestone = crossedMilestone((beforePaise / targetPaise) * 100, (afterPaise / targetPaise) * 100);
+    if (milestone) {
+      setCelebrate({ goalName: name, savedPaise: afterPaise, targetPaise, milestone, userName });
     }
-    const targetPaise = parseRupeesToPaise(target);
-    if (targetPaise === null) {
-      setError('Enter the target amount, such as 50,000.');
-      return;
-    }
-    let date: Date | null = null;
-    if (targetDate.trim() !== '') {
-      date = parseIsoDate(targetDate);
-      if (date === null) {
-        setError('Enter the target date as YYYY-MM-DD, or leave it empty.');
-        return;
+  }
+
+  function saveForm(draft: GoalDraft, editingId: string | null): string | null {
+    const now = new Date();
+    if (editingId) {
+      const goal = goals.find((g) => g.id === editingId);
+      if (!goal) return null;
+      const before = goalProgress(goal, contributions).savedPaise;
+      if (draft.savedPaise < before) {
+        return 'Savings can only go up here. Use Add money on the goal to add to it.';
       }
+      updateGoal(editingId, { name: draft.name, targetPaise: draft.targetPaise, targetDate: goal.targetDate });
+      if (draft.savedPaise > before) contributeToGoal(editingId, draft.savedPaise - before, now);
+      celebrateIfCrossed(draft.name, before, draft.savedPaise, draft.targetPaise);
+    } else {
+      const id = addGoal({ name: draft.name, targetPaise: draft.targetPaise, targetDate: null });
+      if (draft.savedPaise > 0) contributeToGoal(id, draft.savedPaise, now);
+      celebrateIfCrossed(draft.name, 0, draft.savedPaise, draft.targetPaise);
     }
-    addGoal({ name: name.trim(), targetPaise, targetDate: date });
-    setName('');
-    setTarget('');
-    setTargetDate('');
-    setError(null);
-    setAdding(false);
+    setSheet(null);
+    return null;
   }
 
-  function saveContribution(goalId: string) {
-    const paise = parseRupeesToPaise(amount);
-    if (paise === null) {
-      setAmountError('Enter an amount greater than zero.');
-      return;
-    }
-    contributeToGoal(goalId, paise, new Date());
-    setAmount('');
-    setAmountError(null);
-    setContributingId(null);
+  function addMoney(goal: Goal, paise: number): string | null {
+    const before = goalProgress(goal, contributions).savedPaise;
+    contributeToGoal(goal.id, paise, new Date());
+    celebrateIfCrossed(goal.name, before, before + paise, goal.targetPaise);
+    return null;
   }
+
+  const detailGoal = sheet && sheet.kind === 'detail' ? goals.find((g) => g.id === sheet.id) : undefined;
+  const editGoal = sheet && sheet.kind === 'edit' ? goals.find((g) => g.id === sheet.id) : undefined;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <BackLabel />
-        </Pressable>
-        <Text style={styles.title}>My goals</Text>
-        <Pressable accessibilityRole="button" onPress={() => setAdding((v) => !v)}>
-          <Text style={styles.link}>{adding ? 'Close' : '+ New'}</Text>
+        <View style={styles.titleRow}>
+          <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
+            <Ionicons name="chevron-back" size={22} color={colors.textDark} />
+          </Pressable>
+          <Text style={styles.heading}>My Goals</Text>
+        </View>
+        <Pressable onPress={() => setSheet({ kind: 'new' })} accessibilityRole="button" style={styles.newButton}>
+          <Ionicons name="add" size={16} color="#FFFFFF" />
+          <Text style={styles.newText}>New Goal</Text>
         </Pressable>
       </View>
 
-      {adding ? (
-        <View style={styles.form}>
-          <Text style={styles.fieldLabel}>Goal name</Text>
-          <TextInput
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              setError(null);
-            }}
-            placeholder="For example, Emergency fund"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Goal name"
-          />
-
-          <Text style={styles.fieldLabel}>Target amount (₹)</Text>
-          <TextInput
-            value={target}
-            onChangeText={(v) => {
-              setTarget(v);
-              setError(null);
-            }}
-            keyboardType="decimal-pad"
-            placeholder="50,000"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Target amount in rupees"
-          />
-
-          <Text style={styles.fieldLabel}>Target date (optional, YYYY-MM-DD)</Text>
-          <TextInput
-            value={targetDate}
-            onChangeText={(v) => {
-              setTargetDate(v);
-              setError(null);
-            }}
-            placeholder="2027-06-30"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Target date"
-          />
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <Pressable accessibilityRole="button" style={styles.save} onPress={saveGoal}>
-            <Text style={styles.saveText}>Add goal</Text>
-          </Pressable>
+      {!premium ? (
+        <View style={styles.banner}>
+          <Ionicons name="sparkles" size={18} color="#92400E" />
+          <Text style={styles.bannerText}>Upgrade to Premium for AI tips on every goal</Text>
         </View>
       ) : null}
 
-      {goals.length === 0 ? (
-        <Text style={styles.empty}>No goals yet. Set one for a trip, a gadget or an emergency fund.</Text>
-      ) : (
-        goals.map((g) => {
-          const p = goalProgress(g, contributions);
-          const open = contributingId === g.id;
-          return (
-            <View key={g.id} style={styles.card}>
-              <View style={styles.cardTop}>
-                <Text style={styles.goalName}>{g.name}</Text>
-                {p.milestone ? <Text style={styles.badge}>{p.milestone}</Text> : null}
-              </View>
-              <Text style={styles.amounts}>
-                {formatRupees(p.savedPaise)} of {formatRupees(g.targetPaise)}
-              </Text>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${p.percentage}%` }]} />
-              </View>
-              <Text style={styles.meta}>
-                {Math.floor(p.percentage)}% · {formatRupees(p.remainingPaise)} to go
-                {g.targetDate ? ` · by ${formatIsoDate(g.targetDate)}` : ''}
-              </Text>
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-              {open ? (
-                <View style={styles.contribRow}>
-                  <TextInput
-                    value={amount}
-                    onChangeText={(v) => {
-                      setAmount(v);
-                      setAmountError(null);
-                    }}
-                    keyboardType="decimal-pad"
-                    placeholder="Amount (₹)"
-                    placeholderTextColor={colors.textLight}
-                    style={[styles.input, styles.contribInput]}
-                    accessibilityLabel={`Amount to add to ${g.name}`}
-                  />
-                  <Pressable accessibilityRole="button" style={styles.smallSave} onPress={() => saveContribution(g.id)}>
-                    <Text style={styles.smallSaveText}>Add</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-              {open && amountError ? <Text style={styles.error}>{amountError}</Text> : null}
+      <View style={styles.list}>
+        {goals.map((goal) => (
+          <Pressable key={goal.id} accessibilityRole="button" onPress={() => setSheet({ kind: 'detail', id: goal.id })}>
+            <GoalCard name={goal.name} targetPaise={goal.targetPaise} progress={goalProgress(goal, contributions)} />
+          </Pressable>
+        ))}
+      </View>
 
-              <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setAmount('');
-                    setAmountError(null);
-                    setContributingId(open ? null : g.id);
-                  }}
-                >
-                  <Text style={styles.primaryAction}>{open ? 'Cancel' : 'Add money'}</Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => removeGoal(g.id)}>
-                  <Text style={styles.action}>Remove</Text>
-                </Pressable>
-              </View>
-            </View>
-          );
-        })
-      )}
+      <View style={styles.reminders}>
+        <Ionicons name="notifications-outline" size={22} color={GREEN} />
+        <View style={styles.remindersBody}>
+          <Text style={styles.remindersTitle}>Goal Reminders</Text>
+          <Text style={styles.remindersSub}>Get notified about your savings progress</Text>
+        </View>
+        <Switch value={reminders} onValueChange={setRemindersOn} trackColor={{ false: '#E5E7EB', true: GREEN }} thumbColor="#FFFFFF" />
+      </View>
+
+      {sheet?.kind === 'new' ? (
+        <GoalFormSheet goal={null} savedPaise={0} onClose={() => setSheet(null)} onSave={(d) => saveForm(d, null)} />
+      ) : null}
+      {sheet?.kind === 'edit' && editGoal ? (
+        <GoalFormSheet
+          goal={editGoal}
+          savedPaise={goalProgress(editGoal, contributions).savedPaise}
+          onClose={() => setSheet({ kind: 'detail', id: editGoal.id })}
+          onSave={(d) => saveForm(d, editGoal.id)}
+        />
+      ) : null}
+      {sheet?.kind === 'detail' && detailGoal ? (
+        <GoalDetailSheet
+          goal={detailGoal}
+          progress={goalProgress(detailGoal, contributions)}
+          onClose={() => setSheet(null)}
+          onEdit={() => setSheet({ kind: 'edit', id: detailGoal.id })}
+          onDelete={() => {
+            removeGoal(detailGoal.id);
+            setSheet(null);
+            setNotice('Goal deleted');
+          }}
+          onAddMoney={(paise) => addMoney(detailGoal, paise)}
+        />
+      ) : null}
+      {celebrate ? <MilestonePopup input={celebrate} onClose={() => setCelebrate(null)} /> : null}
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 16 },
-    fieldLabel: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-    input: {
-      fontSize: 16,
-      color: colors.textDark,
-      backgroundColor: colors.background,
-      borderRadius: 12,
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { paddingHorizontal: 20, paddingBottom: 32 },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    titleRow: { flexDirection: 'row', alignItems: 'center' },
+    back: { padding: 4, marginRight: 4 },
+    heading: { fontFamily: FONT.bold, fontSize: 24, color: colors.textDark },
+    newButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
       paddingHorizontal: 14,
-      paddingVertical: 10,
+      paddingVertical: 8,
+      borderRadius: 20,
+      backgroundColor: colors.primary,
     },
-    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-    empty: { textAlign: 'center', marginTop: 32, color: colors.textGray, fontSize: 14 },
-    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12 },
-    cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    goalName: { fontSize: 16, fontWeight: '800', color: colors.textDark, flex: 1 },
-    badge: {
-      fontSize: 11,
-      fontWeight: '800',
-      color: '#8A6D00',
+    newText: { marginLeft: 4, fontFamily: FONT.bold, fontSize: 13, color: '#FFFFFF' },
+    banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 16,
+      padding: 14,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: '#D4AF37',
       backgroundColor: '#FEF3C7',
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 10,
-      overflow: 'hidden',
     },
-    amounts: { fontSize: 13, color: colors.textGray, marginTop: 4 },
-    track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 10, overflow: 'hidden' },
-    fill: { height: 8, borderRadius: 6, backgroundColor: colors.accent },
-    meta: { fontSize: 12, color: colors.textGray, marginTop: 8, fontWeight: '600' },
-    contribRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
-    contribInput: { flex: 1 },
-    smallSave: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 },
-    smallSaveText: { color: colors.white, fontSize: 14, fontWeight: '700' },
-    actions: { flexDirection: 'row', gap: 16, marginTop: 12 },
-    primaryAction: { fontSize: 13, fontWeight: '800', color: colors.primary },
-    action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
+    bannerText: { marginLeft: 10, flex: 1, fontFamily: FONT.bold, fontSize: 12, color: '#92400E' },
+    notice: { marginTop: 12, fontFamily: FONT.semibold, fontSize: 13, color: colors.expense },
+    list: { marginTop: 16 },
+    reminders: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 8,
+      marginBottom: 32,
+      padding: 16,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    remindersBody: { flex: 1, marginLeft: 12 },
+    remindersTitle: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
+    remindersSub: { fontFamily: FONT.semibold, fontSize: 11, color: colors.textLight, marginTop: 2 },
   }),
 );
