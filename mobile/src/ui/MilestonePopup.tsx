@@ -1,3 +1,4 @@
+import { Confetti } from './Confetti';
 import { useEffect, useState } from 'react';
 import { Animated, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +8,7 @@ import { FONT } from '@/ui/fonts';
 
 /**
  * The Flutter app's milestone popup, shown when a goal first reaches 10, 20,
- * 50, 90 or 100 per cent. The confetti of the Flutter version is not ported.
+ * 50, 90 or 100 per cent, with the confetti burst from the Flutter version.
  */
 const GREEN = '#2E7D32';
 
@@ -71,6 +72,7 @@ export function MilestonePopup({ input, onClose }: { input: CelebrationInput; on
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={[styles.top, { backgroundColor: m.bgColor }]}>
+            <Confetti />
             <Animated.View style={[styles.medal, { backgroundColor: m.color, transform: [{ scale: medal }] }]}>
               <Text style={styles.medalText}>{`${m.percentage}%`}</Text>
             </Animated.View>

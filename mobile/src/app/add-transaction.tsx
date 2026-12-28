@@ -14,6 +14,7 @@ import { CalendarSheet } from '@/ui/CalendarSheet';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
+import { quickAddFromText } from '@/import/quickAdd';
 
 /**
  * The Flutter app's New Transaction screen: the Expense, Income and Transfer
@@ -56,6 +57,7 @@ export default function AddTransactionScreen() {
   const [payee, setPayee] = useState('');
   const [memo, setMemo] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [quickText, setQuickText] = useState('');
   const [picker, setPicker] = useState<'account' | 'from' | 'to' | 'category' | 'tag' | null>(null);
 
   const typeColor = mode === 'income' ? INCOME : mode === 'transfer' ? GREEN : RED;
@@ -68,6 +70,22 @@ export default function AddTransactionScreen() {
   const tags = [...PREDEFINED_TAGS, ...customTags];
   const selectedTag = tags.find((t) => t.id === tagId) ?? null;
   const balances = accountsState(accounts, txns).accounts;
+
+  // Quick add: a pasted bank message fills the form. The user reviews it and saves.
+  function autoFill() {
+    const draft = quickAddFromText(quickText, accounts);
+    if (!draft) {
+      setError("Couldn't read a transaction. Check the text, or fill the form by hand.");
+      return;
+    }
+    setMode(draft.type);
+    setAmount(String(draft.amount));
+    setDate(draft.date);
+    setPayee(draft.merchant ?? '');
+    setCategory(draft.category);
+    if (draft.accountId) setAccountId(draft.accountId);
+    setError(null);
+  }
 
   function chooseMode(next: Mode) {
     if (next === mode) return;
@@ -223,6 +241,29 @@ export default function AddTransactionScreen() {
           <Text style={[styles.preview, { color: typeColor }]}>{`₹${groupIndian(String(Math.trunc(amountPaise / 100)))}`}</Text>
         ) : null}
 
+        {mode !== 'transfer' ? (
+          <View style={styles.quick}>
+            <Text style={styles.quickTitle}>Quick add from text</Text>
+            <TextInput
+              value={quickText}
+              onChangeText={setQuickText}
+              multiline
+              placeholder={'Paste a bank SMS, e.g. "Rs.250 spent at SWIGGY on 10-07-26"'}
+              placeholderTextColor="#B0B7C3"
+              style={styles.quickInput}
+              accessibilityLabel="Bank message to read"
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={quickText.trim() === ''}
+              onPress={autoFill}
+              style={[styles.quickButton, quickText.trim() === '' && styles.quickButtonOff]}
+            >
+              <Text style={styles.quickButtonText}>Auto-fill</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
         {mode === 'transfer' ? (
           <View style={styles.card}>
             <FormRow label="From" onPress={() => setPicker('from')} styles={styles}>
@@ -370,6 +411,12 @@ const useStyles = makeStyles(() =>
       color: colors.textDark,
     },
     error: { marginTop: 12, marginHorizontal: 16, fontFamily: FONT.semibold, fontSize: 13, color: RED },
+    quick: { marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: colors.surface, gap: 8 },
+    quickTitle: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
+    quickInput: { minHeight: 64, padding: 12, borderRadius: 12, backgroundColor: '#F7FAF4', fontFamily: FONT.medium, fontSize: 13, color: colors.textDark, textAlignVertical: 'top' },
+    quickButton: { height: 42, borderRadius: 12, borderWidth: 1, borderColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+    quickButtonOff: { borderColor: '#9CA3AF' },
+    quickButtonText: { fontFamily: FONT.bold, fontSize: 14, color: GREEN },
     saveBar: { paddingHorizontal: 16, paddingTop: 8 },
     save: { height: 52, borderRadius: 16, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
     saveOff: { backgroundColor: '#9CA3AF' },

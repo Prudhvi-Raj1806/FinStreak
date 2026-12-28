@@ -3,6 +3,7 @@ import { groupIndian } from '@/domain/money';
 import type { GoalProgress } from '@/domain/goals';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
+import { PremiumAiCard } from '@/ui/PremiumAiCard';
 
 /** The goal card from the Flutter Goals list: name and percentage, saved of target, the bar, and the five milestone badges. */
 const BADGES = [
@@ -21,7 +22,22 @@ export function compactRupees(paise: number): string {
   return `₹${groupIndian(String(Math.round(v)))}`;
 }
 
-export function GoalCard({ name, targetPaise, progress }: { name: string; targetPaise: number; progress: GoalProgress }) {
+export function GoalCard({
+  name,
+  targetPaise,
+  progress,
+  premium = false,
+  aiTip = null,
+  aiTimeline = null,
+}: {
+  name: string;
+  targetPaise: number;
+  progress: GoalProgress;
+  /** Premium users see the AI tips, when the goal has them. */
+  premium?: boolean;
+  aiTip?: string | null;
+  aiTimeline?: string | null;
+}) {
   const styles = useStyles();
   const pct = progress.percentage;
   return (
@@ -54,6 +70,8 @@ export function GoalCard({ name, targetPaise, progress }: { name: string; target
           );
         })}
       </View>
+      {premium && aiTip ? <PremiumAiCard icon="bulb-outline" text={aiTip} /> : null}
+      {premium && aiTimeline ? <PremiumAiCard icon="sparkles-outline" text={aiTimeline} /> : null}
     </View>
   );
 }

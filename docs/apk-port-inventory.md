@@ -30,7 +30,7 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | APK file | Expo location | Status | Note |
 |---|---|---|---|
 | `home/presentation/home_screen.dart` | `src/ui/PhoneHome.tsx` | Ported | FinScore, accounts, net worth, R-Streak calendar. |
-| `home/presentation/widgets/budgets_preview.dart` | none | Not ported | The phone Home has no budgets section. |
+| `home/presentation/widgets/budgets_preview.dart` | none | Matches APK | The APK's Home no longer shows it: the section is commented out under "MOVED OFF HOME". The Expo Home matches. |
 | `home/presentation/web/web_overview_screen.dart` | `src/ui/WebOverview.tsx` | Ported | Desktop overview. |
 | `more/presentation/more_screen.dart` | `src/app/(tabs)/more.tsx` | Ported | Includes the import entries. |
 
@@ -42,7 +42,7 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | `activity/presentation/widgets/transaction_row.dart` | `src/ui/MerchantRow.tsx` | Ported | |
 | `activity/presentation/widgets/recurring_payment_card.dart` | `src/app/(tabs)/activity.tsx` (`RecurringSection`) | Ported | |
 | `activity/presentation/widgets/ai_alert_row.dart` | `src/app/(tabs)/activity.tsx` (`AiAlertRow`) | Ported | |
-| `transactions/presentation/new_transaction_screen.dart` | `src/app/add-transaction.tsx` | Partial | Expense, income, transfer, memo. SMS quick-add from the APK is not in this screen. |
+| `transactions/presentation/new_transaction_screen.dart` | `src/app/add-transaction.tsx`, `src/import/quickAdd.ts` | Ported | Expense, income, transfer, memo, and quick add from a pasted bank message. Quick add selects an existing account. The APK also creates one when none matches. |
 | `transactions/presentation/category_picker_sheet.dart` | `src/app/add-transaction.tsx` (`PickerSheet`), `src/ui/categoryCatalog.ts` | Ported | |
 | `transactions/presentation/new_category_sheet.dart` | `src/app/categories.tsx` | Ported | |
 | `transactions/presentation/widgets/bank_selector_sheet.dart` | `src/app/add-transaction.tsx` (account `PickerSheet`) | Partial | Account picker with bank logos, not a dedicated sheet. |
@@ -60,8 +60,8 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | `goals/presentation/goals_screen.dart` | `src/app/goals.tsx` | Ported | |
 | `goals/presentation/widgets/goal_card.dart` | `src/ui/GoalCard.tsx` | Ported | |
 | `goals/presentation/widgets/milestone_badge.dart` | `src/ui/MilestonePopup.tsx` | Ported | |
-| `goals/presentation/widgets/milestone_popup.dart` | `src/ui/MilestonePopup.tsx` | Partial | Confetti not ported. |
-| `goals/presentation/widgets/premium_ai_card.dart` | none | Not ported | No premium AI card on goals. |
+| `goals/presentation/widgets/milestone_popup.dart` | `src/ui/MilestonePopup.tsx`, `src/ui/Confetti.tsx` | Ported | Confetti is an `Animated` burst, not the `confetti` package. |
+| `goals/presentation/widgets/premium_ai_card.dart` | `src/ui/PremiumAiCard.tsx`, `src/ui/GoalCard.tsx` | Ported | The APK's tip strings are demo data in a mock provider, so no real goal has one. The card shows only when a goal has a tip, as in the APK. |
 | `loans/presentation/loans_screen.dart` | `src/app/loans/index.tsx` | Ported | |
 | `loans/presentation/loan_detail_screen.dart` | `src/app/loans/[id].tsx` | Ported | |
 | `loans/presentation/loan_reconcile_screen.dart` | `src/app/loans/[id].tsx` | Ported | Folded into the detail screen. |
@@ -120,5 +120,5 @@ Split bills, investments, savings rules, recurring bills, tags, categories, help
 1. **On-device checks.** No screen has run on a phone or emulator.
 2. **Gmail.** Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `…_IOS_…` and `…_WEB_…`. The APK contains a client ID, but it has not been confirmed for this package and signing key. Google's review for the `gmail.readonly` scope is needed before public release.
 3. **SMS.** Paste flow only. Inbox reading is a store-policy decision.
-4. **Not ported:** budgets preview on Home, the goal premium AI card, the milestone confetti, and the SMS quick-add on New Transaction.
+4. **Not ported:** nothing from the APK's screens. The budgets preview is absent from the APK's Home too. Left out on purpose: the APK's inbox SMS reader (you chose paste), and the new-accounts sheet (unused in the APK).
 5. **Check:** sign-up flow, the reconcile banner, and the onboarding currency step.

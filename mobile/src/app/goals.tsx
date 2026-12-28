@@ -119,7 +119,7 @@ export default function GoalsScreen() {
       <View style={styles.list}>
         {goals.map((goal) => (
           <Pressable key={goal.id} accessibilityRole="button" onPress={() => setSheet({ kind: 'detail', id: goal.id })}>
-            <GoalCard name={goal.name} targetPaise={goal.targetPaise} progress={goalProgress(goal, contributions)} />
+            <GoalCard name={goal.name} targetPaise={goal.targetPaise} progress={goalProgress(goal, contributions)} premium={premium} />
           </Pressable>
         ))}
       </View>
