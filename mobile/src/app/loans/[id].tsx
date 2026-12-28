@@ -51,7 +51,7 @@ export default function LoanDetailScreen() {
     ['EMI', formatRupees(loan.emiPaise)],
     ['Interest rate', `${loan.interestRate.toFixed(2)}% p.a.`],
     ['Remaining', `${loan.remainingMonths} of ${loan.tenureMonths} months`],
-    ['Interest still to pay', formatRupees(interestLeftPaise(loan) ?? 0)],
+    ['Interest still to pay', formatRupees(interestLeftPaise(loan))],
     ['Start date', formatIsoDate(loan.startDate)],
     ['Next due', formatIsoDate(loan.nextDueDate)],
     ['Last reconciled', loan.monthlyReconciledAt ? formatIsoDate(loan.monthlyReconciledAt) : 'Not yet'],
@@ -60,7 +60,7 @@ export default function LoanDetailScreen() {
   function reconcile() {
     const paise = parseRupeesToPaise(statement);
     if (paise === null) return setError('Enter the outstanding balance from your statement.');
-    const adjustment = reconcileLoan(loan!.id, paise, new Date());
+    const adjustment = reconcileLoan(loan!.id, paise, new Date()) ?? 0;
     setStatement('');
     setError(null);
     setNotice(adjustment === 0 ? 'Matches your statement.' : `Adjusted by ${formatRupees(Math.abs(adjustment))}.`);
