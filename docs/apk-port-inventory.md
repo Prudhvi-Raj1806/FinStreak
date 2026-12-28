@@ -9,7 +9,7 @@ Status key:
 - **Decision**: left out on purpose, see the note.
 - **Check**: not confirmed by reading the Expo code. Needs a look.
 
-Nothing here has run on a phone or emulator. Every "Ported" row is unverified on a device.
+Nothing here has run on a phone or emulator. Every "Ported" row is unverified on a device. On 29 December 2026 these were run in the web build at phone size, with a stand-in session: setup, PIN lock, quick add, transaction details, edit and delete, SMS import, Accounts, Profile, Settings, Insights, More and reconcile.
 
 ## Auth and onboarding
 
