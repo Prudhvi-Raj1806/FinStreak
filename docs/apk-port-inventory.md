@@ -120,7 +120,7 @@ Split bills, investments, savings rules, recurring bills, tags, categories, help
 ## Open items
 
 1. **On-device checks.** No screen has run on a phone or emulator.
-2. **Gmail.** Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `…_IOS_…` and `…_WEB_…`. The APK contains a client ID, but it has not been confirmed for this package and signing key. Google's review for the `gmail.readonly` scope is needed before public release.
+2. **Gmail.** The web client ID is set locally. Phones need new Google clients for `com.finstreak.app`: the APK's Android client belongs to `com.example.finella` and its iOS client to `com.IMAYL.finella`. For Android, use the SHA-1 of the key that signs the build and turn on "Custom URI scheme" in the client's advanced settings. Then set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `…_IOS_…` before building. `app.config.js` adds the return link from them. Google's review for the `gmail.readonly` scope is needed before public release.
 3. **SMS.** Paste flow only. Inbox reading is a store-policy decision.
 4. **Left out on purpose:** the APK's inbox SMS reader and live SMS capture (paste was chosen), and the new-accounts sheet (unused in the APK).
 5. **New native modules.** `expo-notifications` and `expo-local-authentication` need a new app build. The reminder and biometric unlock are tested with stand-ins only.

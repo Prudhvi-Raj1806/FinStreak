@@ -15,3 +15,8 @@ export function nativeRedirectFor(clientId: string): string {
 export function redirectUriFor(kind: GoogleClientKind, clientId: string, makeDefault: () => string): string {
   return kind === 'web' ? makeDefault() : nativeRedirectFor(clientId);
 }
+
+/** True for the link Google opens after sign-in on a phone. */
+export function isGoogleReturn(url: string): boolean {
+  return url.startsWith('com.googleusercontent.apps.');
+}
