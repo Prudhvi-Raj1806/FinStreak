@@ -1,45 +1,57 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { ACTIVITY_FILTERS, filterTxns, groupByMonth, type ActivityFilter } from '@/domain/activity';
+import { ACTIVITY_FILTERS, monthLabel, type Txn } from '@/domain/activity';
 import type { RecurringBill } from '@/domain/recurring';
+import { usePremium } from '@/premium/usePremium';
+import { ACTIVITY_AI_ALERTS, AI_ALERT_STYLE, type AiAlert } from '@/ai/alerts';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { AddFab } from '@/ui/AddFab';
 import { MerchantSectionHeader, MerchantTransactionRow, formatTxDate } from '@/ui/MerchantRow';
 
+/** The premium filter chips, as the Flutter app shows them to paying users. */
+const PREMIUM_FILTERS = ['All', 'Income', 'Expenses', 'Pending', 'Premium Alerts', 'Custom'];
+const GREEN = '#2E7D32';
+
 /**
- * The Flutter app's Activity (Txns) tab: the heading, a rounded search field,
- * filter chips, transactions grouped by month, the recurring payments, and the
- * add button. The premium variant (AI badge and alerts) follows the Premium step.
+ * The Flutter app's Activity (Txns) tab. Free users see the heading and the
+ * category chips. Premium users see the "AI Categorized" badge, the premium
+ * chips, and the AI alerts placed between the first transactions.
  */
 export default function ActivityScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const premium = usePremium() === true;
   const { txns, accounts, bills } = useLedger();
-  const [filter, setFilter] = useState<ActivityFilter>('All');
+  const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
 
+  const filters = premium ? PREMIUM_FILTERS : [...ACTIVITY_FILTERS];
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
-  const sections = useMemo(
-    () =>
-      groupByMonth(filterTxns(txns, filter, query)).map((s) => ({
-        title: s.label,
-        data: s.items,
-      })),
-    [txns, filter, query],
-  );
   const recurring = useMemo(
     () => bills.filter((b) => b.active).sort((a, b) => a.nextDue.getTime() - b.nextDue.getTime()),
     [bills],
   );
+  const rows = useMemo(
+    () => buildRows(applyFilter(txns, filter, query), ACTIVITY_AI_ALERTS, premium, recurring.length > 0),
+    [txns, filter, query, premium, recurring.length],
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <Text style={styles.heading}>Activity</Text>
+      {premium ? (
+        <View style={styles.aiBadgeWrap}>
+          <View style={styles.aiBadge}>
+            <Text style={styles.aiBadgeText}>99% AI Categorized</Text>
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.heading}>Activity</Text>
+      )}
 
       <View style={styles.search}>
         <Ionicons name="search" size={20} color={colors.textLight} />
@@ -54,7 +66,7 @@ export default function ActivityScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
-        {ACTIVITY_FILTERS.map((f) => {
+        {filters.map((f) => {
           const active = f === filter;
           return (
             <Pressable
@@ -70,30 +82,112 @@ export default function ActivityScreen() {
         })}
       </ScrollView>
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(t) => t.id}
-        renderSectionHeader={({ section }) => <MerchantSectionHeader label={section.title} />}
+      <FlatList
+        data={rows}
+        keyExtractor={(row) => row.key}
         renderItem={({ item }) => {
-          const account = item.accountId ? (accountName.get(item.accountId) ?? '') : '';
+          if (item.kind === 'month') return <MerchantSectionHeader label={item.label} />;
+          if (item.kind === 'alert') return <AiAlertRow alert={item.alert} />;
+          if (item.kind === 'recurring') return <RecurringSection bills={recurring} />;
+          const account = item.txn.accountId ? (accountName.get(item.txn.accountId) ?? '') : '';
           return (
             <MerchantTransactionRow
-              name={item.payee || item.category}
-              category={account ? `${item.category} · ${account}` : item.category}
-              amountPaise={item.amountPaise}
-              isIncome={item.type === 'income'}
-              date={item.occurredOn}
+              name={item.txn.payee || item.txn.category}
+              category={account ? `${item.txn.category} · ${account}` : item.txn.category}
+              amountPaise={item.txn.amountPaise}
+              isIncome={item.txn.type === 'income'}
+              date={item.txn.occurredOn}
               logo={bankLogoFor(account)}
             />
           );
         }}
-        ListFooterComponent={recurring.length > 0 ? <RecurringSection bills={recurring} /> : undefined}
         ListEmptyComponent={<Text style={styles.empty}>No transactions match.</Text>}
         contentContainerStyle={styles.list}
-        stickySectionHeadersEnabled={false}
       />
 
       <AddFab />
+    </View>
+  );
+}
+
+type Row =
+  | { kind: 'month'; key: string; label: string }
+  | { kind: 'txn'; key: string; txn: Txn }
+  | { kind: 'alert'; key: string; alert: AiAlert }
+  | { kind: 'recurring'; key: string };
+
+/** Newest first, filtered by the chip and the search text. */
+function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[] {
+  const q = query.trim().toLowerCase();
+  return txns
+    .filter((t) => {
+      if (filter === 'All') return true;
+      if (filter === 'Income') return t.type === 'income';
+      if (filter === 'Expenses') return t.type === 'expense';
+      if ((ACTIVITY_FILTERS as readonly string[]).includes(filter)) return t.category === filter;
+      return true; // Pending, Premium Alerts and Custom show everything, as in the Flutter app.
+    })
+    .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))
+    .sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime());
+}
+
+/**
+ * The list in order. For premium users the alerts sit between the first three
+ * transactions, then the rest follow. A month heading goes before the first
+ * transaction of each month, and the recurring cards close the list.
+ */
+function buildRows(txns: Txn[], alerts: AiAlert[], premium: boolean, hasRecurring: boolean): Row[] {
+  type Item = { kind: 'txn'; txn: Txn } | { kind: 'alert'; alert: AiAlert };
+  const items: Item[] = [];
+  if (premium) {
+    const order: Item[] = [];
+    const t = txns.map((txn): Item => ({ kind: 'txn', txn }));
+    const a = alerts.map((alert): Item => ({ kind: 'alert', alert }));
+    if (t[0]) order.push(t[0]);
+    if (a[0]) order.push(a[0]);
+    if (t[1]) order.push(t[1]);
+    if (a[1]) order.push(a[1]);
+    if (t[2]) order.push(t[2]);
+    if (a[2]) order.push(a[2]);
+    items.push(...order, ...t.slice(3));
+  } else {
+    items.push(...txns.map((txn): Item => ({ kind: 'txn', txn })));
+  }
+
+  const rows: Row[] = [];
+  let lastMonth = '';
+  items.forEach((item, i) => {
+    if (item.kind === 'alert') {
+      rows.push({ kind: 'alert', key: `alert-${i}`, alert: item.alert });
+      return;
+    }
+    const month = `${item.txn.occurredOn.getFullYear()}-${item.txn.occurredOn.getMonth()}`;
+    if (month !== lastMonth) {
+      rows.push({ kind: 'month', key: `month-${item.txn.id}`, label: monthLabel(item.txn.occurredOn) });
+      lastMonth = month;
+    }
+    rows.push({ kind: 'txn', key: item.txn.id, txn: item.txn });
+  });
+  if (hasRecurring) rows.push({ kind: 'recurring', key: 'recurring' });
+  return rows;
+}
+
+/** A premium alert between the transactions: coloured bar, icon, and message (the Flutter AiAlertRow). */
+function AiAlertRow({ alert }: { alert: AiAlert }) {
+  const styles = useStyles();
+  const look = AI_ALERT_STYLE[alert.kind];
+  return (
+    <View style={styles.alertCard}>
+      <View style={[styles.alertBar, { backgroundColor: look.border }]} />
+      <View style={styles.alertBody}>
+        <View style={[styles.alertIcon, { backgroundColor: look.iconBg }]}>
+          <Ionicons name={look.icon} size={18} color={look.iconColor} />
+        </View>
+        <View style={styles.alertText}>
+          <Text style={[styles.alertTitle, { color: look.title }]}>{alert.title}</Text>
+          <Text style={styles.alertBodyText}>{alert.body}</Text>
+        </View>
+      </View>
     </View>
   );
 }
@@ -154,6 +248,9 @@ const useStyles = makeStyles(() =>
       fontSize: 24,
       color: colors.primary,
     },
+    aiBadgeWrap: { alignItems: 'center', paddingTop: 12 },
+    aiBadge: { paddingHorizontal: 16, paddingVertical: 6, borderRadius: 20, backgroundColor: GREEN },
+    aiBadgeText: { fontFamily: FONT.bold, fontSize: 12, color: '#FFFFFF' },
     search: {
       height: 44,
       marginHorizontal: 16,
@@ -189,6 +286,23 @@ const useStyles = makeStyles(() =>
     chipTextActive: { color: colors.white },
     list: { paddingBottom: 80 },
     empty: { textAlign: 'center', marginTop: 48, fontFamily: FONT.regular, fontSize: 14, color: colors.muted },
+    alertCard: {
+      flexDirection: 'row',
+      marginHorizontal: 16,
+      marginVertical: 4,
+      overflow: 'hidden',
+      borderTopRightRadius: 12,
+      borderBottomRightRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.searchBg,
+      backgroundColor: colors.surface,
+    },
+    alertBar: { width: 3 },
+    alertBody: { flex: 1, flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 12 },
+    alertIcon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+    alertText: { flex: 1, marginLeft: 12 },
+    alertTitle: { fontFamily: FONT.bold, fontSize: 12 },
+    alertBodyText: { marginTop: 2, fontFamily: FONT.semibold, fontSize: 12, lineHeight: 17, color: colors.chipText },
     recurring: { paddingTop: 16, paddingLeft: 16 },
     recurringTitle: { fontFamily: FONT.bold, fontSize: 18, color: colors.textDark, marginBottom: 12 },
     recurringRow: { paddingRight: 16 },

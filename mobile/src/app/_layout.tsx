@@ -84,6 +84,8 @@ function AppGate() {
                   <Stack.Screen name="help" />
                   <Stack.Screen name="finscore" />
                   <Stack.Screen name="backup" />
+                  <Stack.Screen name="ai-chat" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="ai-alerts" options={{ presentation: 'modal' }} />
                 </Stack>
               </AppFrame>
             </OnboardingGate>
