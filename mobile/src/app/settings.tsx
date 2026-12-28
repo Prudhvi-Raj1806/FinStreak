@@ -1,7 +1,8 @@
-import { BackLabel } from '@/ui/BackLabel';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useResetLedger } from '@/data/reset';
 import { useSession } from '@/auth/session';
 import { usePinLock } from '@/auth/PinLock';
@@ -11,16 +12,30 @@ import { describeSync } from '@/sync/status';
 import { useTheme } from '@/ui/ThemeProvider';
 import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 import { PremiumCard } from '@/premium/PremiumCard';
+import { usePremium } from '@/premium/usePremium';
+
+/**
+ * The Flutter app's Settings: its sections and rows, with the Expo app's real
+ * features in the matching places (sync, PIN lock, dark mode, backup, erase,
+ * account deletion). Rows for things this build does not do yet say "Soon".
+ */
+const GREEN = '#2E7D32';
+const RED = '#EF4444';
+
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const resetLedger = useResetLedger();
   const session = useSession();
   const sync = useSyncApi();
   const pin = usePinLock();
   const theme = useTheme();
+  const premium = usePremium() === true;
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -88,80 +103,85 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <BackLabel />
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
+          <Ionicons name="chevron-back" size={22} color={colors.textDark} />
         </Pressable>
         <Text style={styles.title}>Settings</Text>
-        <View style={{ width: 56 }} />
       </View>
 
       {Platform.OS === 'web' ? (
         <>
-          <Text style={styles.section}>Premium</Text>
+          <Section title="PREMIUM" styles={styles} />
           <PremiumCard />
         </>
       ) : null}
 
-      <Text style={styles.section}>Sync</Text>
-      <View style={styles.card}>
-        <Text style={styles.rowName}>{describeSync(sync.state, sync.lastSyncedAt, sync.error, new Date())}</Text>
-        <Text style={styles.meta}>
-          {sync.persistent
-            ? 'Your data is kept on this device, so it is still here after a restart.'
-            : 'Your data is not saved on this device. It is kept only while this page is open.'}
-        </Text>
-        {sync.state !== 'off' ? (
-          <Pressable
-            accessibilityRole="button"
-            disabled={sync.state === 'syncing'}
-            style={[styles.eraseOutline, sync.state === 'syncing' && styles.disabled]}
-            onPress={() => void sync.syncNow()}
-          >
-            <Text style={styles.eraseOutlineText}>Sync now</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <Section title="ACCOUNT" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="person-outline" label="Profile" sub={session.isGuest ? 'Guest account' : session.displayName ?? session.email ?? 'Signed in'} onPress={() => router.push('/profile')} styles={styles} />
+        <Divider styles={styles} />
+        <NavRow
+          icon="ribbon-outline"
+          label={premium ? 'Subscription: Premium' : 'Subscription: Free'}
+          sub={premium ? 'Active' : 'Upgrade to unlock FIN AI and AI tips'}
+          onPress={() => router.push('/premium')}
+          styles={styles}
+          trailing={premium ? undefined : 'Upgrade'}
+        />
+        <Divider styles={styles} />
+        <NavRow icon="business-outline" label="Account" onPress={() => router.push('/accounts')} styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="wallet-outline" label="Budget" onPress={() => router.push('/budgets')} styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="log-out-outline" label="Sign out" tone={RED} onPress={() => void session.signOut()} styles={styles} />
+      </Card>
 
-      <Text style={styles.section}>Account</Text>
-      <View style={styles.card}>
-        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/profile')}>
-          <View style={styles.flex}>
-            <Text style={styles.rowName}>Profile</Text>
-            <Text style={styles.meta}>
-              {session.isGuest ? 'Guest account' : session.displayName ?? session.email ?? 'Signed in'}
-            </Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-        <View style={styles.divider} />
-        <Text style={styles.rowName}>{session.isGuest ? 'Guest' : session.email ?? 'Signed in'}</Text>
-        <Text style={styles.meta}>
-          {session.isGuest ? 'Guest data stays on this device until you create an account.' : 'Signed in with Firebase.'}
-        </Text>
-        <Pressable accessibilityRole="button" style={styles.eraseOutline} onPress={() => session.signOut()}>
-          <Text style={styles.eraseOutlineText}>Sign out</Text>
-        </Pressable>
-      </View>
+      <Section title="INPUT METHOD" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="create-outline" label="Manual Entry" sub="Add transactions by hand" onPress={() => router.push('/add-transaction')} styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="chatbox-outline" label="SMS Parsing" trailing="Soon" styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="sync-outline" label="Bank Sync" trailing="Soon" styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="mail-outline" label="Email Parsing" trailing="Soon" styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="document-text-outline" label="PDF Statement" trailing="Soon" styles={styles} />
+      </Card>
 
-      <Text style={styles.section}>Security</Text>
-      <View style={styles.card}>
-        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/pin')}>
-          <View style={styles.flex}>
-            <Text style={styles.rowName}>PIN lock</Text>
-            <Text style={styles.meta}>{pin.hasPin ? 'On. The app asks for your PIN when it opens.' : 'Off. Set a 4-digit PIN to lock the app.'}</Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-      </View>
+      <Section title="AI PREFERENCES" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="logo-whatsapp" label="WhatsApp Notifications" sub={premium ? undefined : 'Premium only'} trailing="Soon" styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="notifications-outline" label="Push Notifications" trailing="Soon" styles={styles} />
+        <Divider styles={styles} />
+        <NavRow icon="sparkles-outline" label="AI Alerts" sub="Alerts and the switches for them" onPress={() => router.push('/ai-alerts')} styles={styles} />
+      </Card>
 
-      <Text style={styles.section}>Appearance</Text>
-      <View style={styles.card}>
-        <View style={styles.linkRow}>
-          <View style={styles.flex}>
-            <Text style={styles.rowName}>Dark mode</Text>
-            <Text style={styles.meta}>{theme.mode === 'dark' ? 'On' : 'Off'}</Text>
+      <Section title="SECURITY" styles={styles} />
+      <Card styles={styles}>
+        <NavRow
+          icon="lock-closed-outline"
+          label="Reset PIN"
+          sub={pin.hasPin ? 'On. The app asks for your PIN when it opens.' : 'Off. Set a 4-digit PIN to lock the app.'}
+          onPress={() => router.push('/pin')}
+          styles={styles}
+        />
+        <Divider styles={styles} />
+        <NavRow icon="finger-print-outline" label="Biometric Unlock" trailing="Soon" styles={styles} />
+      </Card>
+
+      <Section title="APP" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="cash-outline" label="Base Currency: INR (₹)" styles={styles} />
+        <Divider styles={styles} />
+        <View style={styles.row}>
+          <IconBox icon="moon-outline" styles={styles} />
+          <View style={styles.rowBody}>
+            <Text style={styles.label}>Dark Mode</Text>
+            <Text style={styles.sub}>{theme.mode === 'dark' ? 'On' : 'Off'}</Text>
           </View>
           <Switch
             accessibilityLabel="Dark mode"
@@ -170,35 +190,34 @@ export default function SettingsScreen() {
             trackColor={{ false: colors.chipBorder, true: colors.primary }}
           />
         </View>
-      </View>
+      </Card>
 
-      <Text style={styles.section}>About</Text>
-      <View style={styles.card}>
-        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/help')}>
-          <View style={styles.flex}>
-            <Text style={styles.rowName}>Help & Support</Text>
-            <Text style={styles.meta}>Answers to common questions, and how to reach us</Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-        <View style={styles.divider} />
-        <Text style={styles.rowName}>FinStreak</Text>
-        <Text style={styles.meta}>Version 1.0.0</Text>
-      </View>
+      <Section title="SYNC" styles={styles} />
+      <Card styles={styles}>
+        <Text style={styles.label}>{describeSync(sync.state, sync.lastSyncedAt, sync.error, new Date())}</Text>
+        <Text style={styles.sub}>
+          {sync.persistent
+            ? 'Your data is kept on this device, so it is still here after a restart.'
+            : 'Your data is not saved on this device. It is kept only while this page is open.'}
+        </Text>
+        {sync.state !== 'off' ? (
+          <Pressable
+            accessibilityRole="button"
+            disabled={sync.state === 'syncing'}
+            style={[styles.outline, sync.state === 'syncing' && styles.disabled]}
+            onPress={() => void sync.syncNow()}
+          >
+            <Text style={styles.outlineText}>Sync now</Text>
+          </Pressable>
+        ) : null}
+      </Card>
 
-      <Text style={styles.section}>Data</Text>
-      <View style={styles.card}>
-        <Pressable accessibilityRole="link" style={styles.linkRow} onPress={() => router.push('/backup')}>
-          <View style={styles.flex}>
-            <Text style={styles.rowName}>Backup & Restore</Text>
-            <Text style={styles.meta}>Save your data to a file, or restore it from one</Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.rowName}>Erase all data in this app</Text>
-        <Text style={styles.meta}>Removes every transaction, account, budget, goal, bill, loan and split from this session.</Text>
+      <Section title="DATA" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="cloud-upload-outline" label="Backup & Restore" sub="Save your data to a file, or restore it from one" onPress={() => router.push('/backup')} styles={styles} />
+        <Divider styles={styles} />
+        <Text style={styles.label}>Erase all data in this app</Text>
+        <Text style={styles.sub}>Removes every transaction, account, budget, goal, bill, loan and split from this session.</Text>
         {confirming ? (
           <View style={styles.confirmRow}>
             <Pressable accessibilityRole="button" style={styles.cancel} onPress={() => setConfirming(false)}>
@@ -216,74 +235,132 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
         ) : (
-          <Pressable accessibilityRole="button" style={styles.eraseOutline} onPress={() => setConfirming(true)}>
-            <Text style={styles.eraseOutlineText}>Erase data…</Text>
+          <Pressable accessibilityRole="button" style={styles.outline} onPress={() => setConfirming(true)}>
+            <Text style={styles.outlineText}>Erase data…</Text>
           </Pressable>
         )}
-      </View>
+      </Card>
+
+      <Section title="ABOUT" styles={styles} />
+      <Card styles={styles}>
+        <NavRow icon="help-circle-outline" label="Help & Support" sub="Answers to common questions, and how to reach us" onPress={() => router.push('/help')} styles={styles} />
+        <Divider styles={styles} />
+        <View style={styles.row}>
+          <IconBox icon="information-circle-outline" styles={styles} />
+          <View style={styles.rowBody}>
+            <Text style={styles.label}>FinStreak</Text>
+            <Text style={styles.sub}>Version 1.0.0</Text>
+          </View>
+        </View>
+      </Card>
 
       {session.status === 'signedIn' ? (
         <>
-          <Text style={styles.section}>Account</Text>
-          <View style={styles.card}>
-            <Text style={styles.rowName}>Delete account</Text>
-            <Text style={styles.meta}>
+          <Section title="DELETE ACCOUNT" styles={styles} />
+          <Card styles={styles}>
+            <Text style={styles.label}>Delete account</Text>
+            <Text style={styles.sub}>
               Permanently deletes your FinStreak account, the data stored with it, and your sign-in. This cannot be undone.
             </Text>
             {deleteError ? <Text style={styles.deleteError}>{deleteError}</Text> : null}
-            <Pressable
-              accessibilityRole="button"
-              disabled={deleting}
-              style={[styles.eraseOutline, deleting && styles.disabled]}
-              onPress={() => void deleteAccount()}
-            >
-              <Text style={styles.eraseOutlineText}>{deleting ? 'Deleting…' : 'Delete account…'}</Text>
+            <Pressable accessibilityRole="button" disabled={deleting} style={[styles.outline, deleting && styles.disabled]} onPress={() => void deleteAccount()}>
+              <Text style={styles.outlineText}>{deleting ? 'Deleting…' : 'Delete account…'}</Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={deleting}
-              style={[styles.signOutAll, deleting && styles.disabled]}
-              onPress={() => void signOutEverywhere()}
-            >
+            <Pressable accessibilityRole="button" disabled={deleting} style={[styles.signOutAll, deleting && styles.disabled]} onPress={() => void signOutEverywhere()}>
               <Text style={styles.signOutAllText}>Sign out of all devices</Text>
             </Pressable>
-            <Text style={styles.meta}>Signing out of all devices also signs out this one. You can sign in again straight away.</Text>
-          </View>
+            <Text style={styles.sub}>Signing out of all devices also signs out this one. You can sign in again straight away.</Text>
+          </Card>
         </>
       ) : null}
     </ScrollView>
   );
 }
 
+function Section({ title, styles }: { title: string; styles: Styles }) {
+  return <Text style={styles.section}>{title}</Text>;
+}
+
+function Card({ children, styles }: { children: React.ReactNode; styles: Styles }) {
+  return <View style={styles.card}>{children}</View>;
+}
+
+function Divider({ styles }: { styles: Styles }) {
+  return <View style={styles.divider} />;
+}
+
+function IconBox({ icon, styles, tone }: { icon: IconName; styles: Styles; tone?: string }) {
+  return (
+    <View style={[styles.iconBox, tone ? { backgroundColor: 'rgba(239,68,68,0.12)' } : null]}>
+      <Ionicons name={icon} size={20} color={tone ?? GREEN} />
+    </View>
+  );
+}
+
+function NavRow({
+  icon,
+  label,
+  sub,
+  trailing,
+  tone,
+  onPress,
+  styles,
+}: {
+  icon: IconName;
+  label: string;
+  sub?: string;
+  trailing?: string;
+  tone?: string;
+  onPress?: () => void;
+  styles: Styles;
+}) {
+  return (
+    <Pressable accessibilityRole="button" disabled={!onPress} onPress={onPress} style={styles.row}>
+      <IconBox icon={icon} styles={styles} tone={tone} />
+      <View style={styles.rowBody}>
+        <Text style={[styles.label, tone ? { color: tone } : null]}>{label}</Text>
+        {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+      </View>
+      {trailing ? (
+        <View style={styles.soon}>
+          <Text style={styles.soonText}>{trailing}</Text>
+        </View>
+      ) : onPress ? (
+        <Ionicons name="chevron-forward" size={20} color="#D1D5DB" />
+      ) : null}
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-    card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 8 },
-    linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    flex: { flex: 1 },
-    chevron: { fontSize: 22, color: colors.textLight },
-    divider: { height: 1, backgroundColor: colors.chipBorder, marginVertical: 12 },
-    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-    meta: { fontSize: 12, color: colors.textGray, marginTop: 4 },
-    groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 4 },
-    row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
-    muted: { fontSize: 14, color: colors.textLight, fontWeight: '600' },
-    badge: { fontSize: 11, color: colors.textLight, fontWeight: '700' },
+    content: { paddingHorizontal: 16, paddingBottom: 32 },
+    header: { flexDirection: 'row', alignItems: 'center', marginBottom: 8 },
+    back: { padding: 4, marginRight: 4 },
+    title: { fontFamily: FONT.bold, fontSize: 20, color: GREEN },
+    section: { marginTop: 18, marginBottom: 8, marginLeft: 4, fontFamily: FONT.bold, fontSize: 11, letterSpacing: 1, color: colors.textLight },
+    card: { padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.mintBorder, backgroundColor: colors.surface },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
+    rowBody: { flex: 1, marginLeft: 12 },
+    iconBox: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.mintFill, alignItems: 'center', justifyContent: 'center' },
+    label: { fontFamily: FONT.semibold, fontSize: 15, color: colors.textDark },
+    sub: { marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: colors.textLight },
+    divider: { height: 1, marginVertical: 10, backgroundColor: colors.chipBorder },
+    soon: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: colors.searchBg },
+    soonText: { fontFamily: FONT.bold, fontSize: 10, color: colors.textLight },
+    outline: { marginTop: 12, borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: GREEN },
+    outlineText: { fontFamily: FONT.bold, fontSize: 14, color: GREEN },
+    disabled: { opacity: 0.5 },
     confirmRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
     cancel: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.searchBg },
-    cancelText: { color: colors.textDark, fontSize: 14, fontWeight: '700' },
-    erase: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: colors.expense },
-    eraseText: { color: colors.white, fontSize: 14, fontWeight: '700' },
-    eraseOutline: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.expense, marginTop: 12 },
-    eraseOutlineText: { color: colors.expense, fontSize: 14, fontWeight: '700' },
-    disabled: { opacity: 0.5 },
-    deleteError: { color: colors.expense, fontSize: 13, marginTop: 8 },
-    signOutAll: { borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.chipBorder, marginTop: 12 },
-    signOutAllText: { color: colors.textDark, fontSize: 14, fontWeight: '700' },
+    cancelText: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
+    erase: { flex: 1, borderRadius: 12, paddingVertical: 12, alignItems: 'center', backgroundColor: RED },
+    eraseText: { fontFamily: FONT.bold, fontSize: 14, color: '#FFFFFF' },
+    deleteError: { marginTop: 8, fontFamily: FONT.semibold, fontSize: 13, color: RED },
+    signOutAll: { marginTop: 12, borderRadius: 12, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.chipBorder },
+    signOutAllText: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
   }),
 );
+
+type Styles = ReturnType<typeof useStyles>;
