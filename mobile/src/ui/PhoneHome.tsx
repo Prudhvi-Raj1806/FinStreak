@@ -15,6 +15,7 @@ import { formatRupees } from '@/domain/money';
 import type { Txn } from '@/domain/activity';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
+import { AddFab } from '@/ui/AddFab';
 
 /**
  * The Flutter app's Home on phones and narrow browsers, section for section:
@@ -628,14 +629,7 @@ export function PhoneHome() {
         </View>
       </ScrollView>
 
-      <Pressable
-        onPress={() => router.push('/add-transaction')}
-        accessibilityRole="button"
-        accessibilityLabel="Add transaction"
-        style={[styles.addButton, { bottom: 16 }]}
-      >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
-      </Pressable>
+      <AddFab />
     </View>
   );
 }

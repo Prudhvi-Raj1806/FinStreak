@@ -1,17 +1,29 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useTransactions } from '@/data/transactions';
+import { ScrollView, SectionList, StyleSheet, Pressable, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { useLedger } from '@/data/transactions';
 import { ACTIVITY_FILTERS, filterTxns, groupByMonth, type ActivityFilter } from '@/domain/activity';
-import { TxnRow } from '@/ui/TxnRow';
+import type { RecurringBill } from '@/domain/recurring';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
+import { bankLogoFor } from '@/ui/bankLogos';
+import { AddFab } from '@/ui/AddFab';
+import { MerchantSectionHeader, MerchantTransactionRow, formatTxDate } from '@/ui/MerchantRow';
 
+/**
+ * The Flutter app's Activity (Txns) tab: the heading, a rounded search field,
+ * filter chips, transactions grouped by month, the recurring payments, and the
+ * add button. The premium variant (AI badge and alerts) follows the Premium step.
+ */
 export default function ActivityScreen() {
   const styles = useStyles();
-  const { txns } = useTransactions();
+  const insets = useSafeAreaInsets();
+  const { txns, accounts, bills } = useLedger();
   const [filter, setFilter] = useState<ActivityFilter>('All');
   const [query, setQuery] = useState('');
 
+  const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
   const sections = useMemo(
     () =>
       groupByMonth(filterTxns(txns, filter, query)).map((s) => ({
@@ -20,24 +32,26 @@ export default function ActivityScreen() {
       })),
     [txns, filter, query],
   );
+  const recurring = useMemo(
+    () => bills.filter((b) => b.active).sort((a, b) => a.nextDue.getTime() - b.nextDue.getTime()),
+    [bills],
+  );
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.heading}>Activity</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/add-transaction')}>
-          <Text style={styles.addLink}>+ Add</Text>
-        </Pressable>
-      </View>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <Text style={styles.heading}>Activity</Text>
 
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Search transactions"
-        placeholderTextColor={colors.textLight}
-        style={styles.search}
-        accessibilityLabel="Search transactions"
-      />
+      <View style={styles.search}>
+        <Ionicons name="search" size={20} color={colors.textLight} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search transactions"
+          placeholderTextColor="#9CA3AF"
+          style={styles.searchInput}
+          accessibilityLabel="Search transactions"
+        />
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
         {ACTIVITY_FILTERS.map((f) => {
@@ -59,56 +73,146 @@ export default function ActivityScreen() {
       <SectionList
         sections={sections}
         keyExtractor={(t) => t.id}
-        renderItem={({ item }) => <TxnRow txn={item} />}
-        renderSectionHeader={({ section }) => <Text style={styles.sectionHeader}>{section.title}</Text>}
+        renderSectionHeader={({ section }) => <MerchantSectionHeader label={section.title} />}
+        renderItem={({ item }) => {
+          const account = item.accountId ? (accountName.get(item.accountId) ?? '') : '';
+          return (
+            <MerchantTransactionRow
+              name={item.payee || item.category}
+              category={account ? `${item.category} · ${account}` : item.category}
+              amountPaise={item.amountPaise}
+              isIncome={item.type === 'income'}
+              date={item.occurredOn}
+              logo={bankLogoFor(account)}
+            />
+          );
+        }}
+        ListFooterComponent={recurring.length > 0 ? <RecurringSection bills={recurring} /> : undefined}
         ListEmptyComponent={<Text style={styles.empty}>No transactions match.</Text>}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={styles.list}
         stickySectionHeadersEnabled={false}
       />
+
+      <AddFab />
+    </View>
+  );
+}
+
+const BRAND_COLORS = ['#EF4444', '#22C55E', '#3B82F6', '#7C3AED', '#F59E0B', '#14B8A6'];
+const FREQUENCY_LABEL: Record<RecurringBill['frequency'], string> = {
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  yearly: 'Yearly',
+};
+
+/** The "Recurring Payments" cards under the list, from the active recurring bills. */
+function RecurringSection({ bills }: { bills: RecurringBill[] }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.recurring}>
+      <Text style={styles.recurringTitle}>Recurring Payments</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recurringRow}>
+        {bills.map((bill) => (
+          <RecurringCard key={bill.id} bill={bill} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function RecurringCard({ bill }: { bill: RecurringBill }) {
+  const styles = useStyles();
+  const brand = BRAND_COLORS[bill.name.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) % BRAND_COLORS.length];
+  const initial = bill.name.trim()[0]?.toUpperCase() ?? '?';
+  return (
+    <View style={styles.recurringCard}>
+      <View style={styles.recurringHead}>
+        <View style={[styles.recurringBadge, { backgroundColor: `${brand}1A` }]}>
+          <Text style={[styles.recurringInitial, { color: brand }]}>{initial}</Text>
+        </View>
+        <Text style={styles.recurringName} numberOfLines={1}>
+          {bill.name}
+        </Text>
+      </View>
+      <Text style={styles.recurringDescription} numberOfLines={2}>
+        {`Recurring · ${FREQUENCY_LABEL[bill.frequency]}`}
+      </Text>
+      <Text style={styles.recurringLabel}>Next payment</Text>
+      <Text style={styles.recurringValue}>{formatTxDate(bill.nextDue)}</Text>
     </View>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background, paddingTop: 56 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16 },
-    heading: { fontSize: 24, fontWeight: '700', color: colors.primary },
-    addLink: { fontSize: 15, fontWeight: '700', color: colors.primary },
+    screen: { flex: 1, backgroundColor: colors.background },
+    heading: {
+      paddingHorizontal: 16,
+      paddingTop: 16,
+      fontFamily: FONT.bold,
+      fontSize: 24,
+      color: colors.primary,
+    },
     search: {
       height: 44,
       marginHorizontal: 16,
       marginTop: 12,
-      paddingHorizontal: 16,
+      paddingHorizontal: 14,
       borderRadius: 22,
       backgroundColor: colors.searchBg,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    searchInput: {
+      flex: 1,
+      marginLeft: 8,
+      fontFamily: FONT.semibold,
       fontSize: 14,
-      fontWeight: '600',
       color: colors.textDark,
     },
-    chipsScroll: { maxHeight: 36, marginTop: 12 },
-    chips: { paddingHorizontal: 16, gap: 8 },
+    chipsScroll: { height: 36, marginTop: 12, flexGrow: 0 },
+    chips: { paddingHorizontal: 16 },
     chip: {
+      marginRight: 8,
       paddingHorizontal: 14,
       paddingVertical: 7,
       borderRadius: 18,
       borderWidth: 1.5,
       borderColor: colors.chipBorder,
       backgroundColor: colors.surface,
+      height: 36,
+      justifyContent: 'center',
     },
-    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
-    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
+    chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    chipText: { fontFamily: FONT.bold, fontSize: 12, color: colors.chipText },
     chipTextActive: { color: colors.white },
-    sectionHeader: {
-      paddingHorizontal: 16,
-      paddingTop: 16,
-      paddingBottom: 6,
-      fontSize: 12,
-      fontWeight: '700',
-      color: colors.textGray,
-      backgroundColor: colors.background,
+    list: { paddingBottom: 80 },
+    empty: { textAlign: 'center', marginTop: 48, fontFamily: FONT.regular, fontSize: 14, color: colors.muted },
+    recurring: { paddingTop: 16, paddingLeft: 16 },
+    recurringTitle: { fontFamily: FONT.bold, fontSize: 18, color: colors.textDark, marginBottom: 12 },
+    recurringRow: { paddingRight: 16 },
+    recurringCard: {
+      width: 150,
+      marginRight: 10,
+      padding: 12,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
     },
-    listContent: { paddingBottom: 96 },
-    empty: { textAlign: 'center', marginTop: 48, color: colors.textGray, fontSize: 14 },
+    recurringHead: { flexDirection: 'row', alignItems: 'center' },
+    recurringBadge: {
+      width: 28,
+      height: 28,
+      borderRadius: 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    recurringInitial: { fontFamily: FONT.bold, fontSize: 14 },
+    recurringName: { flex: 1, marginLeft: 6, fontFamily: FONT.bold, fontSize: 13, color: colors.textDark },
+    recurringDescription: { marginTop: 6, fontFamily: FONT.semibold, fontSize: 10, color: colors.textLight },
+    recurringLabel: { marginTop: 6, fontFamily: FONT.semibold, fontSize: 9, color: colors.textLight },
+    recurringValue: { fontFamily: FONT.bold, fontSize: 11, color: colors.textDark },
   }),
 );
