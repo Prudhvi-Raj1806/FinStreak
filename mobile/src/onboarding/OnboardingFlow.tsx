@@ -1,12 +1,12 @@
 import { useState, type ComponentProps } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { usePinLock } from '@/auth/PinLock';
 import { ACCOUNT_TYPES, type AccountType } from '@/domain/accounts';
 import { parseRupeesToPaise } from '@/domain/money';
 import { PinPad } from '@/ui/PinPad';
-import { BrandLogo } from '@/ui/BrandLogo';
+import { FONT } from '@/ui/fonts';
 import { colors, makeStyles } from '@/ui/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -104,7 +104,8 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={styles.welcome}>
           <View style={styles.hero}>
-            <BrandLogo size="large" />
+            <Image source={require('../../assets/icon.png')} style={styles.appIcon} accessibilityLabel="FinStreak" />
+            <Text style={styles.appName}>FinStreak</Text>
             <Text style={styles.tagline}>Your money. Your clarity. Your future.</Text>
           </View>
           <View style={styles.features}>
@@ -208,7 +209,9 @@ const useStyles = makeStyles(() =>
     screen: { flex: 1, backgroundColor: colors.background, paddingTop: 56, paddingHorizontal: 20, paddingBottom: 24 },
     welcome: { flexGrow: 1, justifyContent: 'center', gap: 28 },
     hero: { alignItems: 'center', gap: 14 },
-    tagline: { fontSize: 15, color: colors.textGray, textAlign: 'center' },
+    appIcon: { width: 90, height: 90, borderRadius: 22 },
+    appName: { fontFamily: FONT.bold, fontSize: 36, color: colors.textDark },
+    tagline: { fontSize: 15, color: '#9CA3AF', textAlign: 'center' },
     features: { gap: 12 },
     featureCard: {
       flexDirection: 'row',
