@@ -81,6 +81,10 @@ export interface Ledger {
   saveStreak: (next: StreakState) => void;
   /** Returns true when the balance was merged into an existing account. */
   addAccount: (draft: Omit<Account, 'id'>) => boolean;
+  /** Saves the name, type and opening balance of an existing account. */
+  updateAccount: (id: string, changes: Omit<Account, 'id'>) => void;
+  /** Removes an account. Its transactions stay in the ledger. */
+  removeAccount: (id: string) => void;
   saveBudget: (draft: Omit<Budget, 'id'>) => void;
   removeBudget: (id: string) => void;
   addBill: (draft: Omit<StoredBill, 'id'>) => void;
@@ -221,6 +225,22 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       return result.merged;
     },
     [accounts, store, touch],
+  );
+
+  const updateAccount = useCallback(
+    (id: string, changes: Omit<Account, 'id'>) => {
+      writeRow(store, 'accounts', accountToRow({ ...changes, id }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const removeAccount = useCallback(
+    (id: string) => {
+      removeRow(store, 'accounts', id);
+      touch();
+    },
+    [store, touch],
   );
 
   const saveBudget = useCallback(
@@ -553,6 +573,8 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       sips,
       addTxn,
       addAccount,
+      updateAccount,
+      removeAccount,
       saveBudget,
       removeBudget,
       addBill,
@@ -606,6 +628,8 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       sips,
       addTxn,
       addAccount,
+      updateAccount,
+      removeAccount,
       saveBudget,
       removeBudget,
       addBill,

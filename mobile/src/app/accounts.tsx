@@ -1,232 +1,242 @@
-import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { ACCOUNT_TYPES, ACCOUNT_TYPE_LABEL, accountsState, type AccountType } from '@/domain/accounts';
-import { formatRupees, parseRupeesToPaise } from '@/domain/money';
+import { ACCOUNT_TYPES, accountsState, type AccountSummary, type AccountType } from '@/domain/accounts';
+import { formatRupees } from '@/domain/money';
+import { bankLogoFor } from '@/ui/bankLogos';
+import { NewAccountSheet } from '@/ui/NewAccountSheet';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
-/** Empty or "0" means no opening balance. Anything else must be a valid amount. */
-function openingFromText(text: string): number | null {
-  const t = text.trim();
-  if (t === '' || /^0(\.0{1,2})?$/.test(t)) return 0;
-  return parseRupeesToPaise(t);
-}
+/**
+ * The Flutter app's Accounts screen: a dark green total card (total, assets,
+ * liabilities, total spent), the accounts grouped by type, the New button for
+ * the sheet, and the Import Statement button.
+ */
+const GREEN = '#2E7D32';
+const TYPE_LABEL: Record<AccountType, string> = { cash: 'CASH', bank: 'BANK', credit_card: 'CREDIT CARD' };
+const TYPE_ICON: Record<AccountType, React.ComponentProps<typeof Ionicons>['name']> = {
+  cash: 'wallet',
+  bank: 'business',
+  credit_card: 'card',
+};
+const TYPE_COLORS: Record<AccountType, { bg: string; fg: string }> = {
+  cash: { bg: '#D1FADF', fg: '#2E7D32' },
+  bank: { bg: '#DBEAFE', fg: '#2563EB' },
+  credit_card: { bg: '#EDE9FE', fg: '#7C3AED' },
+};
 
 export default function AccountsScreen() {
   const styles = useStyles();
-  const { txns, accounts, addAccount } = useLedger();
+  const insets = useSafeAreaInsets();
+  const { txns, accounts, addAccount, updateAccount, removeAccount } = useLedger();
   const state = useMemo(() => accountsState(accounts, txns), [accounts, txns]);
 
-  const [adding, setAdding] = useState(false);
-  const [name, setName] = useState('');
-  const [type, setType] = useState<AccountType>('bank');
-  const [opening, setOpening] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{ account: (typeof accounts)[number] | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  function save() {
-    if (name.trim() === '') {
-      setError('Give the account a name.');
-      return;
+  function save(draft: Parameters<typeof addAccount>[0], editingId: string | null) {
+    if (editingId) {
+      updateAccount(editingId, draft);
+    } else {
+      const merged = addAccount(draft);
+      if (merged) setNotice(`Added to existing "${draft.name}" account`);
     }
-    const openingPaise = openingFromText(opening);
-    if (openingPaise === null) {
-      setError('Enter the balance as a number, such as 5,000 or 1200.50.');
-      return;
-    }
-    const merged = addAccount({ name: name.trim(), type, openingPaise });
-    setNotice(merged ? 'Added to your existing account with the same name and type.' : null);
-    setName('');
-    setOpening('');
-    setError(null);
-    setAdding(false);
+    setSheet(null);
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <BackLabel />
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
+          <Ionicons name="chevron-back" size={20} color={colors.textDark} />
         </Pressable>
         <Text style={styles.title}>Accounts</Text>
-        <Pressable accessibilityRole="button" onPress={() => setAdding((v) => !v)}>
-          <Text style={styles.link}>{adding ? 'Close' : '+ Add'}</Text>
+        <View style={styles.spacer} />
+        <Pressable onPress={() => setSheet({ account: null })} accessibilityRole="button" style={styles.newButton}>
+          <Ionicons name="add" size={20} color="#FFFFFF" />
+          <Text style={styles.newText}>New</Text>
         </Pressable>
       </View>
 
-      <View style={styles.totalCard}>
-        <Text style={styles.totalLabel}>Total amount</Text>
-        <Text style={styles.totalValue}>{formatRupees(state.totalPaise)}</Text>
-        <View style={styles.metricRow}>
-          <View>
-            <Text style={styles.metricLabel}>Assets</Text>
-            <Text style={styles.metricValue}>{formatRupees(state.assetsPaise)}</Text>
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.total}>
+          <Text style={styles.totalLabel}>Total Amount</Text>
+          <Text style={styles.totalValue}>{formatRupees(state.totalPaise)}</Text>
+          <View style={styles.divider} />
+          <View style={styles.metrics}>
+            <View style={styles.metric}>
+              <Text style={styles.metricLabel}>Assets</Text>
+              <Text style={styles.metricValue}>{formatRupees(state.assetsPaise)}</Text>
+            </View>
+            <View style={styles.metric}>
+              <Text style={styles.metricLabel}>Liabilities</Text>
+              <Text style={[styles.metricValue, { color: '#F87171' }]}>{formatRupees(state.liabilitiesPaise)}</Text>
+            </View>
           </View>
-          <View>
-            <Text style={styles.metricLabel}>Liabilities</Text>
-            <Text style={[styles.metricValue, { color: colors.white }]}>{formatRupees(state.liabilitiesPaise)}</Text>
+          <View style={styles.divider} />
+          <View style={styles.spentRow}>
+            <Text style={styles.metricLabel}>Total Spent</Text>
+            <Text style={[styles.metricValue, { color: '#FBBF24' }]}>{formatRupees(state.totalExpensePaise)}</Text>
           </View>
         </View>
-        <View style={styles.spentRow}>
-          <Text style={styles.metricLabel}>Total spent</Text>
-          <Text style={[styles.metricValue, { color: colors.white }]}>{formatRupees(state.totalExpensePaise)}</Text>
-        </View>
-      </View>
 
-      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
-      {adding ? (
-        <View style={styles.form}>
-          <Text style={styles.label}>Name</Text>
-          <TextInput
-            value={name}
-            onChangeText={(v) => {
-              setName(v);
-              setError(null);
-            }}
-            placeholder="For example, HDFC Savings"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Account name"
-          />
-
-          <Text style={styles.label}>Type</Text>
-          <View style={styles.chips}>
-            {ACCOUNT_TYPES.map((t) => {
-              const active = t === type;
-              return (
-                <Pressable
-                  key={t}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setType(t)}
-                  style={[styles.chip, active && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                    {ACCOUNT_TYPE_LABEL[t]}
-                  </Text>
-                </Pressable>
-              );
-            })}
+        {state.accounts.length === 0 ? (
+          <View style={styles.empty}>
+            <Ionicons name="wallet-outline" size={48} color="#D1D5DB" />
+            <Text style={styles.emptyTitle}>No accounts yet</Text>
+            <Text style={styles.emptyText}>Tap “New” to add your first account.</Text>
           </View>
-
-          <Text style={styles.label}>
-            {type === 'credit_card' ? 'Amount already owed (₹)' : 'Opening balance (₹)'}
-          </Text>
-          <TextInput
-            value={opening}
-            onChangeText={(v) => {
-              setOpening(v);
-              setError(null);
-            }}
-            keyboardType="decimal-pad"
-            placeholder="0.00"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Opening balance in rupees"
-          />
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <Pressable accessibilityRole="button" style={styles.save} onPress={save}>
-            <Text style={styles.saveText}>Save account</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      {state.accounts.length === 0 ? (
-        <Text style={styles.empty}>No accounts yet. Add a bank, cash or credit card account.</Text>
-      ) : (
-        ACCOUNT_TYPES.map((t) => {
-          const rows = state.accounts.filter((s) => s.account.type === t);
-          if (rows.length === 0) return null;
-          return (
-            <View key={t} style={styles.group}>
-              <Text style={styles.groupLabel}>{ACCOUNT_TYPE_LABEL[t]}</Text>
-              <View style={styles.list}>
-                {rows.map((s) => (
-                  <View key={s.account.id} style={styles.row}>
-                    <View style={styles.rowLeft}>
-                      <Text style={styles.rowName}>{s.account.name}</Text>
-                      <Text style={styles.rowMeta}>Spent {formatRupees(s.totalExpensePaise)}</Text>
-                    </View>
-                    <Text
-                      style={[
-                        styles.rowAmount,
-                        { color: t === 'credit_card' ? colors.expense : colors.textDark },
-                      ]}
-                    >
-                      {formatRupees(s.currentPaise)}
-                    </Text>
-                  </View>
+        ) : (
+          ACCOUNT_TYPES.map((type) => {
+            const rows = state.accounts.filter((s) => s.account.type === type);
+            if (rows.length === 0) return null;
+            return (
+              <View key={type} style={styles.group}>
+                <Text style={styles.groupLabel}>{TYPE_LABEL[type]}</Text>
+                {rows.map((summary) => (
+                  <AccountTile
+                    key={summary.account.id}
+                    summary={summary}
+                    onPress={() => setSheet({ account: summary.account })}
+                  />
                 ))}
               </View>
-            </View>
-          );
-        })
+            );
+          })
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => Alert.alert('Statement import coming soon')}
+          style={styles.importButton}
+        >
+          <Ionicons name="cloud-upload-outline" size={20} color={GREEN} />
+          <Text style={styles.importText}>Import Statement</Text>
+        </Pressable>
+      </ScrollView>
+
+      {sheet ? (
+        <NewAccountSheet
+          account={sheet.account}
+          onClose={() => setSheet(null)}
+          onSave={save}
+          onDelete={(id) => {
+            removeAccount(id);
+            setSheet(null);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function AccountTile({ summary, onPress }: { summary: AccountSummary; onPress: () => void }) {
+  const styles = useStyles();
+  const { account } = summary;
+  const look = TYPE_COLORS[account.type];
+  const logo = bankLogoFor(account.name);
+  // A credit card's balance is what it owes, so it reads as a negative amount.
+  const display = account.type === 'credit_card' ? -summary.currentPaise : summary.currentPaise;
+  const negative = display < 0;
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.tile}>
+      {logo ? (
+        <Image source={logo} style={styles.logo} />
+      ) : (
+        <View style={[styles.logo, { backgroundColor: look.bg }]}>
+          <Ionicons name={TYPE_ICON[account.type]} size={24} color={look.fg} />
+        </View>
       )}
-    </ScrollView>
+      <View style={styles.tileBody}>
+        <Text style={styles.tileName} numberOfLines={1}>
+          {account.name}
+        </Text>
+        <Text style={styles.tileOpening}>{`Opening: ${formatRupees(account.openingPaise)}`}</Text>
+        <View style={styles.spentLine}>
+          <Ionicons name="arrow-down" size={13} color="#DC2626" />
+          <Text style={styles.spentText} numberOfLines={1}>
+            {`Total spent: ${formatRupees(summary.totalExpensePaise)}`}
+          </Text>
+        </View>
+      </View>
+      <Text style={[styles.tileAmount, { color: negative ? colors.expense : colors.textDark }]}>
+        {formatRupees(display)}
+      </Text>
+    </Pressable>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
-    totalCard: { backgroundColor: colors.accent, borderRadius: 20, padding: 20 },
-    totalLabel: { fontSize: 14, color: '#E8F5E9', fontWeight: '600' },
-    totalValue: { fontSize: 32, fontWeight: '800', color: colors.white, marginTop: 6 },
-    metricRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-    metricLabel: { fontSize: 12, color: '#E8F5E9', fontWeight: '600' },
-    metricValue: { fontSize: 16, fontWeight: '700', color: colors.white, marginTop: 2 },
-    spentRow: { marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#1C5443' },
-    notice: { color: colors.primary, fontSize: 13, marginTop: 12 },
-    form: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginTop: 16 },
-    label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
-    input: {
-      fontSize: 16,
-      color: colors.textDark,
-      backgroundColor: colors.background,
-      borderRadius: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
+    screen: { flex: 1, backgroundColor: colors.background },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingBottom: 12,
     },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      paddingHorizontal: 14,
+    back: { padding: 4, marginRight: 4 },
+    title: { fontFamily: FONT.bold, fontSize: 20, color: GREEN },
+    spacer: { flex: 1 },
+    newButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingLeft: 12,
+      paddingRight: 16,
       paddingVertical: 8,
-      borderRadius: 18,
-      borderWidth: 1.5,
-      borderColor: colors.chipBorder,
+      borderRadius: 24,
+      backgroundColor: GREEN,
+    },
+    newText: { marginLeft: 2, fontFamily: FONT.bold, fontSize: 15, color: '#FFFFFF' },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
+    total: { padding: 24, borderRadius: 20, backgroundColor: '#0A3D2E' },
+    totalLabel: { fontFamily: FONT.medium, fontSize: 15, color: '#B7C9C1' },
+    totalValue: { marginTop: 8, fontFamily: FONT.bold, fontSize: 36, color: '#FFFFFF' },
+    divider: { height: 1, marginVertical: 16, backgroundColor: '#1C5443' },
+    metrics: { flexDirection: 'row' },
+    metric: { flex: 1 },
+    metricLabel: { fontFamily: FONT.medium, fontSize: 14, color: '#B7C9C1' },
+    metricValue: { marginTop: 6, fontFamily: FONT.bold, fontSize: 18, color: '#FFFFFF' },
+    spentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    notice: { marginTop: 12, fontFamily: FONT.semibold, fontSize: 13, color: GREEN },
+    empty: { alignItems: 'center', paddingVertical: 40 },
+    emptyTitle: { marginTop: 12, fontFamily: FONT.bold, fontSize: 16, color: colors.textGray },
+    emptyText: { marginTop: 4, fontFamily: FONT.regular, fontSize: 13, color: colors.textLight },
+    group: { marginTop: 24 },
+    groupLabel: { marginBottom: 10, fontFamily: FONT.bold, fontSize: 12, letterSpacing: 0.8, color: colors.textLight },
+    tile: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 12,
+      padding: 14,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: '#EFF1F0',
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
-    chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
-    chipTextActive: { color: colors.white },
-    error: { color: colors.expense, fontSize: 13, marginTop: 10 },
-    save: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
-    saveText: { color: colors.white, fontSize: 15, fontWeight: '700' },
-    empty: { textAlign: 'center', marginTop: 40, color: colors.textGray, fontSize: 14 },
-    group: { marginTop: 20 },
-    groupLabel: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginBottom: 8 },
-    list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
-    row: {
+    logo: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    tileBody: { flex: 1, marginLeft: 14 },
+    tileName: { fontFamily: FONT.bold, fontSize: 17, color: colors.textDark },
+    tileOpening: { marginTop: 2, fontFamily: FONT.medium, fontSize: 13, color: colors.textLight },
+    spentLine: { marginTop: 3, flexDirection: 'row', alignItems: 'center' },
+    spentText: { marginLeft: 2, flexShrink: 1, fontFamily: FONT.semibold, fontSize: 13, color: '#DC2626' },
+    tileAmount: { marginLeft: 8, fontFamily: FONT.bold, fontSize: 17 },
+    importButton: {
+      height: 56,
+      marginTop: 12,
+      borderRadius: 16,
+      borderWidth: 1.4,
+      borderColor: GREEN,
       flexDirection: 'row',
-      justifyContent: 'space-between',
       alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.chipBorder,
+      justifyContent: 'center',
     },
-    rowLeft: { flex: 1, paddingRight: 12 },
-    rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-    rowMeta: { fontSize: 12, color: colors.textGray, marginTop: 2 },
-    rowAmount: { fontSize: 15, fontWeight: '800' },
+    importText: { marginLeft: 8, fontFamily: FONT.bold, fontSize: 16, color: GREEN },
   }),
 );
