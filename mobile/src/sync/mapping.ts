@@ -17,6 +17,8 @@ export function accountToRow(a: Account): ServerRow {
     type: a.type,
     balance_paise: a.openingPaise,
     currency: 'INR',
+    bank_name: a.bankName ?? null,
+    account_number: a.accountNumber ?? null,
   };
 }
 
@@ -26,6 +28,8 @@ export function accountFromRow(row: ServerRow): Account {
     name: String(row.name),
     type: row.type as AccountType,
     openingPaise: Number(row.balance_paise),
+    bankName: row.bank_name === null || row.bank_name === undefined ? null : String(row.bank_name),
+    accountNumber: row.account_number === null || row.account_number === undefined ? null : String(row.account_number),
   };
 }
 
@@ -43,9 +47,14 @@ export function transactionToRow(t: Txn, accountName: string): ServerRow {
     memo: t.memo ?? '',
     tag_id: t.tagId ?? null,
     transfer_ref: t.transferRef ?? null,
+    source_email_id: t.sourceEmailId ?? null,
+    upi_ref: t.upiRef ?? null,
+    instrument_type: t.instrumentType ?? null,
+    card_number: t.cardNumber ?? null,
+    source: t.source ?? null,
     occurred_on: t.occurredOn.toISOString(),
     currency: 'INR',
-    is_recurring: false,
+    is_recurring: t.isRecurring ?? false,
   };
 }
 
@@ -60,6 +69,12 @@ export function transactionFromRow(row: ServerRow): Txn {
     tagId: row.tag_id === null || row.tag_id === undefined ? null : String(row.tag_id),
     memo: String(row.memo ?? ''),
     transferRef: row.transfer_ref === null || row.transfer_ref === undefined ? null : String(row.transfer_ref),
+    sourceEmailId: row.source_email_id === null || row.source_email_id === undefined ? null : String(row.source_email_id),
+    upiRef: row.upi_ref === null || row.upi_ref === undefined ? null : String(row.upi_ref),
+    instrumentType: row.instrument_type === null || row.instrument_type === undefined ? null : String(row.instrument_type),
+    cardNumber: row.card_number === null || row.card_number === undefined ? null : String(row.card_number),
+    source: row.source === null || row.source === undefined ? null : String(row.source),
+    isRecurring: row.is_recurring === true,
     occurredOn: new Date(String(row.occurred_on)),
   };
 }

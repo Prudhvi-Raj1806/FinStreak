@@ -182,14 +182,28 @@ describe('two devices', () => {
 
 describe('mapping', () => {
   it('round-trips a transaction, reading bigint strings back as numbers', () => {
-    const original = { ...txn('11111111-1111-4111-8111-111111111111', 4500, '2026-12-14T10:00:00.000Z'), memo: '', transferRef: null };
+    const original = {
+      ...txn('11111111-1111-4111-8111-111111111111', 4500, '2026-12-14T10:00:00.000Z'),
+      memo: '',
+      transferRef: null,
+      sourceEmailId: null,
+      upiRef: null,
+      instrumentType: null,
+      cardNumber: null,
+      source: null,
+      isRecurring: false,
+    };
     const row = { ...transactionToRow(original, 'Wallet'), amount_paise: '4500' };
     expect(transactionFromRow(row)).toEqual(original);
   });
 
   it('round-trips an account', () => {
     const account = { id: 'a1', name: 'HDFC', type: 'bank' as const, openingPaise: 1000000 };
-    expect(accountFromRow({ ...accountToRow(account), balance_paise: '1000000' })).toEqual(account);
+    expect(accountFromRow({ ...accountToRow(account), balance_paise: '1000000' })).toEqual({
+      ...account,
+      bankName: null,
+      accountNumber: null,
+    });
   });
 });
 

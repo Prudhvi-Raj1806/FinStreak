@@ -13,6 +13,10 @@ export interface Account {
   id: string;
   name: string;
   type: AccountType;
+  /** The bank the account belongs to, e.g. "Axis". Set when the account is created from an import. */
+  bankName?: string | null;
+  /** The account number, e.g. "XX4394". Set when the account is created from an import. */
+  accountNumber?: string | null;
   /** Integer paise. For a credit card, the amount already owed when the account was added. */
   openingPaise: number;
 }

@@ -38,7 +38,9 @@ describe('selectors over the sync store', () => {
     const store = createMemoryStore();
     store.put('accounts', 'a1', { ...accountToRow({ id: 'a1', name: 'HDFC', type: 'bank', openingPaise: 100 }), balance_paise: '100', deleted_at: null }, false);
     store.put('accounts', 'a2', { ...accountToRow({ id: 'a2', name: 'Old', type: 'cash', openingPaise: 0 }), deleted_at: '2026-12-01T00:00:00Z' }, false);
-    expect(accountsFromStore(store)).toEqual([{ id: 'a1', name: 'HDFC', type: 'bank', openingPaise: 100 }]);
+    expect(accountsFromStore(store)).toEqual([
+      { id: 'a1', name: 'HDFC', type: 'bank', openingPaise: 100, bankName: null, accountNumber: null },
+    ]);
 
     const early = transactionToRow(
       { id: 't1', type: 'expense', amountPaise: 500, category: 'Food', payee: 'Cafe', accountId: 'a1', tagId: null, occurredOn: new Date('2026-12-10T00:00:00Z') },

@@ -25,6 +25,18 @@ export interface Txn {
   memo?: string;
   /** Shared by the two rows of a transfer, or null for other transactions. */
   transferRef?: string | null;
+  /** Where an imported row came from: the message, email or statement id. Used for dedup. */
+  sourceEmailId?: string | null;
+  /** The UPI reference from an imported row, used for dedup. */
+  upiRef?: string | null;
+  /** How the money moved, e.g. 'upi' or 'neft'. From the import parsers. */
+  instrumentType?: string | null;
+  /** The account number the row was read from, e.g. "XX4394". */
+  cardNumber?: string | null;
+  /** Import channel: 'sms' | 'email' | 'statement', or null when typed in by hand. */
+  source?: string | null;
+  /** True for EMI or auto-debit rows from an import. */
+  isRecurring?: boolean;
 }
 
 /**
