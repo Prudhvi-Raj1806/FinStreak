@@ -12,7 +12,7 @@ import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
 import { statusOf } from '@/domain/recurring';
 import { formatRupees } from '@/domain/money';
-import type { Txn } from '@/domain/activity';
+import { signedPaise, type Txn } from '@/domain/activity';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { AddFab } from '@/ui/AddFab';
@@ -50,7 +50,7 @@ function netWorthTrend(txns: readonly Txn[], currentPaise: number, now: Date): n
     const end = new Date(now.getFullYear(), now.getMonth() - m + 1, 1);
     let v = 0;
     for (const t of txns) {
-      if (t.occurredOn < end) v += t.type === 'income' ? t.amountPaise : -t.amountPaise;
+      if (t.occurredOn < end) v += signedPaise(t);
     }
     points.push(v);
   }

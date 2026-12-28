@@ -10,7 +10,7 @@ import { effectiveStreak, formatDay, hasReconciledToday, monthConsistency, type 
 import { accountsState } from '@/domain/accounts';
 import { budgetsForMonth } from '@/domain/budgets';
 import { goalProgress } from '@/domain/goals';
-import type { Txn } from '@/domain/activity';
+import { signedPaise, type Txn } from '@/domain/activity';
 import { formatRupees } from '@/domain/money';
 import { TxnRow } from '@/ui/TxnRow';
 import { WEB_SIDEBAR_WIDTH, useWideWeb } from '@/ui/WebSidebar';
@@ -65,7 +65,7 @@ function netWorthTrend(txns: readonly Txn[], nowPaise: number, now: Date): numbe
     const end = new Date(now.getFullYear(), now.getMonth() - m + 1, 1);
     let v = 0;
     for (const t of txns) {
-      if (t.occurredOn < end) v += t.type === 'income' ? t.amountPaise : -t.amountPaise;
+      if (t.occurredOn < end) v += signedPaise(t);
     }
     points.push(v);
   }

@@ -5,7 +5,7 @@
  * account. For a credit card the balance is what is owed, so a spend raises it
  * and a credit lowers it. For cash and bank accounts it works the other way.
  */
-import type { Txn } from './activity';
+import { signedPaise, type Txn } from './activity';
 
 export type AccountType = 'cash' | 'bank' | 'credit_card';
 
@@ -41,9 +41,9 @@ export const ACCOUNT_TYPE_LABEL: Record<AccountType, string> = {
 };
 
 function balanceEffect(t: Txn, type: AccountType): number {
-  const isIn = t.type === 'income';
-  if (type === 'credit_card') return isIn ? -t.amountPaise : t.amountPaise;
-  return isIn ? t.amountPaise : -t.amountPaise;
+  // A credit card's balance is what it owes, so money in reduces it.
+  const effect = signedPaise(t);
+  return type === 'credit_card' ? -effect : effect;
 }
 
 export function accountsState(accounts: readonly Account[], txns: readonly Txn[]): AccountsState {

@@ -40,8 +40,9 @@ export function transactionToRow(t: Txn, accountName: string): ServerRow {
     account_id: t.accountId,
     account_name: accountName,
     payee: t.payee,
-    memo: '',
+    memo: t.memo ?? '',
     tag_id: t.tagId ?? null,
+    transfer_ref: t.transferRef ?? null,
     occurred_on: t.occurredOn.toISOString(),
     currency: 'INR',
     is_recurring: false,
@@ -57,6 +58,8 @@ export function transactionFromRow(row: ServerRow): Txn {
     payee: String(row.payee ?? ''),
     accountId: row.account_id === null || row.account_id === undefined ? null : String(row.account_id),
     tagId: row.tag_id === null || row.tag_id === undefined ? null : String(row.tag_id),
+    memo: String(row.memo ?? ''),
+    transferRef: row.transfer_ref === null || row.transfer_ref === undefined ? null : String(row.transfer_ref),
     occurredOn: new Date(String(row.occurred_on)),
   };
 }

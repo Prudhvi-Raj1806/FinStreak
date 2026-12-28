@@ -127,6 +127,7 @@ describe('streak row', () => {
       totalDays: 9,
       history: ['2026-12-13', '2026-12-14'],
       lastReconciled: '2026-12-14T09:00:00.000Z',
+      recoveryMonth: null,
     };
     const row = streakToRow('row-1', state);
     expect(row.id).toBe('row-1');

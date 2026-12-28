@@ -1,4 +1,4 @@
-import type { Txn } from '@/domain/activity';
+import { signedPaise, type Txn } from '@/domain/activity';
 import { startOfDay } from '@/domain/dates';
 
 /** A reconcile matches when the balance you enter is within this many paise of the expected one (₹5). */
@@ -15,6 +15,8 @@ export interface StreakState {
   history: string[];
   /** Time of the last successful reconcile, or null if never reconciled. */
   lastReconciled: string | null;
+  /** The month (YYYY-MM) in which the monthly streak recovery was last used, or null. */
+  recoveryMonth: string | null;
 }
 
 export const EMPTY_STREAK: StreakState = {
@@ -23,6 +25,7 @@ export const EMPTY_STREAK: StreakState = {
   totalDays: 0,
   history: [],
   lastReconciled: null,
+  recoveryMonth: null,
 };
 
 /** Calendar-day gap between two dates, ignoring the time of day. */
@@ -92,10 +95,12 @@ export function reconcileSummary(
   for (const t of txns) {
     const day = startOfDay(t.occurredOn).getTime();
     if (day < today) {
-      opening += t.type === 'income' ? t.amountPaise : -t.amountPaise;
+      // Transfers move money between accounts, so they count in the opening balance.
+      opening += signedPaise(t);
     } else if (day === today) {
+      // Today's transfers net to zero across the accounts, so they are left out.
       if (t.type === 'income') income += t.amountPaise;
-      else expense += t.amountPaise;
+      else if (t.type === 'expense') expense += t.amountPaise;
     }
   }
 
@@ -138,8 +143,42 @@ export function reconcile(state: StreakState, actualPaise: number, expectedPaise
       totalDays: state.totalDays + 1,
       history: [...state.history, day],
       lastReconciled: now.toISOString(),
+      recoveryMonth: state.recoveryMonth,
     },
   };
+}
+
+/** The month key (YYYY-MM) for a date, as the streak recovery records it. */
+export function monthKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * Whether the streak can be recovered now: it lapsed by exactly one missed day,
+ * and the monthly recovery has not been used this month. Premium is checked by the caller.
+ */
+export function recoveryAvailable(state: StreakState, now: Date): boolean {
+  if (!state.lastReconciled) return false;
+  if (dayGap(new Date(state.lastReconciled), now) !== 2) return false;
+  return state.recoveryMonth !== monthKey(now);
+}
+
+/**
+ * The streak after using the monthly recovery: the missed day is counted as
+ * covered, so the streak continues. Only call this when recoveryAvailable is true.
+ */
+export function useRecovery(state: StreakState, now: Date): StreakState {
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12, 0, 0);
+  return { ...state, lastReconciled: yesterday.toISOString(), recoveryMonth: monthKey(now) };
+}
+
+/**
+ * A lapsed streak with no recovery to use starts again from zero, as the Flutter
+ * app resets it. Returns the state unchanged when the streak is not lapsed.
+ */
+export function resetIfLapsed(state: StreakState, now: Date): StreakState {
+  if (!isStreakBroken(state, now)) return state;
+  return { ...state, currentStreak: 0 };
 }
 
 /** Formats a date as YYYY-MM-DD in local time. */

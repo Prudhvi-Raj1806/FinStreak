@@ -48,6 +48,7 @@ export function streakToRow(id: string, s: StreakState): ServerRow {
     total_days: s.totalDays,
     reconcile_history: s.history,
     last_reconciled: s.lastReconciled,
+    recovery_month: s.recoveryMonth,
     deleted_at: null,
   };
 }
@@ -62,6 +63,7 @@ export function streakFromRows(rows: ServerRow[]): StreakState {
     totalDays: Number(row.total_days) || 0,
     history: Array.isArray(row.reconcile_history) ? row.reconcile_history.map(String) : [],
     lastReconciled: row.last_reconciled ? String(row.last_reconciled) : null,
+    recoveryMonth: row.recovery_month ? String(row.recovery_month) : null,
   };
 }
 

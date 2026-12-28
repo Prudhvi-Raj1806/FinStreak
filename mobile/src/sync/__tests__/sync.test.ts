@@ -182,7 +182,7 @@ describe('two devices', () => {
 
 describe('mapping', () => {
   it('round-trips a transaction, reading bigint strings back as numbers', () => {
-    const original = txn('11111111-1111-4111-8111-111111111111', 4500, '2026-12-14T10:00:00.000Z');
+    const original = { ...txn('11111111-1111-4111-8111-111111111111', 4500, '2026-12-14T10:00:00.000Z'), memo: '', transferRef: null };
     const row = { ...transactionToRow(original, 'Wallet'), amount_paise: '4500' };
     expect(transactionFromRow(row)).toEqual(original);
   });

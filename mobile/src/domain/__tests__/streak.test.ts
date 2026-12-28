@@ -86,6 +86,7 @@ describe('reconcile', () => {
       totalDays: 12,
       history: ['2026-12-01'],
       lastReconciled: NOON(2026, 12, 7).toISOString(),
+      recoveryMonth: null,
     };
     const outcome = reconcile(lapsed, 0, 0, now);
     if (!outcome.matched) throw new Error('expected a match');

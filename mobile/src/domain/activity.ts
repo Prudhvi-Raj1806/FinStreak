@@ -3,7 +3,11 @@
  * activity and home providers; kept free of React so it can be tested directly.
  */
 
-export type TxnType = 'expense' | 'income';
+/**
+ * A transfer is two rows, as in the Flutter app: transfer_out in the account the
+ * money leaves, and transfer_in in the account it reaches. They share a transferRef.
+ */
+export type TxnType = 'expense' | 'income' | 'transfer_out' | 'transfer_in';
 
 export interface Txn {
   id: string;
@@ -17,6 +21,19 @@ export interface Txn {
   /** A built-in or user tag id, or null when no tag was chosen. */
   tagId?: string | null;
   occurredOn: Date;
+  /** Free text the user typed, or empty. */
+  memo?: string;
+  /** Shared by the two rows of a transfer, or null for other transactions. */
+  transferRef?: string | null;
+}
+
+/**
+ * The effect on a balance in paise: money in is positive, money out negative.
+ * Transfers count as the Flutter app counts them: transfer_in as money in, and
+ * transfer_out as money out. Across all accounts a transfer nets to zero.
+ */
+export function signedPaise(t: Pick<Txn, 'type' | 'amountPaise'>): number {
+  return t.type === 'income' || t.type === 'transfer_in' ? t.amountPaise : -t.amountPaise;
 }
 
 export const ACTIVITY_FILTERS = ['All', 'Food', 'Travel', 'EMI', 'Shopping', 'Others'] as const;

@@ -53,7 +53,7 @@ export default function AddTransactionScreen() {
   const amountPaise = parseRupeesToPaise(amount);
   const canSave = amountPaise !== null && amountPaise > 0;
   const account = accounts.find((a) => a.id === accountId) ?? null;
-  const categories = categoryNames(type, customCategories);
+  const categories = categoryNames(type === 'income' ? 'income' : 'expense', customCategories);
   const tags = [...PREDEFINED_TAGS, ...customTags];
   const selectedTag = tags.find((t) => t.id === tagId) ?? null;
 
