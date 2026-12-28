@@ -2,16 +2,18 @@ import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { usePhone } from '@/auth/phone';
 import { useSession } from '@/auth/session';
+import { checkPhone, initialsFor, joinName, splitName } from '@/auth/validation';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
 /**
  * The Flutter app's Profile: the avatar and name, then the details card, with a
- * note for guests. The Google photo is shown when the account has one.
- * Only the name is editable here; the Flutter rows for first name, last name
- * and phone are not in the account model this app keeps.
+ * note for guests. The Google photo is shown when the account has one. First
+ * and last name are stored as the account's one name, and the phone number is
+ * kept on this device only.
  */
 const GREEN = '#2E7D32';
 
@@ -19,19 +21,35 @@ export default function ProfileScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const session = useSession();
-  const [name, setName] = useState(session.displayName ?? '');
+  const phone = usePhone(session.uid);
+  // Null until the user edits a field, so a name or number that loads late still shows.
+  const [firstEdit, setFirst] = useState<string | null>(null);
+  const [lastEdit, setLast] = useState<string | null>(null);
+  const [phoneEdit, setPhone] = useState<string | null>(null);
+  const saved = splitName(session.displayName);
+  const first = firstEdit ?? saved.first;
+  const last = lastEdit ?? saved.last;
+  const phoneText = phoneEdit ?? phone.phone;
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    const phoneProblem = phoneText.trim() === '' ? null : checkPhone(phoneText);
+    if (phoneProblem) return setStatus({ ok: false, text: phoneProblem });
     setSaving(true);
     setStatus(null);
-    const problem = await session.updateDisplayName(name);
+    let problem = await session.updateDisplayName(joinName(first, last));
+    if (!problem) {
+      problem = await phone.save(phoneText).then(
+        () => null,
+        () => 'Your name is saved, but the phone number could not be saved on this device.',
+      );
+    }
     setSaving(false);
-    setStatus(problem ? { ok: false, text: problem } : { ok: true, text: 'Name saved.' });
+    setStatus(problem ? { ok: false, text: problem } : { ok: true, text: 'Details saved.' });
   };
 
-  const initial = (name.trim() || session.email || 'F').charAt(0).toUpperCase();
+  const initial = initialsFor(session.displayName, session.email);
   const shownName = session.isGuest ? 'Guest' : session.displayName?.trim() ? session.displayName : 'No name set';
 
   return (
@@ -62,21 +80,44 @@ export default function ProfileScreen() {
       ) : null}
 
       <View style={styles.card}>
-        <Text style={styles.label}>Name</Text>
         {session.isGuest ? (
           <Text style={styles.sub}>Guest accounts do not have a profile name. Create an account to set one.</Text>
         ) : (
           <>
+            <Text style={styles.label}>First name</Text>
             <TextInput
-              accessibilityLabel="Your name"
-              value={name}
-              onChangeText={setName}
-              placeholder="Your name"
-              placeholderTextColor="#D1D5DB"
+              accessibilityLabel="First name"
+              value={first}
+              onChangeText={setFirst}
+              maxLength={29}
+              placeholder="—"
+              placeholderTextColor={colors.textLight}
               style={styles.input}
             />
-            <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()} style={[styles.save, saving && styles.disabled]}>
-              <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save name'}</Text>
+            <Text style={[styles.label, styles.nextLabel]}>Last name</Text>
+            <TextInput
+              accessibilityLabel="Last name"
+              value={last}
+              onChangeText={setLast}
+              maxLength={29}
+              placeholder="—"
+              placeholderTextColor={colors.textLight}
+              style={styles.input}
+            />
+            <Text style={[styles.label, styles.nextLabel]}>Phone number</Text>
+            <TextInput
+              accessibilityLabel="Phone number"
+              value={phoneText}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              maxLength={20}
+              placeholder="—"
+              placeholderTextColor={colors.textLight}
+              style={styles.input}
+            />
+            <Text style={styles.sub}>Your phone number is kept on this device only.</Text>
+            <Pressable accessibilityRole="button" disabled={saving || !phone.loaded} onPress={() => void save()} style={[styles.save, saving && styles.disabled]}>
+              <Text style={styles.saveText}>{saving ? 'Saving…' : 'Save details'}</Text>
             </Pressable>
             {status ? <Text style={[styles.status, { color: status.ok ? GREEN : colors.expense }]}>{status.text}</Text> : null}
           </>
@@ -130,6 +171,7 @@ const useStyles = makeStyles(() =>
       backgroundColor: colors.surface,
     },
     label: { fontFamily: FONT.regular, fontSize: 14, color: colors.textLight },
+    nextLabel: { marginTop: 14 },
     value: { marginTop: 6, fontFamily: FONT.bold, fontSize: 15, color: colors.textDark },
     sub: { marginTop: 6, fontFamily: FONT.regular, fontSize: 13, color: colors.textGray },
     input: {

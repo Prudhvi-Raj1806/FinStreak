@@ -14,6 +14,11 @@ export function SignInScreen() {
   const [mode, setMode] = useState<Mode>('signIn');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -32,12 +37,19 @@ export function SignInScreen() {
   }
 
   const signingUp = mode === 'signUp';
+  const editable = session.configured && !busy;
+  /** Clears the last error as soon as the user changes a field. */
+  const edit = (set: (v: string) => void) => (v: string) => {
+    set(v);
+    setError(null);
+  };
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <BrandLogo />
-        <Text style={styles.heading}>{signingUp ? 'Create your account' : 'Sign in'}</Text>
+        <Text style={styles.heading}>{signingUp ? 'Create account' : 'Welcome back'}</Text>
+        <Text style={styles.subheading}>{signingUp ? 'Start tracking your money with FinStreak' : 'Sign in to continue to FinStreak'}</Text>
 
         {!session.configured ? (
           <Text style={styles.warning}>
@@ -64,38 +76,112 @@ export function SignInScreen() {
           </>
         ) : null}
 
+        {signingUp ? (
+          <>
+            <View style={styles.nameRow}>
+              <View style={styles.nameField}>
+                <Text style={styles.label}>First name</Text>
+                <TextInput
+                  value={firstName}
+                  onChangeText={edit(setFirstName)}
+                  autoCapitalize="words"
+                  autoComplete="given-name"
+                  maxLength={29}
+                  placeholder="Priya"
+                  placeholderTextColor={colors.textLight}
+                  style={styles.input}
+                  editable={editable}
+                  accessibilityLabel="First name"
+                />
+              </View>
+              <View style={styles.nameField}>
+                <Text style={styles.label}>Last name</Text>
+                <TextInput
+                  value={lastName}
+                  onChangeText={edit(setLastName)}
+                  autoCapitalize="words"
+                  autoComplete="family-name"
+                  maxLength={29}
+                  placeholder="Sharma"
+                  placeholderTextColor={colors.textLight}
+                  style={styles.input}
+                  editable={editable}
+                  accessibilityLabel="Last name"
+                />
+              </View>
+            </View>
+            <Text style={styles.label}>Phone number</Text>
+            <TextInput
+              value={phone}
+              onChangeText={edit(setPhone)}
+              autoComplete="tel"
+              keyboardType="phone-pad"
+              maxLength={20}
+              placeholder="+91 98765 43210"
+              placeholderTextColor={colors.textLight}
+              style={styles.input}
+              editable={editable}
+              accessibilityLabel="Phone number"
+            />
+            <Text style={styles.fieldHint}>Your phone number is kept on this device only.</Text>
+          </>
+        ) : null}
+
         <Text style={styles.label}>Email</Text>
         <TextInput
           value={email}
-          onChangeText={(v) => {
-            setEmail(v);
-            setError(null);
-          }}
+          onChangeText={edit(setEmail)}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"
           placeholder="you@example.com"
           placeholderTextColor={colors.textLight}
           style={styles.input}
-          editable={session.configured && !busy}
+          editable={editable}
           accessibilityLabel="Email"
         />
 
         <Text style={styles.label}>Password</Text>
-        <TextInput
-          value={password}
-          onChangeText={(v) => {
-            setPassword(v);
-            setError(null);
-          }}
-          secureTextEntry
-          autoComplete={signingUp ? 'new-password' : 'current-password'}
-          placeholder={signingUp ? 'At least 6 characters' : 'Your password'}
-          placeholderTextColor={colors.textLight}
-          style={styles.input}
-          editable={session.configured && !busy}
-          accessibilityLabel="Password"
-        />
+        <View style={styles.passwordRow}>
+          <TextInput
+            value={password}
+            onChangeText={edit(setPassword)}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoComplete={signingUp ? 'new-password' : 'current-password'}
+            placeholder={signingUp ? 'At least 6 characters' : 'Your password'}
+            placeholderTextColor={colors.textLight}
+            style={[styles.input, styles.passwordInput]}
+            editable={editable}
+            accessibilityLabel="Password"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            onPress={() => setShowPassword((v) => !v)}
+            style={styles.eye}
+          >
+            <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textGray} />
+          </Pressable>
+        </View>
+
+        {signingUp ? (
+          <>
+            <Text style={styles.label}>Confirm password</Text>
+            <TextInput
+              value={confirmPassword}
+              onChangeText={edit(setConfirmPassword)}
+              secureTextEntry={!showPassword}
+              autoCapitalize="none"
+              autoComplete="new-password"
+              placeholder="Re-enter password"
+              placeholderTextColor={colors.textLight}
+              style={styles.input}
+              editable={editable}
+              accessibilityLabel="Confirm password"
+            />
+          </>
+        ) : null}
 
         <Pressable
           accessibilityRole="checkbox"
@@ -116,7 +202,9 @@ export function SignInScreen() {
           style={[styles.primary, !canAct && styles.disabled]}
           onPress={() =>
             run(() =>
-              signingUp ? session.signUpWithEmail(email, password) : session.signInWithEmail(email, password),
+              signingUp
+                ? session.signUpWithEmail({ firstName, lastName, phone, email, password, confirmPassword })
+                : session.signInWithEmail(email, password),
             )
           }
         >
@@ -165,7 +253,14 @@ const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: 24, paddingTop: 88, paddingBottom: 40 },
-    heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6, marginBottom: 16 },
+    heading: { fontSize: 26, fontWeight: '800', color: colors.textDark, marginTop: 6 },
+    subheading: { fontSize: 14, color: colors.textGray, marginTop: 4, marginBottom: 16 },
+    nameRow: { flexDirection: 'row', gap: 12 },
+    nameField: { flex: 1, minWidth: 0 },
+    fieldHint: { fontSize: 12, color: colors.textGray, marginTop: 6 },
+    passwordRow: { justifyContent: 'center' },
+    passwordInput: { paddingRight: 48 },
+    eye: { position: 'absolute', right: 0, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
     warning: { fontSize: 13, color: '#9A3412', backgroundColor: '#FFF7ED', padding: 12, borderRadius: 12, marginBottom: 12 },
     label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 12, marginBottom: 6 },
     input: {

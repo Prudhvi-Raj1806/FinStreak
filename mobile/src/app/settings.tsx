@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useResetLedger } from '@/data/reset';
+import { savePhone } from '@/auth/phone';
 import { useSession } from '@/auth/session';
 import { usePinLock } from '@/auth/PinLock';
 import { SYNC_SPECS, apiBaseUrl, useSyncApi } from '@/sync/SyncProvider';
@@ -95,6 +96,7 @@ export default function SettingsScreen() {
       // Clear this device without syncing: the server copy is already gone.
       markAllDeleted(sync.store, SYNC_SPECS, new Date());
       sync.touch();
+      if (session.uid) await savePhone(session.uid, '').catch(() => {});
       await session.signOut();
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : 'Could not delete your account. Try again.');

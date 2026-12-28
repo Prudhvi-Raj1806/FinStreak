@@ -15,7 +15,8 @@ import {
 import { firebaseConfigFromBuild } from './config';
 import { firebaseAuthClient } from './firebase';
 import { gateFor, type AuthStatus } from './gate';
-import { checkEmail, checkPassword, messageForAuthError } from './validation';
+import { savePhone } from './phone';
+import { checkEmail, checkPassword, checkSignUp, joinName, messageForAuthError, type SignUpDetails } from './validation';
 
 export { gateFor };
 export type { AuthStatus };
@@ -37,7 +38,7 @@ export interface Session {
   isGuest: boolean;
   signInWithGoogle: () => Promise<string | null>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
-  signUpWithEmail: (email: string, password: string) => Promise<string | null>;
+  signUpWithEmail: (details: SignUpDetails) => Promise<string | null>;
   sendPasswordReset: (email: string) => Promise<string | null>;
   signInAsGuest: () => Promise<string | null>;
   signOut: () => Promise<void>;
@@ -51,12 +52,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const config = useMemo(() => firebaseConfigFromBuild(), []);
   const auth: Auth | null = useMemo(() => (config ? firebaseAuthClient(config) : null), [config]);
   const [user, setUser] = useState<User | null>(null);
+  // Firebase changes the name on the same user object, so it needs its own state to show up.
+  const [displayName, setDisplayName] = useState<string | null>(null);
   const [status, setStatus] = useState<AuthStatus>(auth ? 'loading' : 'signedOut');
 
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (u) => {
       setUser(u);
+      setDisplayName(u?.displayName ?? null);
       setStatus(u ? 'signedIn' : 'signedOut');
     });
   }, [auth]);
@@ -76,7 +80,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       configured: auth !== null,
       uid: user?.uid ?? null,
       email: user?.email ?? null,
-      displayName: user?.displayName ?? null,
+      displayName,
       memberSince: user?.metadata.creationTime ? new Date(user.metadata.creationTime).getFullYear() : null,
       photoURL: user?.photoURL ?? null,
       updateDisplayName: async (name) => {
@@ -85,7 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const problem = name.trim().length === 0 || name.trim().length > 60 ? 'Enter a name between 1 and 60 characters.' : null;
         if (problem) return problem;
         const result = await run(() => updateProfile(current, { displayName: name.trim() }));
-        if (result === null) setUser(auth.currentUser);
+        if (result === null) setDisplayName(current.displayName);
         return result;
       },
       isGuest: user?.isAnonymous ?? false,
@@ -108,10 +112,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (problem) return problem;
         return run(() => signInWithEmailAndPassword(auth!, email.trim(), password));
       },
-      signUpWithEmail: async (email, password) => {
-        const problem = checkEmail(email) ?? checkPassword(password, true);
+      signUpWithEmail: async (details) => {
+        const problem = checkSignUp(details);
         if (problem) return problem;
-        return run(() => createUserWithEmailAndPassword(auth!, email.trim(), password));
+        return run(async () => {
+          const { user: created } = await createUserWithEmailAndPassword(auth!, details.email.trim(), details.password);
+          // The account exists now, so a failure here must not read as a failed sign-up. Profile can set both later.
+          await Promise.allSettled([
+            updateProfile(created, { displayName: joinName(details.firstName, details.lastName) }),
+            savePhone(created.uid, details.phone),
+          ]);
+          setDisplayName(created.displayName);
+        });
       },
       sendPasswordReset: async (email) => {
         const problem = checkEmail(email);
@@ -127,7 +139,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return auth.currentUser.getIdToken();
       },
     };
-  }, [auth, status, user]);
+  }, [auth, displayName, status, user]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

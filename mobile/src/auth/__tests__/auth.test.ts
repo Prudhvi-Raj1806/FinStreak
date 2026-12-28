@@ -1,6 +1,6 @@
 import { firebaseConfigFrom } from '../config';
 import { gateFor } from '../gate';
-import { checkEmail, checkPassword, messageForAuthError } from '../validation';
+import { checkEmail, checkPassword, checkSignUp, initialsFor, joinName, messageForAuthError, splitName } from '../validation';
 
 describe('firebaseConfigFrom', () => {
   it('returns the config when the required values are present', () => {
@@ -57,5 +57,39 @@ describe('gateFor', () => {
     expect(gateFor('loading')).toBe('loading');
     expect(gateFor('signedOut')).toBe('signIn');
     expect(gateFor('signedIn')).toBe('app');
+  });
+});
+
+describe('checkSignUp', () => {
+  const good = { firstName: 'Priya', lastName: 'Sharma', phone: '+91 98765 43210', email: 'priya@example.com', password: 'secret1', confirmPassword: 'secret1' };
+
+  it('accepts a complete form', () => {
+    expect(checkSignUp(good)).toBeNull();
+  });
+
+  it('names the first field that needs attention', () => {
+    expect(checkSignUp({ ...good, firstName: ' ', lastName: '' })).toBe('Enter your first name.');
+    expect(checkSignUp({ ...good, lastName: '' })).toBe('Enter your last name.');
+    expect(checkSignUp({ ...good, phone: '' })).toBe('Enter your phone number.');
+    expect(checkSignUp({ ...good, phone: '12 34 56' })).toBe('Enter a valid phone number.');
+    expect(checkSignUp({ ...good, email: 'priya' })).toBe('That email address does not look right.');
+    expect(checkSignUp({ ...good, password: '123' })).toBe('Use a password of at least 6 characters.');
+    expect(checkSignUp({ ...good, confirmPassword: 'secret2' })).toBe('Passwords do not match.');
+  });
+});
+
+describe('profile names', () => {
+  it('join into one name and split back', () => {
+    expect(joinName(' Priya ', ' Sharma ')).toBe('Priya Sharma');
+    expect(joinName('Priya', '')).toBe('Priya');
+    expect(splitName('Priya Sharma Rao')).toEqual({ first: 'Priya', last: 'Sharma Rao' });
+    expect(splitName(null)).toEqual({ first: '', last: '' });
+  });
+
+  it('give the initials for the avatar', () => {
+    expect(initialsFor('priya sharma', null)).toBe('PS');
+    expect(initialsFor('Priya', null)).toBe('P');
+    expect(initialsFor(null, 'asha@example.com')).toBe('A');
+    expect(initialsFor(null, null)).toBe('F');
   });
 });
