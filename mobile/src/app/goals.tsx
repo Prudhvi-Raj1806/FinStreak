@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -10,6 +10,7 @@ import { usePremium } from '@/premium/usePremium';
 import { GoalCard } from '@/ui/GoalCard';
 import { GoalDetailSheet, GoalFormSheet, type GoalDraft } from '@/ui/GoalSheets';
 import { MilestonePopup, crossedMilestone, type CelebrationInput } from '@/ui/MilestonePopup';
+import { AppSwitch } from '@/ui/AppSwitch';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
@@ -130,7 +131,7 @@ export default function GoalsScreen() {
           <Text style={styles.remindersTitle}>Goal Reminders</Text>
           <Text style={styles.remindersSub}>Get notified about your savings progress</Text>
         </View>
-        <Switch value={reminders} onValueChange={setRemindersOn} trackColor={{ false: '#E5E7EB', true: GREEN }} thumbColor="#FFFFFF" />
+        <AppSwitch value={reminders} onValueChange={setRemindersOn} />
       </View>
 
       {sheet?.kind === 'new' ? (

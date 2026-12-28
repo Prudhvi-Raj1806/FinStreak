@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -15,6 +15,7 @@ import { askToNotify } from '@/reminders/reminder';
 import { useTheme } from '@/ui/ThemeProvider';
 import { confirmAction, notify } from '@/ui/confirm';
 import { PickerSheet } from '@/ui/PickerSheet';
+import { AppSwitch } from '@/ui/AppSwitch';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
@@ -223,11 +224,10 @@ export default function SettingsScreen() {
             <Text style={styles.label}>Dark Mode</Text>
             <Text style={styles.sub}>{theme.mode === 'dark' ? 'On' : 'Off'}</Text>
           </View>
-          <Switch
+          <AppSwitch
             accessibilityLabel="Dark mode"
             value={theme.mode === 'dark'}
             onValueChange={(on) => theme.setMode(on ? 'dark' : 'light')}
-            trackColor={{ false: colors.chipBorder, true: colors.primary }}
           />
         </View>
       </Card>
@@ -369,7 +369,7 @@ function SwitchRow({
         <Text style={styles.label}>{label}</Text>
         {sub ? <Text style={styles.sub}>{sub}</Text> : null}
       </View>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ false: colors.chipBorder, true: colors.primary }} />
+      <AppSwitch accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

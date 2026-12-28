@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AI_ALERTS, type AlertItem } from '@/ai/alerts';
+import { AppSwitch } from '@/ui/AppSwitch';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
@@ -83,11 +84,9 @@ export default function AiAlertsScreen() {
             </View>
             <Text style={styles.whatsappSub}>Get alerts on WhatsApp</Text>
           </View>
-          <Switch
+          <AppSwitch
             value={toggles.alert_whatsapp}
             onValueChange={(v) => setToggle('alert_whatsapp', v)}
-            trackColor={{ false: colors.chipBorder, true: GREEN }}
-            thumbColor="#FFFFFF"
           />
         </View>
 
@@ -111,11 +110,9 @@ export default function AiAlertsScreen() {
                   <Text style={styles.toggleLabel}>{s.label}</Text>
                   <Text style={styles.toggleSub}>{s.subtitle}</Text>
                 </View>
-                <Switch
+                <AppSwitch
                   value={toggles[s.key]}
                   onValueChange={(v) => setToggle(s.key, v)}
-                  trackColor={{ false: colors.chipBorder, true: GREEN }}
-                  thumbColor="#FFFFFF"
                 />
               </View>
             </View>

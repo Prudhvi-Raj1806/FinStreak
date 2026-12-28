@@ -16,7 +16,7 @@ type Step = 'welcome' | 'currency' | 'create' | 'confirm' | 'account';
 const isWeb = Platform.OS === 'web';
 
 const FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'shield-checkmark-outline', title: 'Privacy-first', text: 'No accounts, no banks. Data stays on your device.' },
+  { icon: 'shield-checkmark-outline', title: 'Privacy-first', text: 'No bank login needed. You choose what to add.' },
   isWeb
     ? { icon: 'sync-outline', title: 'Synced everywhere', text: 'Your phone and web show the same data.' }
     : { icon: 'cloud-offline-outline', title: 'Works offline', text: 'Track expenses anywhere, anytime.' },
@@ -218,7 +218,7 @@ export function OnboardingFlow({ onDone }: { onDone: () => void }) {
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.accountBody}>
         <Text style={styles.title}>Add your first account</Text>
-        <Text style={styles.subtitle}>Where do you keep your money?</Text>
+        <Text style={[styles.subtitle, styles.left]}>Where do you keep your money?</Text>
 
         <View style={styles.types}>
           {ACCOUNT_TYPES.map((t) => {
@@ -319,6 +319,7 @@ const useStyles = makeStyles(() =>
     pinHead: { alignItems: 'center', marginTop: 40, gap: 8 },
     title: { fontSize: 24, fontWeight: '700', color: colors.textDark },
     subtitle: { fontSize: 14, color: colors.textGray, textAlign: 'center' },
+    left: { textAlign: 'left' },
     accountBody: { paddingTop: 24, gap: 14, paddingBottom: 16 },
     types: { flexDirection: 'row', gap: 10 },
     typeCard: {

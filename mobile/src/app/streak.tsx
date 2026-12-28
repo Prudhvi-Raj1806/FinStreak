@@ -207,7 +207,7 @@ const useStyles = makeStyles(() =>
     heroLabel: { marginTop: 4, fontFamily: FONT.regular, fontSize: 14, color: 'rgba(255,255,255,0.7)' },
     heroFlame: { fontSize: 52 },
     progress: { marginTop: 14, height: 28, borderRadius: 14, backgroundColor: colors.chipBorder, overflow: 'hidden' },
-    progressFill: { height: 28, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+    progressFill: { height: 28, minWidth: 40, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
     progressText: { fontFamily: FONT.bold, fontSize: 12, color: '#FFFFFF' },
     toGo: { marginTop: 6, textAlign: 'center', fontFamily: FONT.bold, fontSize: 13, color: GREEN },
     promise: { marginTop: 14, textAlign: 'center', fontFamily: FONT.regular, fontSize: 14, lineHeight: 21, color: colors.chipText },
