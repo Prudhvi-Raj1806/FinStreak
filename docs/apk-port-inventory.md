@@ -15,12 +15,12 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 
 | APK file | Expo location | Status | Note |
 |---|---|---|---|
-| `auth/presentation/login_screen.dart` | `src/auth/SignInScreen.tsx` | Partial | The headline differs slightly from the APK. |
-| `auth/presentation/signup_screen.dart` | `src/auth/SignInScreen.tsx` | Check | Sign-up flow not confirmed against the APK. |
+| `auth/presentation/login_screen.dart` | `src/auth/SignInScreen.tsx` | Ported | Same heading and subtitle. Adds the 18+ checkbox and guest sign-in. |
+| `auth/presentation/signup_screen.dart` | `src/auth/SignInScreen.tsx` | Ported | First name, last name, phone, email, password and confirm. The phone number stays on the device: the server has no field for it. Sign-up goes straight into the app. The APK returns to the login screen. |
 | `auth/presentation/widgets/auth_widgets.dart` | `src/auth/*` | Partial | Shared widgets folded into the auth screens. |
-| `auth/presentation/profile_screen.dart` | `src/app/profile.tsx` | Ported | Google photo kept, name editable. |
+| `auth/presentation/profile_screen.dart` | `src/app/profile.tsx` | Ported | First name, last name, email and phone. All but the email can be edited, and the Google photo is kept. |
 | `onboarding/presentation/onboarding_welcome_screen.dart` | `src/onboarding/OnboardingFlow.tsx` | Ported | One flow file. Copy per step not all checked. |
-| `onboarding/presentation/onboarding_currency_screen.dart` | `src/onboarding/OnboardingFlow.tsx` | Check | |
+| `onboarding/presentation/onboarding_currency_screen.dart` | `src/onboarding/OnboardingFlow.tsx` | Ported | The choice is saved but amounts stay in ₹, as in the APK. The screen says so. |
 | `onboarding/presentation/onboarding_add_account_screen.dart` | `src/onboarding/OnboardingFlow.tsx` | Ported | |
 | `onboarding/presentation/onboarding_create_pin_screen.dart` | `src/onboarding/OnboardingFlow.tsx`, `src/app/pin.tsx` | Ported | |
 | `onboarding/presentation/onboarding_confirm_pin_screen.dart` | `src/onboarding/OnboardingFlow.tsx`, `src/app/pin.tsx` | Ported | |
@@ -38,11 +38,12 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 
 | APK file | Expo location | Status | Note |
 |---|---|---|---|
-| `activity/presentation/activity_screen.dart` | `src/app/(tabs)/activity.tsx` | Ported | Transfers shown once as From → To. |
+| `activity/presentation/activity_screen.dart` | `src/app/(tabs)/activity.tsx` | Ported | Transfers shown once as From → To. A row opens its details. |
+| `shared/widgets/transaction_detail_sheet.dart` | `src/ui/TransactionDetailSheet.tsx` | Ported | Details, category change, edit and delete. Deleting a transfer removes both rows. |
 | `activity/presentation/widgets/transaction_row.dart` | `src/ui/MerchantRow.tsx` | Ported | |
-| `activity/presentation/widgets/recurring_payment_card.dart` | `src/app/(tabs)/activity.tsx` (`RecurringSection`) | Ported | |
+| `activity/presentation/widgets/recurring_payment_card.dart` | `src/app/(tabs)/activity.tsx` (`RecurringSection`) | Partial | Bills and imported auto-debits. The APK also has a store for UPI mandates, but its SMS parser drops mandate setups before they reach it. |
 | `activity/presentation/widgets/ai_alert_row.dart` | `src/app/(tabs)/activity.tsx` (`AiAlertRow`) | Ported | |
-| `transactions/presentation/new_transaction_screen.dart` | `src/app/add-transaction.tsx`, `src/import/quickAdd.ts` | Ported | Expense, income, transfer, memo, and quick add from a pasted bank message. Quick add selects an existing account. The APK also creates one when none matches. |
+| `transactions/presentation/new_transaction_screen.dart` | `src/app/add-transaction.tsx`, `src/import/quickAdd.ts` | Ported | Expense, income, transfer, memo, and quick add from a pasted bank message. Quick add selects the bank's account, or adds one when there is none. The same form edits a transaction. |
 | `transactions/presentation/category_picker_sheet.dart` | `src/app/add-transaction.tsx` (`PickerSheet`), `src/ui/categoryCatalog.ts` | Ported | |
 | `transactions/presentation/new_category_sheet.dart` | `src/app/categories.tsx` | Ported | |
 | `transactions/presentation/widgets/bank_selector_sheet.dart` | `src/app/add-transaction.tsx` (account `PickerSheet`) | Partial | Account picker with bank logos, not a dedicated sheet. |
@@ -78,12 +79,12 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | `ai/presentation/ai_chat_screen.dart` | `src/app/ai-chat.tsx` | Ported | |
 | `ai/presentation/ai_alerts_screen.dart` | `src/app/ai-alerts.tsx` | Ported | |
 | `streak/presentation/streak_screen.dart` | `src/app/streak.tsx` | Ported | |
-| `streak/presentation/widgets/reconcile_banner.dart` | `src/app/streak.tsx` | Check | No separate banner component found. |
+| `streak/presentation/widgets/reconcile_banner.dart` | none | Matches APK | The APK's Home has it commented out. |
 | `streak/presentation/widgets/streak_recovery.dart` | `src/data/streakRecovery.ts`, `src/ui/PhoneHome.tsx` | Ported | Monthly recovery prompt on Home. |
 | `streak/presentation/screens/reconcile_screen.dart` | `src/app/reconcile.tsx` | Ported | |
 | `streak/presentation/screens/reconcile_success_screen.dart` | `src/app/reconcile-success.tsx` | Ported | |
 | `streak/presentation/screens/reconcile_mismatch_screen.dart` | `src/app/reconcile-mismatch.tsx` | Ported | |
-| `settings/presentation/settings_screen.dart` | `src/app/settings.tsx` | Ported | Expo-only items kept. |
+| `settings/presentation/settings_screen.dart` | `src/app/settings.tsx` | Ported | Push Notifications controls the 9 PM reminder. Biometric Unlock and Manual Entry have an effect here; in the APK they only save a value. WhatsApp and alert frequency are saved only, as in the APK, and say so. Bank Sync says "Soon"; the APK's row does nothing. |
 | `settings/presentation/reset_pin_screen.dart` | `src/app/pin.tsx` | Ported | |
 | `premium/presentation/premium_screen.dart` | `src/app/premium.tsx` | Ported | Razorpay checkout. Not paid-tested. |
 
@@ -109,6 +110,7 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | `core/services/transaction_intake.dart` | `src/domain/intake.ts`, `src/data/transactions.tsx` (`importParsed`) | Ported | Dedup and account linking. |
 | `core/services/category_classifier.dart` | `src/domain/categoryClassifier.ts`, `src/domain/merchantRules.ts` | Ported | 1,057 live rules. |
 | `core/services/gmail_auth_service.dart`, `gmail_service.dart` | `src/import/gmail/auth.ts`, `api.ts`, `query.ts` | Ported | Needs client IDs, and a device run. |
+| `core/services/notification_service.dart` | `src/reminders/` | Ported | The 9 PM reminder, in the phone's own time zone (the APK uses IST). The alert for a captured SMS goes with the live SMS listener, which is left out. |
 | Firestore `gmail_processed` collection | none | Replaced | Dedup uses the stored email id on each transaction instead. |
 
 ## Expo-only features (not in the APK)
@@ -120,5 +122,5 @@ Split bills, investments, savings rules, recurring bills, tags, categories, help
 1. **On-device checks.** No screen has run on a phone or emulator.
 2. **Gmail.** Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `…_IOS_…` and `…_WEB_…`. The APK contains a client ID, but it has not been confirmed for this package and signing key. Google's review for the `gmail.readonly` scope is needed before public release.
 3. **SMS.** Paste flow only. Inbox reading is a store-policy decision.
-4. **Not ported:** nothing from the APK's screens. The budgets preview is absent from the APK's Home too. Left out on purpose: the APK's inbox SMS reader (you chose paste), and the new-accounts sheet (unused in the APK).
-5. **Check:** sign-up flow, the reconcile banner, and the onboarding currency step.
+4. **Left out on purpose:** the APK's inbox SMS reader and live SMS capture (paste was chosen), and the new-accounts sheet (unused in the APK).
+5. **New native modules.** `expo-notifications` and `expo-local-authentication` need a new app build. The reminder and biometric unlock are tested with stand-ins only.
