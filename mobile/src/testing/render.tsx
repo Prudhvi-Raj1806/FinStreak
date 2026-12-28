@@ -31,6 +31,12 @@ export async function renderScreen(element: ReactElement) {
       if (!input) throw new Error(`No input labelled "${inputLabel}"`);
       await act(async () => (input.props.onChangeText as (v: string) => void)(value));
     },
+    /** Turns the switch with this label on or off. */
+    toggle: async (switchLabel: string, on: boolean) => {
+      const target = all((n) => typeof n.props.onChange === 'function' && label(n) === switchLabel)[0];
+      if (!target) throw new Error('No switch labelled ' + switchLabel);
+      await act(async () => (target.props.onChange as (e: unknown) => void)({ nativeEvent: { value: on } }));
+    },
     value: (inputLabel: string) => all((n) => label(n) === inputLabel && 'value' in n.props)[0]?.props.value,
     unmount: () => act(async () => root.unmount()),
   };

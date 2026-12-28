@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
@@ -113,7 +114,7 @@ export default function AccountsScreen() {
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => Alert.alert('Statement import coming soon')}
+          onPress={() => router.push('/import-statement')}
           style={styles.importButton}
         >
           <Ionicons name="cloud-upload-outline" size={20} color={GREEN} />

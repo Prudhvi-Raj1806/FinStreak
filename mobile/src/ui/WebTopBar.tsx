@@ -1,6 +1,7 @@
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSession } from '@/auth/session';
+import { usePreference } from '@/data/preferences';
 import { BrandLogo } from '@/ui/BrandLogo';
 import { colors, makeStyles } from '@/ui/theme';
 import { WEB_SIDEBAR_WIDTH, titleFor } from '@/ui/WebSidebar';
@@ -15,6 +16,7 @@ export function WebTopBar() {
   const router = useRouter();
   const pathname = usePathname();
   const session = useSession();
+  const manualEntry = usePreference('manualEntry') === 'true';
 
   if (Platform.OS !== 'web') return null;
 
@@ -29,13 +31,15 @@ export function WebTopBar() {
         <Text style={styles.muted}>Workspace  /  </Text>
         <Text style={styles.title}>{titleFor(pathname)}</Text>
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.push('/add-transaction')}
-        style={({ pressed }) => [styles.add, pressed && styles.pressed]}
-      >
-        <Text style={styles.addText}>+ Add transaction</Text>
-      </Pressable>
+      {manualEntry ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/add-transaction')}
+          style={({ pressed }) => [styles.add, pressed && styles.pressed]}
+        >
+          <Text style={styles.addText}>+ Add transaction</Text>
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Account and settings"

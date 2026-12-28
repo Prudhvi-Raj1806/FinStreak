@@ -1,9 +1,12 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { usePreference } from '@/data/preferences';
 
-/** The Flutter app's green add button, floating above the bottom bar's right edge. */
+/** The Flutter app's green add button, floating above the bottom bar's right edge. Hidden when Manual Entry is off in Settings. */
 export function AddFab() {
+  const manualEntry = usePreference('manualEntry') === 'true';
+  if (!manualEntry) return null;
   return (
     <Pressable
       onPress={() => router.push('/add-transaction')}

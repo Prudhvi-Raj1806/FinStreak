@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import { askForBiometrics, biometricsReady } from '@/auth/biometrics';
 import { makePinRecord, pinMatches, type Digest, type PinRecord } from '@/auth/pin';
 import { NO_ATTEMPTS, afterFailure, retryInMs, type AttemptState } from '@/auth/pin-lockout';
 import { PinPad } from '@/ui/PinPad';
@@ -26,6 +27,10 @@ export interface PinLockApi {
   removePin: (current: string) => Promise<boolean>;
   /** Unlocks after checking the PIN. */
   unlock: (pin: string) => Promise<boolean>;
+  /** A fingerprint or face can unlock the app in place of the PIN. */
+  biometric: boolean;
+  /** Turns biometric unlock on or off. Returns a problem to show, or null when done. */
+  setBiometric: (on: boolean) => Promise<string | null>;
 }
 
 const digest: Digest = (text) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
@@ -36,6 +41,10 @@ function keyFor(uid: string): string {
 
 function attemptsKeyFor(uid: string): string {
   return `finstreak:pin-attempts:${uid}`;
+}
+
+function biometricKeyFor(uid: string): string {
+  return `finstreak:biometric:${uid}`;
 }
 
 function randomSalt(): string {
@@ -52,6 +61,8 @@ const NO_PIN: PinLockApi = {
   changePin: async () => false,
   removePin: async () => false,
   unlock: async () => false,
+  biometric: false,
+  setBiometric: async () => 'Biometric unlock is not available.',
 };
 
 const PinLockContext = createContext<PinLockApi>(NO_PIN);
@@ -70,6 +81,9 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
   const [locked, setLocked] = useState(false);
   const [attempts, setAttempts] = useState<AttemptState>(NO_ATTEMPTS);
   const [now, setNow] = useState(() => Date.now());
+  const [biometric, setBiometricOn] = useState(false);
+  // The system's fingerprint or face prompt can make the app inactive, which must not lock it again.
+  const prompting = useRef(false);
 
   // While locked out, refresh the clock once a second so the wait on screen counts down.
   useEffect(() => {
@@ -80,9 +94,10 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
 
   useEffect(() => {
     let alive = true;
-    AsyncStorage.getItem(keyFor(uid))
-      .then((raw) => {
+    AsyncStorage.multiGet([keyFor(uid), biometricKeyFor(uid)])
+      .then(([[, raw], [, bio]]) => {
         if (!alive) return;
+        setBiometricOn(bio === 'true');
         const saved = raw ? (JSON.parse(raw) as PinRecord) : null;
         setRecord(saved);
         setLocked(saved !== null);
@@ -120,6 +135,7 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
   // Lock again whenever the app goes to the background.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
+      if (prompting.current) return;
       if (state === 'background' || state === 'inactive') setLocked(record !== null);
     });
     return () => sub.remove();
@@ -128,10 +144,27 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
   const save = useCallback(
     async (next: PinRecord | null) => {
       if (next) await AsyncStorage.setItem(keyFor(uid), JSON.stringify(next));
-      else await AsyncStorage.removeItem(keyFor(uid));
+      else {
+        // Biometrics stand in for the PIN, so they go with it.
+        await AsyncStorage.multiRemove([keyFor(uid), biometricKeyFor(uid)]);
+        setBiometricOn(false);
+      }
       setRecord(next);
     },
     [uid],
+  );
+
+  /** Shows the system prompt. Leaving the app while it is open still locks the app. */
+  const prompt = useCallback(
+    async (message: string): Promise<boolean> => {
+      prompting.current = true;
+      const ok = await askForBiometrics(message);
+      prompting.current = false;
+      if (AppState.currentState !== 'background') return ok;
+      setLocked(record !== null);
+      return false;
+    },
+    [record],
   );
 
   // Checks a PIN, counting wrong tries and refusing checks during a lockout.
@@ -177,21 +210,63 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
         setLocked(false);
         return true;
       },
+      biometric,
+      setBiometric: async (on) => {
+        if (on) {
+          if (!record) return 'Set a PIN first. It is the way in when your fingerprint or face does not work.';
+          if (!(await biometricsReady())) return 'Add a fingerprint or face in your phone settings, then try again.';
+          if (!(await prompt('Turn on biometric unlock'))) return 'Biometric unlock was not turned on.';
+        }
+        await AsyncStorage.setItem(biometricKeyFor(uid), String(on));
+        setBiometricOn(on);
+        return null;
+      },
     }),
-    [record, locked, save, checkPin, now, attempts],
+    [record, locked, save, checkPin, now, attempts, biometric, prompt, uid],
   );
+
+  const unlockWithBiometrics = useCallback(async () => {
+    if (await prompt('Unlock FinStreak')) setLocked(false);
+  }, [prompt]);
 
   if (!loaded) return <View style={styles.blank} />;
   return (
     <PinLockContext.Provider value={api}>
-      {locked && record ? <LockScreen onUnlock={api.unlock} retrySeconds={api.retrySeconds} /> : children}
+      {locked && record ? <LockScreen
+          onUnlock={api.unlock}
+          retrySeconds={api.retrySeconds}
+          onBiometrics={biometric ? unlockWithBiometrics : null}
+        /> : children}
     </PinLockContext.Provider>
   );
 }
 
-function LockScreen({ onUnlock, retrySeconds }: { onUnlock: (pin: string) => Promise<boolean>; retrySeconds: number }) {
+function LockScreen({
+  onUnlock,
+  retrySeconds,
+  onBiometrics,
+}: {
+  onUnlock: (pin: string) => Promise<boolean>;
+  retrySeconds: number;
+  /** Null when biometric unlock is off. */
+  onBiometrics: (() => Promise<void>) | null;
+}) {
   const styles = useStyles();
   const [error, setError] = useState<string | null>(null);
+
+  // Ask once by itself, as soon as the app is in front. After that the user asks with the button.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!onBiometrics) return;
+    const ask = () => {
+      if (asked.current || AppState.currentState !== 'active') return;
+      asked.current = true;
+      void onBiometrics();
+    };
+    ask();
+    const sub = AppState.addEventListener('change', ask);
+    return () => sub.remove();
+  }, [onBiometrics]);
   return (
     <View style={styles.screen}>
       <BrandLogo size="small" />
@@ -203,6 +278,11 @@ function LockScreen({ onUnlock, retrySeconds }: { onUnlock: (pin: string) => Pro
           setError(ok ? null : 'Wrong PIN. Try again.');
         }}
       />
+      {onBiometrics ? (
+        <Pressable accessibilityRole="button" onPress={() => void onBiometrics()} style={styles.biometric}>
+          <Text style={styles.biometricText}>Use fingerprint or face</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -215,5 +295,7 @@ const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
     title: { fontSize: 22, fontWeight: '700', color: colors.textDark, marginBottom: 8 },
+    biometric: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16 },
+    biometricText: { fontSize: 15, fontWeight: '700', color: colors.primary },
   }),
 );
