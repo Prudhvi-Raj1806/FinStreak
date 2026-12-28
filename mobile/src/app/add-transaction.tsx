@@ -1,217 +1,309 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { type TxnType } from '@/domain/activity';
 import { categoryNames } from '@/domain/categories';
-import { parseRupeesToPaise } from '@/domain/money';
+import { parseRupeesToPaise, groupIndian } from '@/domain/money';
 import { PREDEFINED_TAGS } from '@/domain/tags';
+import { bankLogoFor } from '@/ui/bankLogos';
+import { categoryStyleFor } from '@/ui/categoryCatalog';
+import { PickerSheet, type PickerOption } from '@/ui/PickerSheet';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
+
+/**
+ * The Flutter app's New Transaction screen: the Expense and Income switch, the
+ * big amount, the form card (account, category, date, tag, payee, memo), and
+ * Save. Each row opens a picker sheet.
+ */
+const GREEN = '#2E7D32';
+const RED = '#EF4444';
+const INCOME = '#22C55E';
+const DAYS_BACK = [0, 1, 2, 3];
+
+function dateLabel(daysBack: number, now: Date): string {
+  if (daysBack === 0) return 'Today';
+  if (daysBack === 1) return 'Yesterday';
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
 
 export default function AddTransactionScreen() {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { accounts, addTxn, customCategories, customTags } = useLedger();
+  const now = new Date();
+
   const [type, setType] = useState<TxnType>('expense');
   const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState(() => categoryNames('expense', customCategories)[0]);
+  const [category, setCategory] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
-  const [tagId, setTagId] = useState<string | null>(null);
+  const [daysBack, setDaysBack] = useState(0);
+  const [tagId, setTagId] = useState<string>(PREDEFINED_TAGS[0]?.id ?? '');
   const [payee, setPayee] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<'account' | 'category' | 'date' | 'tag' | null>(null);
 
+  const typeColor = type === 'income' ? INCOME : RED;
+  const amountPaise = parseRupeesToPaise(amount);
+  const canSave = amountPaise !== null && amountPaise > 0;
+  const account = accounts.find((a) => a.id === accountId) ?? null;
   const categories = categoryNames(type, customCategories);
-  const tagOptions = [
-    ...PREDEFINED_TAGS.map((t) => ({ id: t.id, label: `${t.emoji} ${t.label}` })),
-    ...customTags.map((t) => ({ id: t.id, label: `${t.emoji} ${t.label}` })),
-  ];
+  const tags = [...PREDEFINED_TAGS, ...customTags];
+  const selectedTag = tags.find((t) => t.id === tagId) ?? null;
 
   function chooseType(next: TxnType) {
+    if (next === type) return;
     setType(next);
-    setCategory(categoryNames(next, customCategories)[0]);
+    setCategory(null);
   }
 
   function save() {
-    const amountPaise = parseRupeesToPaise(amount);
-    if (amountPaise === null) {
-      setError('Enter an amount greater than zero, such as 250 or 1,250.50.');
-      return;
-    }
+    if (amountPaise === null || amountPaise <= 0) return setError('Enter an amount greater than 0');
+    if (!category) return setError('Please select a category');
+    const occurredOn = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack, now.getHours(), now.getMinutes());
     addTxn({
       type,
       amountPaise,
       category,
       payee: payee.trim(),
       accountId,
-      tagId,
-      occurredOn: new Date(),
+      tagId: tagId || null,
+      occurredOn,
     });
     goBack();
   }
 
+  const pickerOptions: Record<'account' | 'category' | 'date' | 'tag', PickerOption[]> = {
+    account: accounts.map((a) => ({
+      key: a.id,
+      label: a.name,
+      sub: a.type === 'credit_card' ? 'Credit card' : a.type === 'bank' ? 'Bank' : 'Cash',
+      logo: bankLogoFor(a.name),
+    })),
+    category: categories.map((name) => {
+      const look = categoryStyleFor(name);
+      return { key: name, label: name, icon: { name: look.icon, color: look.fg, background: look.bg } };
+    }),
+    date: DAYS_BACK.map((d) => ({ key: String(d), label: dateLabel(d, now) })),
+    tag: tags.map((t) => ({ key: t.id, label: t.label, emoji: t.emoji })),
+  };
+
+  const pickerTitle = { account: 'Account', category: 'Category', date: 'Date', tag: 'Tag' };
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => goBack()}>
-          <Text style={styles.cancel}>Cancel</Text>
+        <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
+          <Ionicons name="close" size={24} color={colors.textDark} />
         </Pressable>
-        <Text style={styles.title}>New transaction</Text>
-        <View style={{ width: 56 }} />
+        <Text style={styles.title}>New Transaction</Text>
+        <View style={styles.close} />
       </View>
 
-      <View style={styles.segment}>
-        {(['expense', 'income'] as const).map((t) => {
-          const active = t === type;
-          return (
-            <Pressable
-              key={t}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => chooseType(t)}
-              style={[styles.segmentItem, active && styles.segmentActive]}
-            >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                {t === 'expense' ? 'Expense' : 'Income'}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <View style={styles.segment}>
+          {(['expense', 'income'] as const).map((t) => {
+            const on = t === type;
+            const tone = t === 'expense' ? RED : INCOME;
+            return (
+              <Pressable
+                key={t}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() => chooseType(t)}
+                style={[styles.segmentItem, on && { backgroundColor: tone }]}
+              >
+                <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{t === 'expense' ? 'Expense' : 'Income'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.amountRow}>
+          <Text style={[styles.rupee, { color: typeColor }]}>₹</Text>
+          <TextInput
+            value={amount}
+            onChangeText={(v) => {
+              setAmount(v.replace(/[^0-9.]/g, ''));
+              setError(null);
+            }}
+            keyboardType="decimal-pad"
+            placeholder="0"
+            placeholderTextColor={typeColor}
+            style={[styles.amountInput, { color: typeColor }]}
+            accessibilityLabel="Amount in rupees"
+          />
+        </View>
+        {amountPaise !== null && amountPaise > 0 ? (
+          <Text style={[styles.preview, { color: typeColor }]}>{`₹${groupIndian(String(Math.trunc(amountPaise / 100)))}`}</Text>
+        ) : null}
+
+        <View style={styles.card}>
+          <FormRow label="Account" onPress={() => setPicker('account')} styles={styles}>
+            {account ? (
+              <View style={styles.valueRow}>
+                {bankLogoFor(account.name) ? (
+                  <Image source={bankLogoFor(account.name)!} style={styles.accountLogo} />
+                ) : null}
+                <Text style={styles.value}>{account.name}</Text>
+                <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+              </View>
+            ) : (
+              <View style={styles.valueRow}>
+                <Text style={styles.placeholder}>Select</Text>
+                <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+              </View>
+            )}
+          </FormRow>
+          <View style={styles.divider} />
+          <FormRow label="Category" onPress={() => setPicker('category')} styles={styles}>
+            <View style={styles.valueRow}>
+              <Text style={category ? styles.value : styles.placeholder}>{category ?? 'Select'}</Text>
+              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+            </View>
+          </FormRow>
+          <View style={styles.divider} />
+          <FormRow label="Date" onPress={() => setPicker('date')} styles={styles}>
+            <View style={styles.valueRow}>
+              <Ionicons name="calendar-outline" size={16} color={colors.textGray} />
+              <Text style={[styles.value, { marginLeft: 6 }]}>{dateLabel(daysBack, now)}</Text>
+              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+            </View>
+          </FormRow>
+          <View style={styles.divider} />
+          <FormRow label="Tag" onPress={() => setPicker('tag')} styles={styles}>
+            <View style={styles.valueRow}>
+              <Text style={styles.value}>{selectedTag ? `${selectedTag.emoji} ${selectedTag.label}` : 'Select'}</Text>
+              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+            </View>
+          </FormRow>
+          <View style={styles.divider} />
+          <TextInput
+            value={payee}
+            onChangeText={setPayee}
+            placeholder="Payee (e.g. Pizza Hut)"
+            placeholderTextColor="#D1D5DB"
+            style={styles.field}
+            accessibilityLabel="Payee"
+          />
+        </View>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </ScrollView>
+
+      <View style={[styles.saveBar, { paddingBottom: insets.bottom + 16 }]}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={!canSave}
+          onPress={save}
+          style={[styles.save, !canSave && styles.saveOff]}
+        >
+          <Text style={styles.saveText}>Save</Text>
+        </Pressable>
       </View>
 
-      <Text style={styles.label}>Amount (₹)</Text>
-      <TextInput
-        value={amount}
-        onChangeText={(v) => {
-          setAmount(v);
-          setError(null);
-        }}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
-        placeholderTextColor={colors.textLight}
-        style={styles.amountInput}
-        accessibilityLabel="Amount in rupees"
-      />
-
-      <Text style={styles.label}>Category</Text>
-      <View style={styles.chips}>
-        {categories.map((c) => {
-          const active = c === category;
-          return (
-            <Pressable
-              key={c}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => setCategory(c)}
-              style={[styles.chip, active && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{c}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {accounts.length > 0 ? (
-        <>
-          <Text style={styles.label}>Account</Text>
-          <View style={styles.chips}>
-            {[{ id: null, name: 'None' }, ...accounts.map((a) => ({ id: a.id, name: a.name }))].map((a) => {
-              const active = a.id === accountId;
-              return (
-                <Pressable
-                  key={a.id ?? 'none'}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  onPress={() => setAccountId(a.id)}
-                  style={[styles.chip, active && styles.chipActive]}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{a.name}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </>
+      {picker ? (
+        <PickerSheet
+          title={pickerTitle[picker]}
+          options={pickerOptions[picker]}
+          selectedKey={
+            picker === 'account'
+              ? accountId
+              : picker === 'category'
+                ? category
+                : picker === 'date'
+                  ? String(daysBack)
+                  : tagId
+          }
+          onSelect={(key) => {
+            if (picker === 'account') setAccountId(key);
+            if (picker === 'category') setCategory(key);
+            if (picker === 'date') setDaysBack(Number(key));
+            if (picker === 'tag') setTagId(key);
+          }}
+          onClose={() => setPicker(null)}
+        />
       ) : null}
+    </View>
+  );
+}
 
-      <Text style={styles.label}>Tag</Text>
-      <View style={styles.chips}>
-        {[{ id: null as string | null, label: 'No tag' }, ...tagOptions].map((t) => {
-          const active = t.id === tagId;
-          return (
-            <Pressable
-              key={t.id ?? 'none'}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => setTagId(t.id)}
-              style={[styles.chip, active && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Text style={styles.label}>Payee or note</Text>
-      <TextInput
-        value={payee}
-        onChangeText={setPayee}
-        placeholder="For example, Swiggy"
-        placeholderTextColor={colors.textLight}
-        style={styles.textInput}
-        accessibilityLabel="Payee or note"
-      />
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <Pressable accessibilityRole="button" style={styles.save} onPress={save}>
-        <Text style={styles.saveText}>Save</Text>
-      </Pressable>
-    </ScrollView>
+function FormRow({
+  label,
+  onPress,
+  children,
+  styles,
+}: {
+  label: string;
+  onPress: () => void;
+  children: React.ReactNode;
+  styles: Styles;
+}) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      {children}
+    </Pressable>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-    header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    cancel: { fontSize: 15, color: colors.textGray, fontWeight: '600' },
-    title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-    segment: { flexDirection: 'row', backgroundColor: colors.searchBg, borderRadius: 12, padding: 4 },
-    segmentItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center' },
-    segmentActive: { backgroundColor: colors.surface },
-    segmentText: { fontSize: 14, fontWeight: '700', color: colors.textGray },
-    segmentTextActive: { color: colors.primary },
-    label: { fontSize: 13, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
-    amountInput: {
-      fontSize: 32,
-      fontWeight: '800',
-      color: colors.textDark,
+    screen: { flex: 1, backgroundColor: colors.background },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 12 },
+    close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+    title: { fontFamily: FONT.bold, fontSize: 17, color: GREEN },
+    content: { paddingBottom: 16 },
+    segment: {
+      marginHorizontal: 16,
+      marginTop: 12,
+      height: 48,
+      flexDirection: 'row',
+      padding: 4,
+      borderRadius: 24,
+      borderWidth: 1,
+      borderColor: '#E5E7EB',
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
     },
-    textInput: {
-      fontSize: 16,
-      color: colors.textDark,
-      backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
+    segmentItem: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
+    segmentText: { fontFamily: FONT.bold, fontSize: 14, color: colors.textGray },
+    segmentTextOn: { color: '#FFFFFF' },
+    amountRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 18, paddingHorizontal: 24 },
+    rupee: { fontFamily: FONT.bold, fontSize: 28, marginRight: 4, opacity: 0.7 },
+    amountInput: { minWidth: 80, fontFamily: FONT.bold, fontSize: 52, textAlign: 'center', padding: 0 },
+    preview: { marginTop: 4, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 13, opacity: 0.8 },
+    card: {
+      marginTop: 18,
+      marginHorizontal: 16,
       borderRadius: 18,
-      borderWidth: 1.5,
-      borderColor: colors.chipBorder,
+      borderWidth: 1,
+      borderColor: '#E5E7EB',
       backgroundColor: colors.surface,
     },
-    chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
-    chipText: { fontSize: 13, fontWeight: '700', color: colors.chipText },
-    chipTextActive: { color: colors.white },
-    error: { color: colors.expense, fontSize: 13, marginTop: 12 },
-    save: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 16, alignItems: 'center', marginTop: 24 },
-    saveText: { color: colors.white, fontSize: 16, fontWeight: '700' },
+    row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14 },
+    rowLabel: { fontFamily: FONT.medium, fontSize: 14, color: colors.chipText },
+    valueRow: { flexDirection: 'row', alignItems: 'center' },
+    value: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
+    placeholder: { fontFamily: FONT.bold, fontSize: 14, color: '#9CA3AF' },
+    accountLogo: { width: 24, height: 24, borderRadius: 12, marginRight: 8 },
+    divider: { height: 1, marginHorizontal: 16, backgroundColor: '#F3F4F6' },
+    field: {
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      fontFamily: FONT.semibold,
+      fontSize: 14,
+      color: colors.textDark,
+    },
+    error: { marginTop: 12, marginHorizontal: 16, fontFamily: FONT.semibold, fontSize: 13, color: RED },
+    saveBar: { paddingHorizontal: 16, paddingTop: 8 },
+    save: { height: 52, borderRadius: 16, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+    saveOff: { backgroundColor: '#9CA3AF' },
+    saveText: { fontFamily: FONT.bold, fontSize: 17, color: '#FFFFFF' },
   }),
 );
+
+type Styles = ReturnType<typeof useStyles>;
