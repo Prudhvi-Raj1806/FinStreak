@@ -301,6 +301,7 @@ create table streaks (
   total_days int not null default 0 check (total_days >= 0),
   reconcile_history text[] not null default '{}',
   last_reconciled timestamptz,
+  recovery_month text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz

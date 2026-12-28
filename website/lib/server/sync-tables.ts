@@ -46,7 +46,7 @@ export const SYNC_TABLES: Readonly<Record<string, SyncTable>> = {
   },
   streaks: {
     pk: "id",
-    columns: ["id", "current_streak", "longest_streak", "total_days", "reconcile_history", "last_reconciled", ...timestamps],
+    columns: ["id", "current_streak", "longest_streak", "total_days", "reconcile_history", "last_reconciled", "recovery_month", ...timestamps],
   },
   budgets: {
     pk: "id",
