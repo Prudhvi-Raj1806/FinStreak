@@ -33,7 +33,8 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "scheme": "finstreak",
     "experiments": {

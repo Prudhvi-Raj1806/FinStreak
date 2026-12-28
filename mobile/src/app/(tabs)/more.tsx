@@ -37,6 +37,7 @@ const MORE_TOOLS: { label: string; route: string }[] = [
   { label: 'Recurring payments', route: '/recurring' },
   { label: 'Import from statement', route: '/import-statement' },
   { label: 'Import from SMS', route: '/import-sms' },
+  { label: 'Import from email', route: '/import-email' },
   { label: 'Categories', route: '/categories' },
   { label: 'Tags', route: '/tags' },
   { label: 'Savings', route: '/savings' },
