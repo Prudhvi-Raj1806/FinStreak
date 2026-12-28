@@ -43,3 +43,12 @@ export const INCOME_CATEGORIES: CategoryStyle[] = [
   { id: 'opening_balance', name: 'Opening Balance', icon: 'account-balance-wallet', bg: '#E6FAF2', fg: '#2E7D32' },
   { id: 'income_other', name: 'Other', icon: 'more-horiz', bg: '#F3F4F6', fg: '#6B7280' },
 ];
+
+const ALL: CategoryStyle[] = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES];
+const UNKNOWN: CategoryStyle = { id: 'other', name: 'Other', icon: 'more-horiz', bg: '#F3F4F6', fg: '#6B7280' };
+
+/** The colours and icon for a category, matched by name. Unknown names (the user's own) get a neutral style. */
+export function categoryStyleFor(name: string): CategoryStyle {
+  const key = name.trim().toLowerCase();
+  return ALL.find((c) => c.name.toLowerCase() === key) ?? UNKNOWN;
+}
