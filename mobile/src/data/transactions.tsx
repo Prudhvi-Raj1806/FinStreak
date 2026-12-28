@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import type { Txn } from '@/domain/activity';
 import { upsertAccount, type Account } from '@/domain/accounts';
+import { findAccount, importDraft, planImport } from '@/domain/intake';
+import type { ParsedTransaction } from '@/import/types';
 import { upsertBudget, type Budget } from '@/domain/budgets';
 import { payBill, type StoredBill } from '@/domain/recurring';
 import type { Contribution, Goal } from '@/domain/goals';
@@ -77,6 +79,11 @@ export interface Ledger {
   addTxn: (draft: Omit<Txn, 'id'>) => void;
   /** Records a transfer as two linked rows: money out of one account and into the other. */
   addTransfer: (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => void;
+  /**
+   * Saves a parsed statement, SMS or email batch. Duplicates are skipped, the
+   * bank accounts it references are created, and each row is linked to its account.
+   */
+  importParsed: (rows: ParsedTransaction[], source: string) => { saved: number; skipped: number; accountsCreated: number };
   /** The reconcile streak for this user. */
   streak: StreakState;
   /** Saves a new streak state to the sync store. */
@@ -237,6 +244,33 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       touch();
     },
     [accounts, store, touch],
+  );
+
+  const importParsed = useCallback(
+    (rows: ParsedTransaction[], source: string) => {
+      const plan = planImport(rows, txns, accounts);
+      const list = [...accounts];
+      for (const na of plan.newAccounts) {
+        const account: Account = {
+          id: newUuid(),
+          name: `${na.bankName} ${na.accountNumber}`,
+          type: na.accountType,
+          openingPaise: 0,
+          bankName: na.bankName,
+          accountNumber: na.accountNumber,
+        };
+        list.push(account);
+        writeRow(store, 'accounts', accountToRow(account));
+      }
+      for (const t of plan.fresh) {
+        const account = findAccount(list, t.bankName, t.accountNumber);
+        const txn: Txn = { ...importDraft(t, source, account?.id ?? null), id: newUuid() };
+        writeRow(store, 'transactions', transactionToRow(txn, accountNameOf(list, txn.accountId)));
+      }
+      touch();
+      return { saved: plan.fresh.length, skipped: plan.duplicates.length, accountsCreated: plan.newAccounts.length };
+    },
+    [accounts, txns, store, touch],
   );
 
   const addAccount = useCallback(
@@ -610,6 +644,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       sips,
       addTxn,
       addTransfer,
+      importParsed,
       addAccount,
       updateAccount,
       removeAccount,
@@ -667,6 +702,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       sips,
       addTxn,
       addTransfer,
+      importParsed,
       addAccount,
       updateAccount,
       removeAccount,
