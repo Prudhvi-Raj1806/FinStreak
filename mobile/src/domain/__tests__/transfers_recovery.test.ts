@@ -1,4 +1,4 @@
-import { monthTotals, signedPaise, type Txn } from '../activity';
+import { linkedIds, monthTotals, signedPaise, type Txn } from '../activity';
 import { monthTotal } from '../insights';
 import { accountsState, type Account } from '../accounts';
 import {
@@ -64,6 +64,22 @@ describe('transfers', () => {
     expect(summary.incomePaise).toBe(0);
     expect(summary.expensePaise).toBe(0);
     expect(summary.openingPaise).toBe(bank.openingPaise + wallet.openingPaise);
+  });
+});
+
+describe('rows deleted with a transaction', () => {
+  const on = NOON(2026, 12, 10);
+  const rows = [
+    txn('food', 'expense', 100, 'bank', on),
+    txn('out', 'transfer_out', 200, 'bank', on, 'r1'),
+    txn('in', 'transfer_in', 200, 'wallet', on, 'r1'),
+    txn('other', 'transfer_out', 200, 'bank', on, 'r2'),
+  ];
+
+  it('are only its own for an expense, and both sides for a transfer', () => {
+    expect(linkedIds(rows, 'food')).toEqual(['food']);
+    expect(linkedIds(rows, 'in')).toEqual(['out', 'in']);
+    expect(linkedIds(rows, 'missing')).toEqual([]);
   });
 });
 

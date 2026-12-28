@@ -20,6 +20,17 @@ describe('quickAddFromText', () => {
   it('leaves the account empty when the text names no known bank', () => {
     const draft = quickAddFromText('Rs.250 spent at SWIGGY on 10-07-26', ACCOUNTS);
     expect(draft?.accountId).toBeNull();
+    expect(draft?.newBank).toBeNull();
+  });
+
+  it('names the bank to add when the user has no account there', () => {
+    const draft = quickAddFromText('Rs.250 debited from your ICICI Bank A/c XX7169 towards SWIGGY', ACCOUNTS);
+    expect(draft?.accountId).toBeNull();
+    expect(draft?.newBank).toEqual({ name: 'ICICI Bank', accountNumber: 'XX7169' });
+  });
+
+  it('offers no new bank when the account is already there', () => {
+    expect(quickAddFromText('Rs.250 debited from your HDFC account XX0229 towards SWIGGY', ACCOUNTS)?.newBank).toBeNull();
   });
 
   it('returns null for text that holds no transaction', () => {

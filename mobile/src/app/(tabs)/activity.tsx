@@ -4,13 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { ACTIVITY_FILTERS, monthLabel, type Txn } from '@/domain/activity';
-import type { RecurringBill } from '@/domain/recurring';
+import { recurringCards, type RecurringCardItem } from '@/domain/recurring';
 import { usePremium } from '@/premium/usePremium';
 import { ACTIVITY_AI_ALERTS, AI_ALERT_STYLE, type AiAlert } from '@/ai/alerts';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { AddFab } from '@/ui/AddFab';
+import { TransactionDetailSheet } from '@/ui/TransactionDetailSheet';
 import { MerchantSectionHeader, MerchantTransactionRow, formatTxDate } from '@/ui/MerchantRow';
 
 /** The premium filter chips, as the Flutter app shows them to paying users. */
@@ -29,6 +30,7 @@ export default function ActivityScreen() {
   const { txns, accounts, bills } = useLedger();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const filters = premium ? PREMIUM_FILTERS : [...ACTIVITY_FILTERS];
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
@@ -38,8 +40,8 @@ export default function ActivityScreen() {
     [txns],
   );
   const recurring = useMemo(
-    () => bills.filter((b) => b.active).sort((a, b) => a.nextDue.getTime() - b.nextDue.getTime()),
-    [bills],
+    () => recurringCards(bills, txns, (id) => (id ? (accountName.get(id) ?? '') : '')),
+    [bills, txns, accountName],
   );
   // applyFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
   const rows = useMemo(
@@ -94,7 +96,7 @@ export default function ActivityScreen() {
         renderItem={({ item }) => {
           if (item.kind === 'month') return <MerchantSectionHeader label={item.label} />;
           if (item.kind === 'alert') return <AiAlertRow alert={item.alert} />;
-          if (item.kind === 'recurring') return <RecurringSection bills={recurring} />;
+          if (item.kind === 'recurring') return <RecurringSection cards={recurring} />;
           if (item.txn.type === 'transfer_out') {
             // One row per transfer: "From → To", with the paired transfer_in row hidden.
             const from = item.txn.accountId ? (accountName.get(item.txn.accountId) ?? '') : '';
@@ -108,6 +110,7 @@ export default function ActivityScreen() {
                 isIncome={false}
                 date={item.txn.occurredOn}
                 logo={bankLogoFor(from)}
+                onPress={() => setOpenId(item.txn.id)}
               />
             );
           }
@@ -120,6 +123,7 @@ export default function ActivityScreen() {
               isIncome={item.txn.type === 'income'}
               date={item.txn.occurredOn}
               logo={bankLogoFor(account)}
+              onPress={() => setOpenId(item.txn.id)}
             />
           );
         }}
@@ -128,6 +132,8 @@ export default function ActivityScreen() {
       />
 
       <AddFab />
+
+      {openId ? <TransactionDetailSheet id={openId} onClose={() => setOpenId(null)} /> : null}
     </View>
   );
 }
@@ -138,6 +144,8 @@ type Row =
   | { kind: 'alert'; key: string; alert: AiAlert }
   | { kind: 'recurring'; key: string };
 
+const CATEGORY_CHIPS = ['Food', 'Travel', 'EMI', 'Shopping'];
+
 /** Newest first, filtered by the chip and the search text. */
 function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[] {
   const q = query.trim().toLowerCase();
@@ -147,8 +155,9 @@ function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[]
       if (filter === 'All') return true;
       if (filter === 'Income') return t.type === 'income';
       if (filter === 'Expenses') return t.type === 'expense';
-      if ((ACTIVITY_FILTERS as readonly string[]).includes(filter)) return t.category === filter;
-      return true; // Pending, Premium Alerts and Custom show everything, as in the Flutter app.
+      // "Food" has to catch "Food & Drink", so the chip matches part of the category name.
+      if (CATEGORY_CHIPS.includes(filter)) return t.category.includes(filter);
+      return true; // Others, Pending, Premium Alerts and Custom show everything, as in the Flutter app.
     })
     .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))
     .sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime());
@@ -216,32 +225,26 @@ function AiAlertRow({ alert }: { alert: AiAlert }) {
 }
 
 const BRAND_COLORS = ['#EF4444', '#22C55E', '#3B82F6', '#7C3AED', '#F59E0B', '#14B8A6'];
-const FREQUENCY_LABEL: Record<RecurringBill['frequency'], string> = {
-  weekly: 'Weekly',
-  monthly: 'Monthly',
-  quarterly: 'Quarterly',
-  yearly: 'Yearly',
-};
 
-/** The "Recurring Payments" cards under the list, from the active recurring bills. */
-function RecurringSection({ bills }: { bills: RecurringBill[] }) {
+/** The "Recurring Payments" cards under the list, from recurring bills and imported auto-debits. */
+function RecurringSection({ cards }: { cards: RecurringCardItem[] }) {
   const styles = useStyles();
   return (
     <View style={styles.recurring}>
       <Text style={styles.recurringTitle}>Recurring Payments</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.recurringRow}>
-        {bills.map((bill) => (
-          <RecurringCard key={bill.id} bill={bill} />
+        {cards.map((card) => (
+          <RecurringCard key={card.key} card={card} />
         ))}
       </ScrollView>
     </View>
   );
 }
 
-function RecurringCard({ bill }: { bill: RecurringBill }) {
+function RecurringCard({ card }: { card: RecurringCardItem }) {
   const styles = useStyles();
-  const brand = BRAND_COLORS[bill.name.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) % BRAND_COLORS.length];
-  const initial = bill.name.trim()[0]?.toUpperCase() ?? '?';
+  const brand = BRAND_COLORS[card.name.split('').reduce((sum, c) => sum + c.charCodeAt(0), 0) % BRAND_COLORS.length];
+  const initial = card.name.trim()[0]?.toUpperCase() ?? '?';
   return (
     <View style={styles.recurringCard}>
       <View style={styles.recurringHead}>
@@ -249,14 +252,14 @@ function RecurringCard({ bill }: { bill: RecurringBill }) {
           <Text style={[styles.recurringInitial, { color: brand }]}>{initial}</Text>
         </View>
         <Text style={styles.recurringName} numberOfLines={1}>
-          {bill.name}
+          {card.name}
         </Text>
       </View>
       <Text style={styles.recurringDescription} numberOfLines={2}>
-        {`Recurring · ${FREQUENCY_LABEL[bill.frequency]}`}
+        {card.description}
       </Text>
       <Text style={styles.recurringLabel}>Next payment</Text>
-      <Text style={styles.recurringValue}>{formatTxDate(bill.nextDue)}</Text>
+      <Text style={styles.recurringValue}>{card.nextDue ? formatTxDate(card.nextDue) : 'Monthly'}</Text>
     </View>
   );
 }

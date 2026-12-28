@@ -53,6 +53,14 @@ export function isMoneyIn(t: Pick<Txn, 'type'>): boolean {
   return t.type === 'income' || t.type === 'transfer_in';
 }
 
+/** The rows to remove with transaction `id`: the row itself, or both rows of a transfer. */
+export function linkedIds(txns: readonly Txn[], id: string): string[] {
+  const txn = txns.find((t) => t.id === id);
+  if (!txn) return [];
+  if (!txn.transferRef) return [id];
+  return txns.filter((t) => t.transferRef === txn.transferRef).map((t) => t.id);
+}
+
 export const ACTIVITY_FILTERS = ['All', 'Food', 'Travel', 'EMI', 'Shopping', 'Others'] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 

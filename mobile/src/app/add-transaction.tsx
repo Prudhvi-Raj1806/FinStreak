@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { accountsState, type Account } from '@/domain/accounts';
+import type { Txn } from '@/domain/activity';
+import { classifyMerchant } from '@/domain/categoryClassifier';
 import { categoryNames } from '@/domain/categories';
 import { parseRupeesToPaise, groupIndian } from '@/domain/money';
 import { PREDEFINED_TAGS } from '@/domain/tags';
@@ -13,6 +16,7 @@ import { PickerSheet, type PickerOption } from '@/ui/PickerSheet';
 import { CalendarSheet } from '@/ui/CalendarSheet';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
+import { notify } from '@/ui/confirm';
 import { goBack } from '@/ui/nav';
 import { quickAddFromText } from '@/import/quickAdd';
 
@@ -20,11 +24,13 @@ import { quickAddFromText } from '@/import/quickAdd';
  * The Flutter app's New Transaction screen: the Expense, Income and Transfer
  * switch, the big amount, the form card, and Save. A transfer moves money from
  * one account to another and has no category, tag or payee. Each row opens a
- * picker sheet, and the date opens a calendar.
+ * picker sheet, and the date opens a calendar. Opened with an `id`, it edits
+ * that transaction instead.
  */
 const GREEN = '#2E7D32';
 const RED = '#EF4444';
 const INCOME = '#22C55E';
+const TRANSFER = '#1565C0';
 
 type Mode = 'expense' | 'income' | 'transfer';
 const MODES: readonly Mode[] = ['expense', 'income', 'transfer'];
@@ -41,26 +47,52 @@ function dateLabel(date: Date, now: Date): string {
 
 export default function AddTransactionScreen() {
   const styles = useStyles();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { txns } = useLedger();
+  if (!id) return <TransactionForm editing={null} />;
+
+  const editing = txns.find((t) => t.id === id && !t.transferRef);
+  if (editing) return <TransactionForm key={editing.id} editing={editing} />;
+  return (
+    <View style={[styles.screen, styles.gone]}>
+      <Text style={styles.goneText}>This transaction is no longer here.</Text>
+      <Pressable accessibilityRole="button" onPress={goBack} style={[styles.save, styles.goneButton]}>
+        <Text style={styles.saveText}>Go back</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Rupees as the amount box takes them: whole when there are no paise. */
+function amountText(paise: number): string {
+  return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
+}
+
+function TransactionForm({ editing }: { editing: Txn | null }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { accounts, addTxn, addTransfer, customCategories, customTags, txns } = useLedger();
+  const { accounts, addTxn, addBankAccount, addTransfer, customCategories, customTags, txns, updateTxn } = useLedger();
   const now = new Date();
 
-  const [mode, setMode] = useState<Mode>('expense');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState<string | null>(null);
-  const [accountId, setAccountId] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>(editing?.type === 'income' ? 'income' : 'expense');
+  const [amount, setAmount] = useState(editing ? amountText(editing.amountPaise) : '');
+  const [category, setCategory] = useState<string | null>(editing?.category ?? null);
+  // Until the user picks a category, the payee they type chooses it.
+  const [categoryPicked, setCategoryPicked] = useState(editing !== null);
+  const [accountId, setAccountId] = useState<string | null>(editing?.accountId ?? null);
   const [fromId, setFromId] = useState<string | null>(null);
   const [toId, setToId] = useState<string | null>(null);
-  const [date, setDate] = useState<Date>(() => new Date());
+  const [date, setDate] = useState<Date>(() => editing?.occurredOn ?? new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [tagId, setTagId] = useState<string>(PREDEFINED_TAGS[0]?.id ?? '');
-  const [payee, setPayee] = useState('');
-  const [memo, setMemo] = useState('');
+  const [tagId, setTagId] = useState<string>(editing ? (editing.tagId ?? '') : (PREDEFINED_TAGS[0]?.id ?? ''));
+  const [payee, setPayee] = useState(editing?.payee ?? '');
+  const [memo, setMemo] = useState(editing?.memo ?? '');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [quickText, setQuickText] = useState('');
   const [picker, setPicker] = useState<'account' | 'from' | 'to' | 'category' | 'tag' | null>(null);
 
-  const typeColor = mode === 'income' ? INCOME : mode === 'transfer' ? GREEN : RED;
+  const typeColor = mode === 'income' ? INCOME : mode === 'transfer' ? TRANSFER : RED;
   const amountPaise = parseRupeesToPaise(amount);
   const canSave = amountPaise !== null && amountPaise > 0;
   const account = accounts.find((a) => a.id === accountId) ?? null;
@@ -83,37 +115,56 @@ export default function AddTransactionScreen() {
     setDate(draft.date);
     setPayee(draft.merchant ?? '');
     setCategory(draft.category);
-    if (draft.accountId) setAccountId(draft.accountId);
+    setCategoryPicked(false);
     setError(null);
+    setNotice('Filled from text. Review it, then save.');
+    if (draft.accountId) {
+      setAccountId(draft.accountId);
+    } else if (draft.newBank) {
+      setAccountId(addBankAccount(draft.newBank.name, draft.newBank.accountNumber));
+      setNotice(`Filled from text, and added ${draft.newBank.name} to your accounts. Review it, then save.`);
+    }
   }
 
   function chooseMode(next: Mode) {
     if (next === mode) return;
     setMode(next);
     setCategory(null);
+    setCategoryPicked(false);
     setError(null);
+    if (next === 'transfer' && !fromId) setFromId(accounts[0]?.id ?? null);
+  }
+
+  /** Picks a category from the payee ("Swiggy" gives Food & Drink) until the user picks one by hand. */
+  function changePayee(value: string) {
+    setPayee(value);
+    if (categoryPicked || mode === 'transfer') return;
+    const match = classifyMerchant(value, mode);
+    if (match) setCategory(match.name);
   }
 
   function save() {
     if (amountPaise === null || amountPaise <= 0) return setError('Enter an amount greater than 0');
-    const occurredOn = new Date(date.getFullYear(), date.getMonth(), date.getDate(), now.getHours(), now.getMinutes());
+    // An edited transaction keeps its time of day, also when its date changes.
+    const clock = editing?.occurredOn ?? now;
+    const occurredOn = new Date(date.getFullYear(), date.getMonth(), date.getDate(), clock.getHours(), clock.getMinutes(), clock.getSeconds());
 
     if (mode === 'transfer') {
       if (!fromId || !fromAccount) return setError('Please select a "From" account');
       if (!toId || !toAccount) return setError('Please select a "To" account');
       if (fromId === toId) return setError('From and To accounts cannot be the same');
       const from = balances.find((s) => s.account.id === fromId);
-      // A credit card's balance is what it owes, so only cash and bank accounts need funds.
-      if (from && from.account.type !== 'credit_card' && from.currentPaise < amountPaise) {
-        return setError(`Insufficient balance in ${from.account.name}`);
-      }
       addTransfer({ fromAccountId: fromId, toAccountId: toId, amountPaise, occurredOn, memo: memo.trim() });
       goBack();
+      // A warning only, as in the Flutter app. A credit card's balance is what it owes, so it needs no funds.
+      if (from && from.account.type !== 'credit_card' && from.currentPaise < amountPaise) {
+        notify(`Insufficient balance in ${from.account.name}`, 'The transfer was saved. The account now shows a negative balance.');
+      }
       return;
     }
 
     if (!category) return setError('Please select a category');
-    addTxn({
+    const fields = {
       type: mode,
       amountPaise,
       category,
@@ -122,7 +173,9 @@ export default function AddTransactionScreen() {
       tagId: tagId || null,
       occurredOn,
       memo: memo.trim(),
-    });
+    };
+    if (editing) updateTxn(editing.id, fields);
+    else addTxn(fields);
     goBack();
   }
 
@@ -136,7 +189,7 @@ export default function AddTransactionScreen() {
   const pickerOptions: Record<'account' | 'from' | 'to' | 'category' | 'tag', PickerOption[]> = {
     account: accountOptions,
     from: accountOptions,
-    to: accountOptions,
+    to: accountOptions.filter((o) => o.key !== fromId),
     category: categories.map((name) => {
       const look = categoryStyleFor(name);
       return { key: name, label: name, icon: { name: look.icon, color: look.fg, background: look.bg } };
@@ -152,9 +205,15 @@ export default function AddTransactionScreen() {
   function onPick(key: string) {
     setError(null);
     if (picker === 'account') setAccountId(key);
-    if (picker === 'from') setFromId(key);
+    if (picker === 'from') {
+      setFromId(key);
+      if (toId === key) setToId(null);
+    }
     if (picker === 'to') setToId(key);
-    if (picker === 'category') setCategory(key);
+    if (picker === 'category') {
+      setCategory(key);
+      setCategoryPicked(true);
+    }
     if (picker === 'tag') setTagId(key);
   }
 
@@ -199,15 +258,16 @@ export default function AddTransactionScreen() {
         <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Close" style={styles.close}>
           <Ionicons name="close" size={24} color={colors.textDark} />
         </Pressable>
-        <Text style={styles.title}>New Transaction</Text>
+        <Text style={styles.title}>{editing ? 'Edit Transaction' : 'New Transaction'}</Text>
         <View style={styles.close} />
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.segment}>
-          {MODES.map((m) => {
+          {/* A transfer is two linked rows, so an expense or income cannot be edited into one. */}
+          {MODES.filter((m) => !editing || m !== 'transfer').map((m) => {
             const on = m === mode;
-            const tone = m === 'expense' ? RED : m === 'income' ? INCOME : GREEN;
+            const tone = m === 'expense' ? RED : m === 'income' ? INCOME : TRANSFER;
             return (
               <Pressable
                 key={m}
@@ -239,29 +299,6 @@ export default function AddTransactionScreen() {
         </View>
         {amountPaise !== null && amountPaise > 0 ? (
           <Text style={[styles.preview, { color: typeColor }]}>{`₹${groupIndian(String(Math.trunc(amountPaise / 100)))}`}</Text>
-        ) : null}
-
-        {mode !== 'transfer' ? (
-          <View style={styles.quick}>
-            <Text style={styles.quickTitle}>Quick add from text</Text>
-            <TextInput
-              value={quickText}
-              onChangeText={setQuickText}
-              multiline
-              placeholder={'Paste a bank SMS, e.g. "Rs.250 spent at SWIGGY on 10-07-26"'}
-              placeholderTextColor="#B0B7C3"
-              style={styles.quickInput}
-              accessibilityLabel="Bank message to read"
-            />
-            <Pressable
-              accessibilityRole="button"
-              disabled={quickText.trim() === ''}
-              onPress={autoFill}
-              style={[styles.quickButton, quickText.trim() === '' && styles.quickButtonOff]}
-            >
-              <Text style={styles.quickButtonText}>Auto-fill</Text>
-            </Pressable>
-          </View>
         ) : null}
 
         {mode === 'transfer' ? (
@@ -302,7 +339,7 @@ export default function AddTransactionScreen() {
             <View style={styles.divider} />
             <TextInput
               value={payee}
-              onChangeText={setPayee}
+              onChangeText={changePayee}
               placeholder="Payee (e.g. Pizza Hut)"
               placeholderTextColor="#D1D5DB"
               style={styles.field}
@@ -313,7 +350,30 @@ export default function AddTransactionScreen() {
           </View>
         )}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {mode !== 'transfer' && !editing ? (
+          <View style={styles.quick}>
+            <Text style={styles.quickTitle}>✨ Quick add from text</Text>
+            <TextInput
+              value={quickText}
+              onChangeText={setQuickText}
+              multiline
+              placeholder={'Paste a bank SMS, e.g. "Rs.250 spent at SWIGGY on 10-07-26"'}
+              placeholderTextColor="#B0B7C3"
+              style={styles.quickInput}
+              accessibilityLabel="Bank message to read"
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={quickText.trim() === ''}
+              onPress={autoFill}
+              style={[styles.quickButton, quickText.trim() === '' && styles.quickButtonOff]}
+            >
+              <Text style={styles.quickButtonText}>Auto-fill</Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        {error ? <Text style={styles.error}>{error}</Text> : notice ? <Text style={styles.notice}>{notice}</Text> : null}
       </ScrollView>
 
       <View style={[styles.saveBar, { paddingBottom: insets.bottom + 16 }]}>
@@ -338,7 +398,7 @@ export default function AddTransactionScreen() {
       ) : null}
 
       {calendarOpen ? (
-        <CalendarSheet value={date} max={now} onChange={setDate} onClose={() => setCalendarOpen(false)} />
+        <CalendarSheet value={date} max={new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())} onChange={setDate} onClose={() => setCalendarOpen(false)} />
       ) : null}
     </View>
   );
@@ -411,9 +471,13 @@ const useStyles = makeStyles(() =>
       color: colors.textDark,
     },
     error: { marginTop: 12, marginHorizontal: 16, fontFamily: FONT.semibold, fontSize: 13, color: RED },
+    notice: { marginTop: 12, marginHorizontal: 16, fontFamily: FONT.semibold, fontSize: 13, color: GREEN },
+    gone: { alignItems: 'center', justifyContent: 'center', padding: 24 },
+    goneText: { fontFamily: FONT.semibold, fontSize: 15, color: colors.textDark },
+    goneButton: { marginTop: 16, alignSelf: 'stretch' },
     quick: { marginTop: 16, marginHorizontal: 16, padding: 14, borderRadius: 18, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: colors.surface, gap: 8 },
     quickTitle: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
-    quickInput: { minHeight: 64, padding: 12, borderRadius: 12, backgroundColor: '#F7FAF4', fontFamily: FONT.medium, fontSize: 13, color: colors.textDark, textAlignVertical: 'top' },
+    quickInput: { minHeight: 64, padding: 12, borderRadius: 12, backgroundColor: colors.background, fontFamily: FONT.medium, fontSize: 13, color: colors.textDark, textAlignVertical: 'top' },
     quickButton: { height: 42, borderRadius: 12, borderWidth: 1, borderColor: GREEN, alignItems: 'center', justifyContent: 'center' },
     quickButtonOff: { borderColor: '#9CA3AF' },
     quickButtonText: { fontFamily: FONT.bold, fontSize: 14, color: GREEN },

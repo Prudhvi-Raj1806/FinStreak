@@ -1,5 +1,14 @@
 import { Alert, Platform } from 'react-native';
 
+/** Shows a short message with one button to close it. Uses the browser dialog on web. */
+export function notify(title: string, message: string): void {
+  if (Platform.OS === 'web') {
+    if (typeof window !== 'undefined') window.alert(`${title}\n\n${message}`);
+    return;
+  }
+  Alert.alert(title, message);
+}
+
 /**
  * Asks the user to confirm a destructive action. Resolves true only if they
  * press the confirm button. Uses the browser dialog on web, where Alert does nothing.

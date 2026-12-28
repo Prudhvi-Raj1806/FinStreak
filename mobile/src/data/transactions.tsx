@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
-import type { Txn } from '@/domain/activity';
+import { linkedIds, type Txn } from '@/domain/activity';
 import { upsertAccount, type Account } from '@/domain/accounts';
 import { findAccount, importDraft, planImport } from '@/domain/intake';
 import type { ParsedTransaction } from '@/import/types';
@@ -77,6 +77,10 @@ export interface Ledger {
   holdings: StoredHolding[];
   sips: StoredSip[];
   addTxn: (draft: Omit<Txn, 'id'>) => void;
+  /** Saves changes to a transaction. Fields that are not passed, such as where it was imported from, are kept. */
+  updateTxn: (id: string, changes: Partial<Omit<Txn, 'id'>>) => void;
+  /** Deletes a transaction. For a transfer, both of its rows go. */
+  removeTxn: (id: string) => void;
   /** Records a transfer as two linked rows: money out of one account and into the other. */
   addTransfer: (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => void;
   /**
@@ -90,6 +94,8 @@ export interface Ledger {
   saveStreak: (next: StreakState) => void;
   /** Returns true when the balance was merged into an existing account. */
   addAccount: (draft: Omit<Account, 'id'>) => boolean;
+  /** Adds an empty bank account for a bank named in a pasted message, and returns its id. */
+  addBankAccount: (bankName: string, accountNumber: string | null) => string;
   /** Saves the name, type and opening balance of an existing account. */
   updateAccount: (id: string, changes: Omit<Account, 'id'>) => void;
   /** Removes an account. Its transactions stay in the ledger. */
@@ -224,6 +230,31 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
     [accounts, store, touch],
   );
 
+  const updateTxn = useCallback(
+    (id: string, changes: Partial<Omit<Txn, 'id'>>) => {
+      const before = txns.find((t) => t.id === id);
+      const stored = store.get('transactions', id);
+      if (!before || !stored) return;
+      const next: Txn = { ...before, ...changes, id };
+      // The account may have been removed since. Its name is still on the stored row, so keep it.
+      const accountName =
+        next.accountId === before.accountId
+          ? accountNameOf(accounts, next.accountId) || String(stored.row.account_name ?? '')
+          : accountNameOf(accounts, next.accountId);
+      writeRow(store, 'transactions', { ...stored.row, ...transactionToRow(next, accountName) });
+      touch();
+    },
+    [accounts, txns, store, touch],
+  );
+
+  const removeTxn = useCallback(
+    (id: string) => {
+      for (const rowId of linkedIds(txns, id)) removeRow(store, 'transactions', rowId);
+      touch();
+    },
+    [txns, store, touch],
+  );
+
   const addTransfer = useCallback(
     (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => {
       const ref = newUuid();
@@ -286,6 +317,17 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       return result.merged;
     },
     [accounts, store, touch],
+  );
+
+  const addBankAccount = useCallback(
+    (bankName: string, accountNumber: string | null) => {
+      const id = newUuid();
+      const name = accountNumber ? `${bankName} ${accountNumber}` : bankName;
+      writeRow(store, 'accounts', accountToRow({ id, name, type: 'bank', openingPaise: 0, bankName, accountNumber }));
+      touch();
+      return id;
+    },
+    [store, touch],
   );
 
   const updateAccount = useCallback(
@@ -643,9 +685,12 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       holdings,
       sips,
       addTxn,
+      updateTxn,
+      removeTxn,
       addTransfer,
       importParsed,
       addAccount,
+      addBankAccount,
       updateAccount,
       removeAccount,
       saveBudget,
@@ -701,9 +746,12 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       holdings,
       sips,
       addTxn,
+      updateTxn,
+      removeTxn,
       addTransfer,
       importParsed,
       addAccount,
+      addBankAccount,
       updateAccount,
       removeAccount,
       saveBudget,

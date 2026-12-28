@@ -13,27 +13,38 @@ export interface QuickAddDraft {
   merchant: string | null;
   date: Date;
   category: string;
-  /** The account the message names, or null when none is recognised. */
+  /** The user's account at the bank the message names, or null when there is none. */
   accountId: string | null;
+  /** The bank the message names when the user has no account there yet, so one can be added. */
+  newBank: { name: string; accountNumber: string | null } | null;
 }
 
-/** Bank keywords found in free text, mapped to the bank name an account is stored under. */
-const BANK_KEYWORDS: [string, string][] = [
-  ['state bank', 'state bank'], ['sbi', 'state bank'], ['hdfc', 'hdfc'], ['icici', 'icici'],
-  ['axis', 'axis'], ['kotak', 'kotak'], ['idfc', 'idfc'], ['indusind', 'indusind'],
-  ['yes bank', 'yes bank'], ['canara', 'canara'], ['bank of baroda', 'baroda'],
-  ['union bank', 'union bank'], ['punjab national', 'punjab national'], ['bank of india', 'bank of india'],
-  ['indian overseas', 'indian overseas'], ['hsbc', 'hsbc'],
+/**
+ * Bank keywords found in free text, and the bank's full name. As in the APK, the
+ * order matters: a short code never hides a longer phrase.
+ */
+const BANK_NAMES: [string, string][] = [
+  ['state bank', 'State Bank of India'], ['sbi', 'State Bank of India'],
+  ['hdfc', 'HDFC Bank'], ['icici', 'ICICI Bank'], ['axis', 'Axis Bank'], ['kotak', 'Kotak Mahindra Bank'],
+  ['yes bank', 'YES Bank'], ['idbi', 'IDBI Bank'], ['canara', 'Canara Bank'],
+  ['punjab national', 'Punjab National Bank'], ['pnb', 'Punjab National Bank'],
+  ['bank of baroda', 'Bank of Baroda'], ['union bank', 'Union Bank of India'], ['indusind', 'IndusInd Bank'],
+  ['idfc', 'IDFC First Bank'], ['federal', 'Federal Bank'], ['rbl', 'RBL Bank'], ['bank of india', 'Bank of India'],
+  ['indian bank', 'Indian Bank'], ['central bank', 'Central Bank of India'],
+  ['indian overseas', 'Indian Overseas Bank'], ['hsbc', 'HSBC'],
 ];
 
-/** The account whose bank (or name) carries the bank the text names. */
-export function accountForText(text: string, accounts: readonly Account[]): string | null {
+/** The bank a message names, and the user's account there when they have one. */
+export function bankInText(text: string, accounts: readonly Account[]): { name: string; accountId: string | null } | null {
   const lower = text.toLowerCase();
-  const hit = BANK_KEYWORDS.find(([kw]) => lower.includes(kw));
+  const hit = BANK_NAMES.find(([keyword]) => lower.includes(keyword));
   if (!hit) return null;
-  const bank = hit[1];
-  const match = accounts.find((a) => (a.bankName ?? a.name).toLowerCase().includes(bank));
-  return match ? match.id : null;
+  const [keyword, name] = hit;
+  const match = accounts.find((a) => {
+    const hay = `${a.name} ${a.bankName ?? ''}`.toLowerCase();
+    return hay.includes(name.toLowerCase()) || hay.includes(keyword);
+  });
+  return { name, accountId: match ? match.id : null };
 }
 
 /** Reads a pasted message into a draft, or null when it holds no transaction. */
@@ -44,6 +55,7 @@ export function quickAddFromText(text: string, accounts: readonly Account[], now
   const parsed = parseSms({ body: trimmed, sender: '', smsId: '', date: now });
   if (!parsed || parsed.amount <= 0) return null;
 
+  const bank = bankInText(trimmed, accounts);
   const matched = classifyMerchant(parsed.merchant, parsed.type);
   return {
     amount: parsed.amount,
@@ -52,6 +64,7 @@ export function quickAddFromText(text: string, accounts: readonly Account[], now
     date: parsed.date,
     // A person-to-person transfer has no merchant category. Fall back to Other, or Income Other.
     category: matched ? matched.name : 'Other',
-    accountId: accountForText(trimmed, accounts),
+    accountId: bank?.accountId ?? null,
+    newBank: bank && !bank.accountId ? { name: bank.name, accountNumber: parsed.accountNumber || null } : null,
   };
 }

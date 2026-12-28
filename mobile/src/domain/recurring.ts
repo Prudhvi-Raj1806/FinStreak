@@ -95,3 +95,47 @@ export function payBill(bill: StoredBill, today: Date): BillPayment {
         };
   return { nextDue: advanceDue(bill.nextDue, bill.frequency), expense };
 }
+
+/** One card in Activity's "Recurring Payments" row. */
+export interface RecurringCardItem {
+  key: string;
+  name: string;
+  description: string;
+  /** The date of the next payment, or null when only past debits are known. */
+  nextDue: Date | null;
+}
+
+const FREQUENCY_LABEL: Record<RecurringFrequency, string> = {
+  weekly: 'Weekly',
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  yearly: 'Yearly',
+};
+
+/**
+ * The active bills, soonest first, then each payee with an imported EMI or
+ * auto-debit, as the Flutter app lists them. A name is shown once.
+ */
+export function recurringCards(
+  bills: readonly RecurringBill[],
+  txns: readonly Txn[],
+  accountName: (id: string | null) => string,
+): RecurringCardItem[] {
+  const cards: RecurringCardItem[] = [];
+  const seen = new Set<string>();
+  const add = (card: RecurringCardItem) => {
+    const name = card.name.trim().toLowerCase();
+    if (seen.has(name)) return;
+    seen.add(name);
+    cards.push(card);
+  };
+  for (const b of bills.filter((x) => x.active).sort((x, y) => x.nextDue.getTime() - y.nextDue.getTime())) {
+    add({ key: b.id, name: b.name, description: `Recurring · ${FREQUENCY_LABEL[b.frequency]}`, nextDue: b.nextDue });
+  }
+  for (const t of txns) {
+    if (!t.isRecurring || t.type !== 'expense') continue;
+    const account = accountName(t.accountId);
+    add({ key: t.id, name: t.payee || t.category, description: account ? `Recurring · ${account}` : 'Recurring', nextDue: null });
+  }
+  return cards;
+}
