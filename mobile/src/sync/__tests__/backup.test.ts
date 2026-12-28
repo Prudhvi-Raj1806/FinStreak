@@ -1,5 +1,8 @@
 import { applyBackup, BACKUP_COLUMNS, buildBackup, MAX_BACKUP_CHARS, parseBackup } from '../backup';
-import { liveRows, streakRowId } from '../entities';
+import { liveRows, streakRowId, streakToRow } from '../entities';
+import { transactionToRow } from '../mapping';
+import type { Txn } from '@/domain/activity';
+import { EMPTY_STREAK } from '@/domain/streak';
 import { createMemoryStore, type LocalStore } from '../store';
 
 const specs = [
@@ -180,5 +183,14 @@ describe('BACKUP_COLUMNS', () => {
     for (const [name, columns] of Object.entries(BACKUP_COLUMNS)) {
       expect(columns).toContain(pks[name] ?? 'id');
     }
+  });
+});
+
+describe('backup columns', () => {
+  it('cover every streak and transaction field the app writes', () => {
+    const streakFields = Object.keys(streakToRow(STREAK, EMPTY_STREAK));
+    expect(streakFields.filter((c) => !BACKUP_COLUMNS.streaks.includes(c))).toEqual([]);
+    const txn: Txn = { id: STREAK, type: 'expense', amountPaise: 1, category: 'Other', payee: '', accountId: null, occurredOn: new Date() };
+    expect(Object.keys(transactionToRow(txn, '')).filter((c) => !BACKUP_COLUMNS.transactions.includes(c))).toEqual([]);
   });
 });

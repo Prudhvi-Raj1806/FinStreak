@@ -51,7 +51,7 @@ export const BACKUP_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     'tag_id', 'transfer_ref', 'source_email_id', 'upi_ref', 'instrument_type', 'card_number', 'source', 'currency',
     'is_recurring', 'occurred_on', ...TIMESTAMPS,
   ],
-  streaks: ['id', 'current_streak', 'longest_streak', 'total_days', 'reconcile_history', 'last_reconciled', ...TIMESTAMPS],
+  streaks: ['id', 'current_streak', 'longest_streak', 'total_days', 'reconcile_history', 'last_reconciled', 'recovery_month', ...TIMESTAMPS],
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
