@@ -57,7 +57,7 @@ export function SignInScreen() {
           </Text>
         ) : null}
 
-        {Platform.OS === 'web' ? (
+        {session.googleAvailable ? (
           <>
             <Pressable
               accessibilityRole="button"

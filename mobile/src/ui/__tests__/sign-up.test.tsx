@@ -14,6 +14,8 @@ const mockSession = {
   displayName: 'Priya Sharma',
   photoURL: null,
   isGuest: false,
+  googleAvailable: true,
+  signInWithGoogle: jest.fn(async () => null),
   signUpWithEmail: jest.fn(async () => null),
   signInWithEmail: jest.fn(async () => null),
   updateDisplayName: jest.fn(async () => null),
@@ -49,6 +51,19 @@ it('asks for every detail at sign-up and sends them together', async () => {
   expect(mockSession.signUpWithEmail).toHaveBeenCalledWith({
     firstName: 'Priya', lastName: 'Sharma', phone: '+91 98765 43210', email: 'priya@example.com', password: 'secret1', confirmPassword: 'secret1',
   });
+});
+
+it('offers Google sign-in only when this build can use it, after the age check', async () => {
+  const ui = await renderScreen(<SignInScreen />);
+  await ui.press('I am 18 or older. FinStreak is not for anyone under 18.');
+  await ui.press('Continue with Google');
+  expect(mockSession.signInWithGoogle).toHaveBeenCalledTimes(1);
+  await ui.unmount();
+
+  mockSession.googleAvailable = false;
+  const without = await renderScreen(<SignInScreen />);
+  expect(without.has('Continue with Google')).toBe(false);
+  mockSession.googleAvailable = true;
 });
 
 it('shows the saved details on Profile and saves changes', async () => {

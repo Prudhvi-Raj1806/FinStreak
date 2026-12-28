@@ -1,6 +1,6 @@
 import { redirectSystemPath } from '@/app/+native-intent';
 import { nativeSchemeFor } from '../../../google-scheme';
-import { nativeRedirectFor, redirectUriFor } from '../gmail/redirect';
+import { nativeRedirectFor, redirectUriFor } from '../google-redirect';
 
 const ID = '503765405760-sckgpslkpeh6egqso83q5u7u2i77l4he.apps.googleusercontent.com';
 

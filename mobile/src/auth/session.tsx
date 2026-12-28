@@ -6,15 +6,18 @@ import {
   updateProfile,
   sendPasswordResetEmail,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
   type Auth,
   type User,
 } from 'firebase/auth';
+import { Platform } from 'react-native';
 import { firebaseConfigFromBuild } from './config';
 import { firebaseAuthClient } from './firebase';
 import { gateFor, type AuthStatus } from './gate';
+import { googleConfigured, googleIdToken } from './google';
 import { savePhone } from './phone';
 import { checkEmail, checkPassword, checkSignUp, joinName, messageForAuthError, type SignUpDetails } from './validation';
 
@@ -36,6 +39,8 @@ export interface Session {
   /** Saves the profile name. Returns an error message, or null when saved. */
   updateDisplayName: (name: string) => Promise<string | null>;
   isGuest: boolean;
+  /** False on a phone build with no Google client ID, so the button is not shown. */
+  googleAvailable: boolean;
   signInWithGoogle: () => Promise<string | null>;
   signInWithEmail: (email: string, password: string) => Promise<string | null>;
   signUpWithEmail: (details: SignUpDetails) => Promise<string | null>;
@@ -93,8 +98,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return result;
       },
       isGuest: user?.isAnonymous ?? false,
+      googleAvailable: Platform.OS === 'web' || googleConfigured(),
       signInWithGoogle: async () => {
         if (!auth) return messageForAuthError('auth/not-configured');
+        if (Platform.OS !== 'web') {
+          // Firebase's popup needs a browser page. A phone asks Google itself and hands Firebase the result.
+          try {
+            const idToken = await googleIdToken();
+            if (idToken) await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+            return null;
+          } catch (e) {
+            const code = (e as { code?: string }).code;
+            // The usual text for this code is about a wrong password, which was not used here.
+            return code === 'auth/invalid-credential' ? 'Google sign-in did not work. Try again.' : messageForAuthError(code);
+          }
+        }
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         try {
