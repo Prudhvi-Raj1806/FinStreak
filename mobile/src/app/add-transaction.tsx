@@ -10,6 +10,7 @@ import { PREDEFINED_TAGS } from '@/domain/tags';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
 import { PickerSheet, type PickerOption } from '@/ui/PickerSheet';
+import { CalendarSheet } from '@/ui/CalendarSheet';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
@@ -17,18 +18,18 @@ import { goBack } from '@/ui/nav';
 /**
  * The Flutter app's New Transaction screen: the Expense and Income switch, the
  * big amount, the form card (account, category, date, tag, payee, memo), and
- * Save. Each row opens a picker sheet.
+ * Save. Each row opens a picker sheet, and the date opens a calendar.
  */
 const GREEN = '#2E7D32';
 const RED = '#EF4444';
 const INCOME = '#22C55E';
-const DAYS_BACK = [0, 1, 2, 3];
-
-function dateLabel(daysBack: number, now: Date): string {
-  if (daysBack === 0) return 'Today';
-  if (daysBack === 1) return 'Yesterday';
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack);
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+function dateLabel(date: Date, now: Date): string {
+  const sameDay = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (sameDay(date, now)) return 'Today';
+  if (sameDay(date, yesterday)) return 'Yesterday';
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
 export default function AddTransactionScreen() {
@@ -41,11 +42,12 @@ export default function AddTransactionScreen() {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
-  const [daysBack, setDaysBack] = useState(0);
+  const [date, setDate] = useState<Date>(() => new Date());
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [tagId, setTagId] = useState<string>(PREDEFINED_TAGS[0]?.id ?? '');
   const [payee, setPayee] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<'account' | 'category' | 'date' | 'tag' | null>(null);
+  const [picker, setPicker] = useState<'account' | 'category' | 'tag' | null>(null);
 
   const typeColor = type === 'income' ? INCOME : RED;
   const amountPaise = parseRupeesToPaise(amount);
@@ -64,7 +66,7 @@ export default function AddTransactionScreen() {
   function save() {
     if (amountPaise === null || amountPaise <= 0) return setError('Enter an amount greater than 0');
     if (!category) return setError('Please select a category');
-    const occurredOn = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysBack, now.getHours(), now.getMinutes());
+    const occurredOn = new Date(date.getFullYear(), date.getMonth(), date.getDate(), now.getHours(), now.getMinutes());
     addTxn({
       type,
       amountPaise,
@@ -77,7 +79,7 @@ export default function AddTransactionScreen() {
     goBack();
   }
 
-  const pickerOptions: Record<'account' | 'category' | 'date' | 'tag', PickerOption[]> = {
+  const pickerOptions: Record<'account' | 'category' | 'tag', PickerOption[]> = {
     account: accounts.map((a) => ({
       key: a.id,
       label: a.name,
@@ -88,11 +90,10 @@ export default function AddTransactionScreen() {
       const look = categoryStyleFor(name);
       return { key: name, label: name, icon: { name: look.icon, color: look.fg, background: look.bg } };
     }),
-    date: DAYS_BACK.map((d) => ({ key: String(d), label: dateLabel(d, now) })),
     tag: tags.map((t) => ({ key: t.id, label: t.label, emoji: t.emoji })),
   };
 
-  const pickerTitle = { account: 'Account', category: 'Category', date: 'Date', tag: 'Tag' };
+  const pickerTitle = { account: 'Account', category: 'Category', tag: 'Tag' };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -167,10 +168,10 @@ export default function AddTransactionScreen() {
             </View>
           </FormRow>
           <View style={styles.divider} />
-          <FormRow label="Date" onPress={() => setPicker('date')} styles={styles}>
+          <FormRow label="Date" onPress={() => setCalendarOpen(true)} styles={styles}>
             <View style={styles.valueRow}>
               <Ionicons name="calendar-outline" size={16} color={colors.textGray} />
-              <Text style={[styles.value, { marginLeft: 6 }]}>{dateLabel(daysBack, now)}</Text>
+              <Text style={[styles.value, { marginLeft: 6 }]}>{dateLabel(date, now)}</Text>
               <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
             </View>
           </FormRow>
@@ -210,23 +211,18 @@ export default function AddTransactionScreen() {
         <PickerSheet
           title={pickerTitle[picker]}
           options={pickerOptions[picker]}
-          selectedKey={
-            picker === 'account'
-              ? accountId
-              : picker === 'category'
-                ? category
-                : picker === 'date'
-                  ? String(daysBack)
-                  : tagId
-          }
+          selectedKey={picker === 'account' ? accountId : picker === 'category' ? category : tagId}
           onSelect={(key) => {
             if (picker === 'account') setAccountId(key);
             if (picker === 'category') setCategory(key);
-            if (picker === 'date') setDaysBack(Number(key));
             if (picker === 'tag') setTagId(key);
           }}
           onClose={() => setPicker(null)}
         />
+      ) : null}
+
+      {calendarOpen ? (
+        <CalendarSheet value={date} max={now} onChange={setDate} onClose={() => setCalendarOpen(false)} />
       ) : null}
     </View>
   );
