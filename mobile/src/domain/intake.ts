@@ -1,6 +1,7 @@
 import type { ParsedTransaction } from '@/import/types';
 import type { Txn } from './activity';
 import type { Account } from './accounts';
+import { classifyMerchant } from './categoryClassifier';
 
 /**
  * Dedup and account linking for imported rows. Ported from the Flutter app's
@@ -132,12 +133,17 @@ export function buildImportMemo(t: ParsedTransaction, source: string): string {
   return parts.length === 0 ? `Imported from ${label}` : parts.join(' · ');
 }
 
-/** The ledger row for an imported transaction, linked to [accountId] (or none). */
+/**
+ * The ledger row for an imported transaction, linked to [accountId] (or none).
+ * The merchant classifier wins over the parser's own category, as in the APK.
+ */
 export function importDraft(t: ParsedTransaction, source: string, accountId: string | null): Omit<Txn, 'id'> {
+  const matched = classifyMerchant(t.merchant, t.type);
+  const fallback = t.category && t.category !== '' ? t.category : 'Other';
   return {
     type: t.type,
     amountPaise: Math.round(t.amount * 100),
-    category: t.category && t.category !== '' ? t.category : 'Other',
+    category: matched ? matched.name : fallback,
     payee: t.merchant ?? '',
     accountId,
     tagId: null,

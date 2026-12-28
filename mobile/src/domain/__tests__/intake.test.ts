@@ -149,7 +149,12 @@ describe('importDraft and memo', () => {
     expect(buildImportMemo(parsed({ emailId: 'e' }), 'statement')).toBe('Imported from statement');
   });
 
-  it('uses Other as the category when the parser gave none', () => {
-    expect(importDraft(parsed({ emailId: 'e', category: null }), 'statement', null).category).toBe('Other');
+  it('uses Other as the category when neither the classifier nor the parser has one', () => {
+    expect(importDraft(parsed({ emailId: 'e', merchant: 'Riyaz Ahmad', category: null }), 'statement', null).category).toBe('Other');
+  });
+
+  it('takes the category from the merchant classifier, over the parser category', () => {
+    const draft = importDraft(parsed({ emailId: 'e', merchant: 'Swiggy Diners', category: 'Transfer' }), 'statement', null);
+    expect(draft.category).toBe('Food & Drink');
   });
 });
