@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as AuthSession from 'expo-auth-session';
+import { redirectUriFor, type GoogleClientKind } from './redirect';
 
 /**
  * Gmail's read-only access, separate from the app's Google sign-in. Uses the
@@ -18,18 +19,20 @@ const DISCOVERY = {
   revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
 };
 
-function clientId(): string | null {
-  const id = Platform.select({
-    android: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    ios: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    default: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  });
-  return id && id !== '' ? id : null;
+function clientFor(): { id: string; kind: GoogleClientKind } | null {
+  const kind: GoogleClientKind = Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web';
+  const id =
+    kind === 'android'
+      ? process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
+      : kind === 'ios'
+        ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
+        : process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  return id && id !== '' ? { id, kind } : null;
 }
 
 /** True when a client ID is set for this platform. The Gmail button is hidden until it is. */
 export function gmailConfigured(): boolean {
-  return clientId() !== null;
+  return clientFor() !== null;
 }
 
 interface Session {
@@ -52,13 +55,14 @@ export function gmailAccessToken(now: number = Date.now()): string | null {
 
 /** Asks the user to grant Gmail read-only access. Resolves with the token, or null if denied or cancelled. */
 export async function connectGmail(): Promise<string | null> {
-  const id = clientId();
-  if (!id) return null;
+  const client = clientFor();
+  if (!client) return null;
+  const id = client.id;
 
   const request = new AuthSession.AuthRequest({
     clientId: id,
     scopes: ['openid', 'email', GMAIL_SCOPE],
-    redirectUri: AuthSession.makeRedirectUri(),
+    redirectUri: redirectUriFor(client.kind, id, () => AuthSession.makeRedirectUri()),
     responseType: AuthSession.ResponseType.Code,
     usePKCE: true,
     extraParams: { access_type: 'online' },
