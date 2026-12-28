@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useLedger } from '@/data/transactions';
 import { useStreak } from '@/data/streak';
+import { isMoneyIn } from '@/domain/activity';
 import { parseSignedRupeesToPaise, formatRupees } from '@/domain/money';
 import { reconcileSummary, effectiveStreak, formatDay, hasReconciledToday } from '@/domain/streak';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
@@ -134,7 +135,7 @@ export default function ReconcileScreen() {
           ) : (
             todays.map((t) => {
               const look = categoryStyleFor(t.category);
-              const income = t.type === 'income';
+              const income = isMoneyIn(t);
               const time = t.occurredOn.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
               return (
                 <View key={t.id} style={styles.txRow}>

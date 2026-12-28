@@ -45,7 +45,12 @@ export interface Txn {
  * transfer_out as money out. Across all accounts a transfer nets to zero.
  */
 export function signedPaise(t: Pick<Txn, 'type' | 'amountPaise'>): number {
-  return t.type === 'income' || t.type === 'transfer_in' ? t.amountPaise : -t.amountPaise;
+  return isMoneyIn(t) ? t.amountPaise : -t.amountPaise;
+}
+
+/** True when the row brings money into its account, so lists show it as a credit. */
+export function isMoneyIn(t: Pick<Txn, 'type'>): boolean {
+  return t.type === 'income' || t.type === 'transfer_in';
 }
 
 export const ACTIVITY_FILTERS = ['All', 'Food', 'Travel', 'EMI', 'Shopping', 'Others'] as const;
@@ -96,7 +101,7 @@ export interface MonthTotals {
   expensePaise: number;
 }
 
-/** Money in and out for the calendar month containing `now`. */
+/** Money in and out for the calendar month containing `now`. Transfers between accounts are neither. */
 export function monthTotals(txns: readonly Txn[], now: Date): MonthTotals {
   let incomePaise = 0;
   let expensePaise = 0;
@@ -105,7 +110,7 @@ export function monthTotals(txns: readonly Txn[], now: Date): MonthTotals {
       t.occurredOn.getFullYear() === now.getFullYear() && t.occurredOn.getMonth() === now.getMonth();
     if (!inMonth) continue;
     if (t.type === 'income') incomePaise += t.amountPaise;
-    else expensePaise += t.amountPaise;
+    else if (t.type === 'expense') expensePaise += t.amountPaise;
   }
   return { incomePaise, expensePaise };
 }

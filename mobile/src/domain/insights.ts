@@ -40,12 +40,13 @@ export interface MonthTotal {
   savingsRate: number | null;
 }
 
+/** Income and expenses for the month. Transfers between the user's own accounts count as neither. */
 export function monthTotal(txns: readonly Txn[], month: Date): MonthTotal {
   let expensePaise = 0;
   let incomePaise = 0;
   for (const t of txnsInMonth(txns, month)) {
     if (t.type === 'expense') expensePaise += t.amountPaise;
-    else incomePaise += t.amountPaise;
+    else if (t.type === 'income') incomePaise += t.amountPaise;
   }
   return {
     expensePaise,

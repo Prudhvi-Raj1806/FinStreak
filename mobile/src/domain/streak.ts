@@ -154,17 +154,17 @@ export function monthKey(d: Date): string {
 }
 
 /**
- * Whether the streak can be recovered now: it lapsed by exactly one missed day,
- * and the monthly recovery has not been used this month. Premium is checked by the caller.
+ * Whether the streak can be recovered now: it has lapsed, by any number of days as
+ * in the Flutter app, and the monthly recovery has not been used this month.
+ * Premium is checked by the caller.
  */
 export function recoveryAvailable(state: StreakState, now: Date): boolean {
-  if (!state.lastReconciled) return false;
-  if (dayGap(new Date(state.lastReconciled), now) !== 2) return false;
+  if (!isStreakBroken(state, now)) return false;
   return state.recoveryMonth !== monthKey(now);
 }
 
 /**
- * The streak after using the monthly recovery: the missed day is counted as
+ * The streak after using the monthly recovery: the missed days are counted as
  * covered, so the streak continues. Only call this when recoveryAvailable is true.
  */
 export function applyRecovery(state: StreakState, now: Date): StreakState {

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatRupees } from '@/domain/money';
-import type { Txn } from '@/domain/activity';
+import { isMoneyIn, type Txn } from '@/domain/activity';
 import { colors, makeStyles } from './theme';
 
 function dayLabel(d: Date): string {
@@ -9,7 +9,7 @@ function dayLabel(d: Date): string {
 
 export function TxnRow({ txn }: { txn: Txn }) {
   const styles = useStyles();
-  const isIncome = txn.type === 'income';
+  const isIncome = isMoneyIn(txn);
   return (
     <View style={styles.row}>
       <View style={styles.left}>

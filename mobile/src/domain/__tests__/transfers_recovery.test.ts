@@ -1,4 +1,5 @@
-import { signedPaise, type Txn } from '../activity';
+import { monthTotals, signedPaise, type Txn } from '../activity';
+import { monthTotal } from '../insights';
 import { accountsState, type Account } from '../accounts';
 import {
   EMPTY_STREAK,
@@ -66,6 +67,20 @@ describe('transfers', () => {
   });
 });
 
+describe('month totals', () => {
+  it('count a transfer as neither income nor expense', () => {
+    const now = NOON(2026, 12, 10);
+    const rows = [
+      txn('pay', 'income', 50000, 'bank', now),
+      txn('food', 'expense', 1200, 'bank', now),
+      txn('out', 'transfer_out', 20000, 'bank', now, 'r'),
+      txn('in', 'transfer_in', 20000, 'wallet', now, 'r'),
+    ];
+    expect(monthTotals(rows, now)).toEqual({ incomePaise: 50000, expensePaise: 1200 });
+    expect(monthTotal(rows, now)).toMatchObject({ incomePaise: 50000, expensePaise: 1200, netPaise: 48800 });
+  });
+});
+
 describe('streak recovery', () => {
   const lapsedBy = (missedDays: number, now: Date): StreakState => ({
     ...EMPTY_STREAK,
@@ -76,7 +91,7 @@ describe('streak recovery', () => {
     lastReconciled: new Date(now.getFullYear(), now.getMonth(), now.getDate() - missedDays, 12).toISOString(),
   });
 
-  it('is available once for exactly one missed day, then not again that month', () => {
+  it('is available once for a lapsed streak, then not again that month', () => {
     const now = NOON(2026, 12, 14);
     const state = lapsedBy(2, now);
     expect(recoveryAvailable(state, now)).toBe(true);
@@ -85,9 +100,16 @@ describe('streak recovery', () => {
     expect(recoveryAvailable(used, now)).toBe(false);
   });
 
-  it('is not available for a lapse longer than one missed day', () => {
+  it('is available however many days were missed, but not while the streak is intact', () => {
     const now = NOON(2026, 12, 14);
-    expect(recoveryAvailable(lapsedBy(3, now), now)).toBe(false);
+    expect(recoveryAvailable(lapsedBy(9, now), now)).toBe(true);
+    expect(recoveryAvailable(lapsedBy(1, now), now)).toBe(false);
+    expect(recoveryAvailable(EMPTY_STREAK, now)).toBe(false);
+  });
+
+  it('is available again in the next calendar month', () => {
+    const now = NOON(2027, 1, 3);
+    expect(recoveryAvailable({ ...lapsedBy(4, now), recoveryMonth: '2026-12' }, now)).toBe(true);
   });
 
   it('keeps the streak going after recovery', () => {
