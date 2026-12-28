@@ -32,10 +32,16 @@ export default function ActivityScreen() {
 
   const filters = premium ? PREMIUM_FILTERS : [...ACTIVITY_FILTERS];
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
+  // The account each transfer reaches, keyed by the transfer's shared ref.
+  const transferTo = useMemo(
+    () => new Map(txns.filter((t) => t.type === 'transfer_in' && t.transferRef).map((t) => [t.transferRef as string, t.accountId])),
+    [txns],
+  );
   const recurring = useMemo(
     () => bills.filter((b) => b.active).sort((a, b) => a.nextDue.getTime() - b.nextDue.getTime()),
     [bills],
   );
+  // applyFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
   const rows = useMemo(
     () => buildRows(applyFilter(txns, filter, query), ACTIVITY_AI_ALERTS, premium, recurring.length > 0),
     [txns, filter, query, premium, recurring.length],
@@ -89,6 +95,22 @@ export default function ActivityScreen() {
           if (item.kind === 'month') return <MerchantSectionHeader label={item.label} />;
           if (item.kind === 'alert') return <AiAlertRow alert={item.alert} />;
           if (item.kind === 'recurring') return <RecurringSection bills={recurring} />;
+          if (item.txn.type === 'transfer_out') {
+            // One row per transfer: "From → To", with the paired transfer_in row hidden.
+            const from = item.txn.accountId ? (accountName.get(item.txn.accountId) ?? '') : '';
+            const toId = item.txn.transferRef ? transferTo.get(item.txn.transferRef) : null;
+            const to = toId ? (accountName.get(toId) ?? '') : '';
+            return (
+              <MerchantTransactionRow
+                name={from && to ? `${from} → ${to}` : 'Transfer'}
+                category="Transfer"
+                amountPaise={item.txn.amountPaise}
+                isIncome={false}
+                date={item.txn.occurredOn}
+                logo={bankLogoFor(from)}
+              />
+            );
+          }
           const account = item.txn.accountId ? (accountName.get(item.txn.accountId) ?? '') : '';
           return (
             <MerchantTransactionRow
@@ -120,6 +142,7 @@ type Row =
 function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[] {
   const q = query.trim().toLowerCase();
   return txns
+    .filter((t) => t.type !== 'transfer_in')
     .filter((t) => {
       if (filter === 'All') return true;
       if (filter === 'Income') return t.type === 'income';

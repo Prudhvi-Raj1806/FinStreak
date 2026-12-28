@@ -3,7 +3,7 @@ import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { type TxnType } from '@/domain/activity';
+import { accountsState, type Account } from '@/domain/accounts';
 import { categoryNames } from '@/domain/categories';
 import { parseRupeesToPaise, groupIndian } from '@/domain/money';
 import { PREDEFINED_TAGS } from '@/domain/tags';
@@ -16,13 +16,19 @@ import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
 /**
- * The Flutter app's New Transaction screen: the Expense and Income switch, the
- * big amount, the form card (account, category, date, tag, payee, memo), and
- * Save. Each row opens a picker sheet, and the date opens a calendar.
+ * The Flutter app's New Transaction screen: the Expense, Income and Transfer
+ * switch, the big amount, the form card, and Save. A transfer moves money from
+ * one account to another and has no category, tag or payee. Each row opens a
+ * picker sheet, and the date opens a calendar.
  */
 const GREEN = '#2E7D32';
 const RED = '#EF4444';
 const INCOME = '#22C55E';
+
+type Mode = 'expense' | 'income' | 'transfer';
+const MODES: readonly Mode[] = ['expense', 'income', 'transfer'];
+const MODE_LABEL: Record<Mode, string> = { expense: 'Expense', income: 'Income', transfer: 'Transfer' };
+
 function dateLabel(date: Date, now: Date): string {
   const sameDay = (a: Date, b: Date) =>
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -35,57 +41,84 @@ function dateLabel(date: Date, now: Date): string {
 export default function AddTransactionScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { accounts, addTxn, customCategories, customTags } = useLedger();
+  const { accounts, addTxn, addTransfer, customCategories, customTags, txns } = useLedger();
   const now = new Date();
 
-  const [type, setType] = useState<TxnType>('expense');
+  const [mode, setMode] = useState<Mode>('expense');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [accountId, setAccountId] = useState<string | null>(null);
+  const [fromId, setFromId] = useState<string | null>(null);
+  const [toId, setToId] = useState<string | null>(null);
   const [date, setDate] = useState<Date>(() => new Date());
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [tagId, setTagId] = useState<string>(PREDEFINED_TAGS[0]?.id ?? '');
   const [payee, setPayee] = useState('');
+  const [memo, setMemo] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<'account' | 'category' | 'tag' | null>(null);
+  const [picker, setPicker] = useState<'account' | 'from' | 'to' | 'category' | 'tag' | null>(null);
 
-  const typeColor = type === 'income' ? INCOME : RED;
+  const typeColor = mode === 'income' ? INCOME : mode === 'transfer' ? GREEN : RED;
   const amountPaise = parseRupeesToPaise(amount);
   const canSave = amountPaise !== null && amountPaise > 0;
   const account = accounts.find((a) => a.id === accountId) ?? null;
-  const categories = categoryNames(type === 'income' ? 'income' : 'expense', customCategories);
+  const fromAccount = accounts.find((a) => a.id === fromId) ?? null;
+  const toAccount = accounts.find((a) => a.id === toId) ?? null;
+  const categories = categoryNames(mode === 'income' ? 'income' : 'expense', customCategories);
   const tags = [...PREDEFINED_TAGS, ...customTags];
   const selectedTag = tags.find((t) => t.id === tagId) ?? null;
+  const balances = accountsState(accounts, txns).accounts;
 
-  function chooseType(next: TxnType) {
-    if (next === type) return;
-    setType(next);
+  function chooseMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
     setCategory(null);
+    setError(null);
   }
 
   function save() {
     if (amountPaise === null || amountPaise <= 0) return setError('Enter an amount greater than 0');
-    if (!category) return setError('Please select a category');
     const occurredOn = new Date(date.getFullYear(), date.getMonth(), date.getDate(), now.getHours(), now.getMinutes());
+
+    if (mode === 'transfer') {
+      if (!fromId || !fromAccount) return setError('Please select a "From" account');
+      if (!toId || !toAccount) return setError('Please select a "To" account');
+      if (fromId === toId) return setError('From and To accounts cannot be the same');
+      const from = balances.find((s) => s.account.id === fromId);
+      // A credit card's balance is what it owes, so only cash and bank accounts need funds.
+      if (from && from.account.type !== 'credit_card' && from.currentPaise < amountPaise) {
+        return setError(`Insufficient balance in ${from.account.name}`);
+      }
+      addTransfer({ fromAccountId: fromId, toAccountId: toId, amountPaise, occurredOn, memo: memo.trim() });
+      goBack();
+      return;
+    }
+
+    if (!category) return setError('Please select a category');
     addTxn({
-      type,
+      type: mode,
       amountPaise,
       category,
       payee: payee.trim(),
       accountId,
       tagId: tagId || null,
       occurredOn,
+      memo: memo.trim(),
     });
     goBack();
   }
 
-  const pickerOptions: Record<'account' | 'category' | 'tag', PickerOption[]> = {
-    account: accounts.map((a) => ({
-      key: a.id,
-      label: a.name,
-      sub: a.type === 'credit_card' ? 'Credit card' : a.type === 'bank' ? 'Bank' : 'Cash',
-      logo: bankLogoFor(a.name),
-    })),
+  const accountOptions: PickerOption[] = accounts.map((a) => ({
+    key: a.id,
+    label: a.name,
+    sub: a.type === 'credit_card' ? 'Credit card' : a.type === 'bank' ? 'Bank' : 'Cash',
+    logo: bankLogoFor(a.name),
+  }));
+
+  const pickerOptions: Record<'account' | 'from' | 'to' | 'category' | 'tag', PickerOption[]> = {
+    account: accountOptions,
+    from: accountOptions,
+    to: accountOptions,
     category: categories.map((name) => {
       const look = categoryStyleFor(name);
       return { key: name, label: name, icon: { name: look.icon, color: look.fg, background: look.bg } };
@@ -93,7 +126,54 @@ export default function AddTransactionScreen() {
     tag: tags.map((t) => ({ key: t.id, label: t.label, emoji: t.emoji })),
   };
 
-  const pickerTitle = { account: 'Account', category: 'Category', tag: 'Tag' };
+  const pickerTitle = { account: 'Account', from: 'From', to: 'To', category: 'Category', tag: 'Tag' };
+
+  const selectedKey =
+    picker === 'account' ? accountId : picker === 'from' ? fromId : picker === 'to' ? toId : picker === 'category' ? category : tagId;
+
+  function onPick(key: string) {
+    setError(null);
+    if (picker === 'account') setAccountId(key);
+    if (picker === 'from') setFromId(key);
+    if (picker === 'to') setToId(key);
+    if (picker === 'category') setCategory(key);
+    if (picker === 'tag') setTagId(key);
+  }
+
+  const accountValue = (acc: Account | null) =>
+    acc ? (
+      <View style={styles.valueRow}>
+        {bankLogoFor(acc.name) ? <Image source={bankLogoFor(acc.name)!} style={styles.accountLogo} /> : null}
+        <Text style={styles.value}>{acc.name}</Text>
+        <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+      </View>
+    ) : (
+      <View style={styles.valueRow}>
+        <Text style={styles.placeholder}>Select</Text>
+        <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+      </View>
+    );
+
+  const dateRow = (
+    <FormRow label="Date" onPress={() => setCalendarOpen(true)} styles={styles}>
+      <View style={styles.valueRow}>
+        <Ionicons name="calendar-outline" size={16} color={colors.textGray} />
+        <Text style={[styles.value, { marginLeft: 6 }]}>{dateLabel(date, now)}</Text>
+        <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
+      </View>
+    </FormRow>
+  );
+
+  const memoField = (
+    <TextInput
+      value={memo}
+      onChangeText={setMemo}
+      placeholder="Memo (optional)"
+      placeholderTextColor="#D1D5DB"
+      style={styles.field}
+      accessibilityLabel="Memo"
+    />
+  );
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -107,18 +187,18 @@ export default function AddTransactionScreen() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
         <View style={styles.segment}>
-          {(['expense', 'income'] as const).map((t) => {
-            const on = t === type;
-            const tone = t === 'expense' ? RED : INCOME;
+          {MODES.map((m) => {
+            const on = m === mode;
+            const tone = m === 'expense' ? RED : m === 'income' ? INCOME : GREEN;
             return (
               <Pressable
-                key={t}
+                key={m}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                onPress={() => chooseType(t)}
+                onPress={() => chooseMode(m)}
                 style={[styles.segmentItem, on && { backgroundColor: tone }]}
               >
-                <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{t === 'expense' ? 'Expense' : 'Income'}</Text>
+                <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{MODE_LABEL[m]}</Text>
               </Pressable>
             );
           })}
@@ -143,55 +223,54 @@ export default function AddTransactionScreen() {
           <Text style={[styles.preview, { color: typeColor }]}>{`₹${groupIndian(String(Math.trunc(amountPaise / 100)))}`}</Text>
         ) : null}
 
-        <View style={styles.card}>
-          <FormRow label="Account" onPress={() => setPicker('account')} styles={styles}>
-            {account ? (
+        {mode === 'transfer' ? (
+          <View style={styles.card}>
+            <FormRow label="From" onPress={() => setPicker('from')} styles={styles}>
+              {accountValue(fromAccount)}
+            </FormRow>
+            <View style={styles.divider} />
+            <FormRow label="To" onPress={() => setPicker('to')} styles={styles}>
+              {accountValue(toAccount)}
+            </FormRow>
+            <View style={styles.divider} />
+            {dateRow}
+            <View style={styles.divider} />
+            {memoField}
+          </View>
+        ) : (
+          <View style={styles.card}>
+            <FormRow label="Account" onPress={() => setPicker('account')} styles={styles}>
+              {accountValue(account)}
+            </FormRow>
+            <View style={styles.divider} />
+            <FormRow label="Category" onPress={() => setPicker('category')} styles={styles}>
               <View style={styles.valueRow}>
-                {bankLogoFor(account.name) ? (
-                  <Image source={bankLogoFor(account.name)!} style={styles.accountLogo} />
-                ) : null}
-                <Text style={styles.value}>{account.name}</Text>
+                <Text style={category ? styles.value : styles.placeholder}>{category ?? 'Select'}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
               </View>
-            ) : (
+            </FormRow>
+            <View style={styles.divider} />
+            {dateRow}
+            <View style={styles.divider} />
+            <FormRow label="Tag" onPress={() => setPicker('tag')} styles={styles}>
               <View style={styles.valueRow}>
-                <Text style={styles.placeholder}>Select</Text>
+                <Text style={styles.value}>{selectedTag ? `${selectedTag.emoji} ${selectedTag.label}` : 'Select'}</Text>
                 <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
               </View>
-            )}
-          </FormRow>
-          <View style={styles.divider} />
-          <FormRow label="Category" onPress={() => setPicker('category')} styles={styles}>
-            <View style={styles.valueRow}>
-              <Text style={category ? styles.value : styles.placeholder}>{category ?? 'Select'}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </View>
-          </FormRow>
-          <View style={styles.divider} />
-          <FormRow label="Date" onPress={() => setCalendarOpen(true)} styles={styles}>
-            <View style={styles.valueRow}>
-              <Ionicons name="calendar-outline" size={16} color={colors.textGray} />
-              <Text style={[styles.value, { marginLeft: 6 }]}>{dateLabel(date, now)}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </View>
-          </FormRow>
-          <View style={styles.divider} />
-          <FormRow label="Tag" onPress={() => setPicker('tag')} styles={styles}>
-            <View style={styles.valueRow}>
-              <Text style={styles.value}>{selectedTag ? `${selectedTag.emoji} ${selectedTag.label}` : 'Select'}</Text>
-              <Ionicons name="chevron-forward" size={18} color="#9CA3AF" />
-            </View>
-          </FormRow>
-          <View style={styles.divider} />
-          <TextInput
-            value={payee}
-            onChangeText={setPayee}
-            placeholder="Payee (e.g. Pizza Hut)"
-            placeholderTextColor="#D1D5DB"
-            style={styles.field}
-            accessibilityLabel="Payee"
-          />
-        </View>
+            </FormRow>
+            <View style={styles.divider} />
+            <TextInput
+              value={payee}
+              onChangeText={setPayee}
+              placeholder="Payee (e.g. Pizza Hut)"
+              placeholderTextColor="#D1D5DB"
+              style={styles.field}
+              accessibilityLabel="Payee"
+            />
+            <View style={styles.divider} />
+            {memoField}
+          </View>
+        )}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
       </ScrollView>
@@ -211,12 +290,8 @@ export default function AddTransactionScreen() {
         <PickerSheet
           title={pickerTitle[picker]}
           options={pickerOptions[picker]}
-          selectedKey={picker === 'account' ? accountId : picker === 'category' ? category : tagId}
-          onSelect={(key) => {
-            if (picker === 'account') setAccountId(key);
-            if (picker === 'category') setCategory(key);
-            if (picker === 'tag') setTagId(key);
-          }}
+          selectedKey={selectedKey}
+          onSelect={onPick}
           onClose={() => setPicker(null)}
         />
       ) : null}
