@@ -28,6 +28,8 @@ export interface Session {
   email: string | null;
   /** The name the user set on their profile, or null. */
   displayName: string | null;
+  /** The year the account was created, or null when nobody is signed in. */
+  memberSince: number | null;
   /** The Google profile photo, set when the account signed in with Google. Null otherwise. */
   photoURL: string | null;
   /** Saves the profile name. Returns an error message, or null when saved. */
@@ -75,6 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       uid: user?.uid ?? null,
       email: user?.email ?? null,
       displayName: user?.displayName ?? null,
+      memberSince: user?.metadata.creationTime ? new Date(user.metadata.creationTime).getFullYear() : null,
       photoURL: user?.photoURL ?? null,
       updateDisplayName: async (name) => {
         if (!auth || !auth.currentUser) return messageForAuthError('auth/no-user');

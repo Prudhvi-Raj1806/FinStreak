@@ -1,85 +1,216 @@
+import { useMemo } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSession } from '@/auth/session';
+import { useFinScore } from '@/data/finScore';
 import { colors, makeStyles } from '@/ui/theme';
+import { FONT } from '@/ui/fonts';
 
-type Item =
-  | {
-      label: string;
-      route:
-        | '/accounts'
-        | '/budgets'
-        | '/recurring'
-        | '/goals'
-        | '/investments'
-        | '/categories'
-        | '/tags'
-        | '/reports'
-        | '/savings'
-        | '/split'
-        | '/loans'
-        | '/settings';
-    }
-  | { label: string; route: null };
+/**
+ * The Flutter app's More hub: a profile card with the FinScore, then a grid of
+ * destinations. The grid tiles that are not built yet open a "Coming soon"
+ * page, as they do in the Flutter app.
+ */
+const GREEN = '#2E7D32';
 
-const READY: Item[] = [
-  { label: 'Accounts', route: '/accounts' },
-  { label: 'Budgets', route: '/budgets' },
+type IconName = React.ComponentProps<typeof Ionicons>['name'];
+type Tile = { label: string; icon: IconName; route: string } | { label: string; icon: IconName; soon: true };
+
+const TILES: Tile[] = [
+  { label: 'Reports', icon: 'stats-chart-outline', route: '/reports' },
+  { label: 'Split', icon: 'swap-horizontal', route: '/split' },
+  { label: 'Settings', icon: 'settings-outline', route: '/settings' },
+  { label: 'Tax Returns', icon: 'document-text-outline', soon: true },
+  { label: 'Money Saving', icon: 'wallet-outline', route: '/budgets' },
+  { label: 'Documents', icon: 'folder-outline', soon: true },
+  { label: 'Net Worth', icon: 'business-outline', route: '/accounts' },
+  { label: 'Investments', icon: 'trending-up', route: '/investments' },
+  { label: 'Loans', icon: 'business-outline', route: '/loans' },
+  { label: 'Goals', icon: 'locate-outline', route: '/goals' },
+];
+
+/** Features the Expo app has that the Flutter grid does not show, kept reachable below it. */
+const MORE_TOOLS: { label: string; route: string }[] = [
   { label: 'Recurring payments', route: '/recurring' },
-  { label: 'Goals', route: '/goals' },
-  { label: 'Investments', route: '/investments' },
   { label: 'Categories', route: '/categories' },
   { label: 'Tags', route: '/tags' },
-  { label: 'Reports', route: '/reports' },
   { label: 'Savings', route: '/savings' },
-  { label: 'Split bills', route: '/split' },
-  { label: 'Loans', route: '/loans' },
-  { label: 'Settings', route: '/settings' },
+  { label: 'Backup', route: '/backup' },
+  { label: 'Help', route: '/help' },
 ];
 
 export default function MoreScreen() {
   const styles = useStyles();
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>More</Text>
+  const insets = useSafeAreaInsets();
+  const session = useSession();
+  const now = useMemo(() => new Date(), []);
+  const score = useFinScore(now);
 
-      <Text style={styles.section}>Ready</Text>
-      <View style={styles.list}>
-        {READY.map((item) => (
+  const name = session.displayName?.trim() ? session.displayName.trim() : 'FinStreak User';
+  const initial = name[0].toUpperCase();
+  const memberSince = session.memberSince ?? now.getFullYear();
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]}>
+      <Text style={styles.heading}>More</Text>
+      <Text style={styles.subheading}>Everything you need. All in one place.</Text>
+
+      <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={styles.profile}>
+        <View style={styles.avatarWrap}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{initial}</Text>
+          </View>
+          <View style={styles.avatarBadge}>
+            <Ionicons name="checkmark" size={8} color="#FFFFFF" />
+          </View>
+        </View>
+        <View style={styles.profileBody}>
+          <Text style={styles.profileName}>{name}</Text>
+          <Text style={styles.profileScore}>
+            Financial Score: <Text style={styles.profileScoreValue}>{score}</Text>
+          </Text>
+          <Text style={styles.profileSince}>{`Member since ${memberSince}`}</Text>
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
+
+      <Text style={styles.manage}>MANAGE</Text>
+      <View style={styles.grid}>
+        {TILES.map((tile) => (
           <Pressable
-            key={item.label}
+            key={tile.label}
             accessibilityRole="button"
-            onPress={() => item.route && router.push(item.route)}
-            style={styles.row}
+            accessibilityLabel={tile.label}
+            onPress={() =>
+              'soon' in tile
+                ? router.push({ pathname: '/coming-soon', params: { title: tile.label } })
+                : router.push(tile.route as never)
+            }
+            style={styles.tile}
           >
-            <Text style={styles.rowLabel}>{item.label}</Text>
-            <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+            <View style={styles.tileIcon}>
+              <Ionicons name={tile.icon} size={30} color={GREEN} />
+            </View>
+            <Text style={styles.tileLabel}>{tile.label}</Text>
           </Pressable>
         ))}
       </View>
 
+      <Text style={styles.manage}>MORE TOOLS</Text>
+      <View style={styles.tools}>
+        {MORE_TOOLS.map((tool) => (
+          <Pressable
+            key={tool.label}
+            accessibilityRole="button"
+            onPress={() => router.push(tool.route as never)}
+            style={styles.toolRow}
+          >
+            <Text style={styles.toolLabel}>{tool.label}</Text>
+            <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
+          </Pressable>
+        ))}
+      </View>
     </ScrollView>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
-    heading: { fontSize: 24, fontWeight: '700', color: colors.primary, marginBottom: 16 },
-    section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 16, marginBottom: 8 },
-    list: { backgroundColor: colors.surface, borderRadius: 16, overflow: 'hidden' },
-    row: {
+    screen: { flex: 1, backgroundColor: '#F2F5EF' },
+    content: { paddingBottom: 32 },
+    heading: { paddingHorizontal: 20, fontFamily: FONT.bold, fontSize: 26, letterSpacing: -0.8, color: '#1A3A1A' },
+    subheading: { paddingHorizontal: 20, marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: colors.muted },
+    profile: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
       alignItems: 'center',
+      marginHorizontal: 16,
+      marginTop: 14,
+      marginBottom: 18,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+      borderRadius: 18,
+      borderWidth: 1,
+      borderColor: '#E0ECE0',
+      backgroundColor: colors.surface,
+      shadowColor: GREEN,
+      shadowOpacity: 0.06,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    avatarWrap: { width: 52, height: 52 },
+    avatar: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: '#3E9B42',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    avatarText: { fontFamily: FONT.bold, fontSize: 20, color: '#FFFFFF' },
+    avatarBadge: {
+      position: 'absolute',
+      right: 0,
+      bottom: 0,
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+      backgroundColor: colors.income,
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    profileBody: { flex: 1, marginLeft: 14 },
+    profileName: { fontFamily: FONT.bold, fontSize: 16, letterSpacing: -0.3, color: '#111111' },
+    profileScore: { marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: '#555555' },
+    profileScoreValue: { fontFamily: FONT.bold, color: GREEN },
+    profileSince: { marginTop: 1, fontFamily: FONT.regular, fontSize: 11, color: '#AAAAAA' },
+    chevron: { fontSize: 18, color: '#CCCCCC' },
+    manage: {
+      paddingHorizontal: 18,
+      marginBottom: 8,
+      fontFamily: FONT.bold,
+      fontSize: 10,
+      letterSpacing: 1.2,
+      color: '#AAAAAA',
+    },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14, rowGap: 10 },
+    tile: { width: '33.33%', alignItems: 'center', paddingBottom: 4 },
+    tileIcon: {
+      width: 72,
+      height: 72,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: '#E4F0DE',
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: GREEN,
+      shadowOpacity: 0.07,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 2 },
+      elevation: 2,
+    },
+    tileLabel: { marginTop: 8, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11, color: '#333333' },
+    tools: {
+      marginTop: 16,
+      marginHorizontal: 16,
+      borderRadius: 16,
+      overflow: 'hidden',
+      backgroundColor: colors.surface,
+    },
+    toolRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       paddingHorizontal: 16,
       paddingVertical: 14,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.chipBorder,
     },
-    rowLabel: { fontSize: 15, fontWeight: '700', color: colors.textDark },
-    rowLabelMuted: { fontSize: 15, fontWeight: '600', color: colors.textLight },
-    chevron: { fontSize: 20, color: colors.textGray },
+    toolLabel: { fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
   }),
 );
