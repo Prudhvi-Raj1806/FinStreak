@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,9 @@ import { usePremium } from '@/premium/usePremium';
 import { useStreakRecoveryPrompt } from '@/data/streakRecovery';
 import { useDailyReminder } from '@/reminders/useDailyReminder';
 import { useBillReminders } from '@/reminders/useBillReminders';
+import { budgetsForMonth } from '@/domain/budgets';
+import { BudgetsPreview } from '@/ui/BudgetsPreview';
+import { NotificationsSheet } from '@/ui/NotificationsSheet';
 import { accountsState, type AccountType } from '@/domain/accounts';
 import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
@@ -458,10 +461,16 @@ export function PhoneHome() {
   const display = name.length === 0 || name === 'there' ? 'FinStreak User' : name;
   const initial = display[0].toUpperCase();
 
-  const billsDue = ledger.bills.filter((bill) => {
+  const dueBills = ledger.bills.filter((bill) => {
     const status = statusOf(bill, now);
     return status === 'overdue' || status === 'dueSoon';
-  }).length;
+  });
+  const billsDue = dueBills.length;
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const budgetState = useMemo(
+    () => budgetsForMonth(ledger.budgets, ledger.spend, now.getFullYear(), now.getMonth() + 1),
+    [ledger.budgets, ledger.spend, now],
+  );
 
   const finScore = useMemo(
     () =>
@@ -532,9 +541,9 @@ export function PhoneHome() {
           </Pressable>
           <View style={styles.headerButtons}>
             <Pressable
-              onPress={() => router.push('/recurring')}
-              accessibilityRole="link"
-              accessibilityLabel={billsDue > 0 ? `Bills, ${billsDue} due` : 'Bills'}
+              onPress={() => setNotificationsOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={billsDue > 0 ? `Notifications, ${billsDue} bills due` : 'Notifications'}
               style={styles.headerButton}
             >
               <Ionicons name="notifications-outline" size={17} color="#FFFFFF" />
@@ -629,6 +638,14 @@ export function PhoneHome() {
           <Text style={styles.homeCardValue}>{formatRupees(forecast.projectedPaise)}</Text>
           <Text style={styles.homeCardSub}>{`At current pace, month-end total: ${formatRupees(forecast.projectedPaise)}. You have spent ${formatRupees(forecast.spentSoFarPaise)} so far.`}</Text>
         </View>
+
+        <NotificationsSheet visible={notificationsOpen} bills={dueBills} onClose={() => setNotificationsOpen(false)} />
+
+        <BudgetsPreview
+          summaries={budgetState.budgets.slice(0, 3)}
+          onSeeAll={() => router.push('/budgets')}
+          onOpen={(id) => router.push({ pathname: '/budget-category', params: { id } })}
+        />
 
         <View style={styles.homeCard}>
           <Text style={styles.homeCardLabel}>Recent Activity</Text>
