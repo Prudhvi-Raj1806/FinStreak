@@ -10,6 +10,7 @@ import { useSession } from '@/auth/session';
 import { usePremium } from '@/premium/usePremium';
 import { useStreakRecoveryPrompt } from '@/data/streakRecovery';
 import { useDailyReminder } from '@/reminders/useDailyReminder';
+import { useBillReminders } from '@/reminders/useBillReminders';
 import { accountsState, type AccountType } from '@/domain/accounts';
 import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
@@ -445,6 +446,7 @@ export function PhoneHome() {
   const styles = useStyles();
   useStreakRecoveryPrompt(usePremium());
   useDailyReminder();
+  useBillReminders();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const ledger = useLedger();
