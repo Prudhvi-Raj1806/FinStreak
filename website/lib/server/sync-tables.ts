@@ -28,6 +28,10 @@ export const SYNC_TABLES: Readonly<Record<string, SyncTable>> = {
     pk: "id",
     columns: ["id", "label", "emoji", ...timestamps],
   },
+  unparsed_messages: {
+    pk: "id",
+    columns: ["id", "body", "received_at", ...timestamps],
+  },
   transactions: {
     pk: "id",
     columns: [

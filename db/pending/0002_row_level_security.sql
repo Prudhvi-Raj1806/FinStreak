@@ -149,6 +149,13 @@ create policy owner_only on split_settlements
   using (user_id = current_setting('app.user_id', true))
   with check (user_id = current_setting('app.user_id', true));
 
+alter table unparsed_messages enable row level security;
+alter table unparsed_messages force row level security;
+drop policy if exists owner_only on unparsed_messages;
+create policy owner_only on unparsed_messages
+  using (user_id = current_setting('app.user_id', true))
+  with check (user_id = current_setting('app.user_id', true));
+
 alter table streaks enable row level security;
 alter table streaks force row level security;
 drop policy if exists owner_only on streaks;
