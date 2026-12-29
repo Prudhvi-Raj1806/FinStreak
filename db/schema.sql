@@ -243,9 +243,6 @@ create table split_groups (
   name text not null,
   -- Member ids: 'me' or a split_friends.id. Kept on the group so membership syncs with it.
   member_ids text[] not null default '{}',
-  group_type text,
-  starts_on date,
-  ends_on date,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   deleted_at timestamptz
