@@ -307,7 +307,7 @@ export default function InvestmentsScreen() {
       )}
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>SIPs</Text>
+        <Text style={styles.sectionTitle}>Active SIPs</Text>
         <Pressable accessibilityRole="button" onPress={() => (sipOpen ? setSipOpen(false) : openNewSip())}>
           <Text style={styles.link}>{sipOpen ? 'Close' : '+ Add'}</Text>
         </Pressable>
@@ -365,7 +365,10 @@ export default function InvestmentsScreen() {
       ) : null}
 
       {sips.length === 0 ? (
-        <Text style={styles.empty}>No SIPs yet. Add one to keep track of what you invest every month.</Text>
+        <View>
+          <Text style={styles.empty}>No active SIPs</Text>
+          <Text style={styles.empty}>Set up a SIP to invest automatically</Text>
+        </View>
       ) : (
         <View style={styles.list}>
           {sips.map((s) => (
