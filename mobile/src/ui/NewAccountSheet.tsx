@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { Account, AccountType } from '@/domain/accounts';
 import { parseOptionalRupeesToPaise } from '@/domain/money';
+import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 
@@ -58,12 +59,9 @@ export function NewAccountSheet({
     onSave({ name: trimmed, type, openingPaise }, account?.id ?? null);
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!account) return;
-    Alert.alert('Delete account?', `“${account.name}” will be removed. This cannot be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => onDelete(account.id) },
-    ]);
+    if (await confirmAction('Delete account?', `“${account.name}” will be removed. This cannot be undone.`, 'Delete')) onDelete(account.id);
   }
 
   return (

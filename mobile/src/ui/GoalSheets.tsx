@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatIsoDate } from '@/domain/dates';
 import { parseOptionalRupeesToPaise, parseRupeesToPaise } from '@/domain/money';
 import type { Goal, GoalProgress } from '@/domain/goals';
+import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { compactRupees } from '@/ui/GoalCard';
@@ -106,11 +107,8 @@ export function GoalDetailSheet({
     setError(null);
   }
 
-  function confirmDelete() {
-    Alert.alert('Delete Goal?', `This will permanently delete "${goal.name}".`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: onDelete },
-    ]);
+  async function confirmDelete() {
+    if (await confirmAction('Delete Goal?', `This will permanently delete "${goal.name}".`, 'Delete')) onDelete();
   }
 
   const rows: { label: string; value: string; tone?: string }[] = [

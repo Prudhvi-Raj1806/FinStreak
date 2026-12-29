@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -10,6 +10,7 @@ import { LOAN_TYPE_LABEL, interestLeftPaise, loanProgress, reconciledThisMonth }
 import { colors, makeStyles } from '@/ui/theme';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
+import { confirmAction } from '@/ui/confirm';
 import { goBack } from '@/ui/nav';
 
 /**
@@ -67,18 +68,10 @@ export default function LoanDetailScreen() {
     setNotice(adjustment === 0 ? 'Matches your statement.' : `Adjusted by ${formatRupees(Math.abs(adjustment))}.`);
   }
 
-  function confirmDelete() {
-    Alert.alert('Delete loan?', `"${loan!.name}" and its tracking history will be removed.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          removeLoan(loan!.id);
-          goBack();
-        },
-      },
-    ]);
+  async function confirmDelete() {
+    if (!(await confirmAction('Delete loan?', `"${loan!.name}" and its tracking history will be removed.`, 'Delete'))) return;
+    removeLoan(loan!.id);
+    goBack();
   }
 
   return (
