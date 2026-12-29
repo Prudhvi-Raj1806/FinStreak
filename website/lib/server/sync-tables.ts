@@ -96,7 +96,7 @@ export const SYNC_TABLES: Readonly<Record<string, SyncTable>> = {
   },
   split_groups: {
     pk: "id",
-    columns: ["id", "name", "member_ids", ...timestamps],
+    columns: ["id", "name", "member_ids", "group_type", "starts_on", "ends_on", ...timestamps],
   },
   split_friends: {
     pk: "id",
