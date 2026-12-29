@@ -16,6 +16,8 @@ import { formatDay, monthConsistency } from '@/domain/streak';
 import { statusOf } from '@/domain/recurring';
 import { formatRupees } from '@/domain/money';
 import { signedPaise, type Txn } from '@/domain/activity';
+import { forecastMonth } from '@/domain/insights';
+import { formatTxDate } from '@/ui/MerchantRow';
 import { colors, makeStyles } from '@/ui/theme';
 import { AvatarFace } from '@/ui/AvatarFace';
 import { FONT } from '@/ui/fonts';
@@ -226,6 +228,14 @@ const useStyles = makeStyles(() =>
     chart: { marginTop: 10, height: 60 },
     monthRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
     monthLabel: { fontFamily: FONT.medium, fontSize: 9, color: colors.faint },
+    homeCard: { marginHorizontal: 12, marginTop: 12, padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.mintBorder },
+    homeCardLabel: { fontFamily: FONT.bold, fontSize: 12, color: colors.textGray },
+    homeCardValue: { marginTop: 4, fontFamily: FONT.bold, fontSize: 20, color: colors.textDark },
+    homeCardSub: { marginTop: 4, fontFamily: FONT.regular, fontSize: 12, color: colors.textGray },
+    recentRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
+    recentBody: { flex: 1, marginRight: 12 },
+    recentName: { fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
+    recentAmount: { fontFamily: FONT.bold, fontSize: 14 },
     detailsButton: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -468,6 +478,11 @@ export function PhoneHome() {
   const topPercent = Math.min(Math.max(100 - finScore, 1), 99);
 
   const acc = useMemo(() => accountsState(ledger.accounts, ledger.txns), [ledger.accounts, ledger.txns]);
+  const forecast = useMemo(() => forecastMonth(ledger.spend, now), [ledger.spend, now]);
+  const recent = useMemo(
+    () => [...ledger.txns].filter((t) => t.type !== 'transfer_in').sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime()).slice(0, 3),
+    [ledger.txns],
+  );
   const trend = useMemo(
     () => netWorthTrend(ledger.txns, acc.totalPaise, now),
     [ledger.txns, acc.totalPaise, now],
@@ -605,6 +620,31 @@ export function PhoneHome() {
             <Text style={styles.detailsText}>View details</Text>
             <Text style={{ fontSize: 12, color: colors.primary }}>›</Text>
           </Pressable>
+        </View>
+
+        <View style={styles.homeCard}>
+          <Text style={styles.homeCardLabel}>Month-end forecast</Text>
+          <Text style={styles.homeCardValue}>{formatRupees(forecast.projectedPaise)}</Text>
+          <Text style={styles.homeCardSub}>{`At current pace, month-end total: ${formatRupees(forecast.projectedPaise)}. You have spent ${formatRupees(forecast.spentSoFarPaise)} so far.`}</Text>
+        </View>
+
+        <View style={styles.homeCard}>
+          <Text style={styles.homeCardLabel}>Recent Activity</Text>
+          {recent.length === 0 ? (
+            <Text style={styles.homeCardSub}>No transactions yet.</Text>
+          ) : (
+            recent.map((t) => (
+              <View key={t.id} style={styles.recentRow}>
+                <View style={styles.recentBody}>
+                  <Text style={styles.recentName} numberOfLines={1}>{t.payee || t.category}</Text>
+                  <Text style={styles.homeCardSub}>{`${t.category} · ${formatTxDate(t.occurredOn)}`}</Text>
+                </View>
+                <Text style={[styles.recentAmount, { color: signedPaise(t) >= 0 ? colors.income : colors.expense }]}>
+                  {formatRupees(Math.abs(signedPaise(t)), signedPaise(t) >= 0)}
+                </Text>
+              </View>
+            ))
+          )}
         </View>
 
         <View style={styles.streakCard}>
