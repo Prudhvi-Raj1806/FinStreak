@@ -188,7 +188,7 @@ const useStyles = makeStyles(() =>
     tileIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     tileName: { flex: 1, marginLeft: 12, fontFamily: FONT.bold, fontSize: 16, color: colors.textDark },
     tileAmount: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
-    track: { marginTop: 12, height: 7, borderRadius: 6, backgroundColor: '#F3F4F6', overflow: 'hidden' },
+    track: { marginTop: 12, height: 7, borderRadius: 6, backgroundColor: colors.track, overflow: 'hidden' },
     fill: { height: 7, borderRadius: 6 },
     tileNote: { marginTop: 8, fontFamily: FONT.semibold, fontSize: 12, color: colors.textLight },
   }),

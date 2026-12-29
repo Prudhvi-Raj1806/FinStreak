@@ -98,7 +98,7 @@ const useStyles = makeStyles(() =>
     rowValue: { fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
     rowMuted: { color: colors.textGray },
     rowValueBold: { fontFamily: FONT.bold, fontSize: 16 },
-    divider: { height: 1, marginVertical: 8, backgroundColor: '#F3F4F6' },
+    divider: { height: 1, marginVertical: 8, backgroundColor: colors.track },
     question: { marginTop: 22, marginBottom: 12, fontFamily: FONT.bold, fontSize: 15, color: colors.textDark },
     outlined: {
       height: 52,

@@ -41,7 +41,7 @@ function heatCells(history: readonly string[], now: Date): { key: string; color:
       const key = formatDay(date);
       const future = date > startOfWeek;
       const ageDays = Math.round((startOfWeek.getTime() - date.getTime()) / 86400000);
-      let color = '#F3F4F6';
+      let color = colors.track;
       if (logged.has(key) && !future) {
         color = ageDays < 7 ? LEVELS[0] : ageDays < 21 ? LEVELS[1] : ageDays < 42 ? LEVELS[2] : LEVELS[3];
       }
@@ -246,7 +246,7 @@ const useStyles = makeStyles(() =>
     legend: { marginTop: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
     legendText: { fontFamily: FONT.regular, fontSize: 10, color: colors.textLight },
     legendCell: { width: 12, height: 12, borderRadius: 3, marginHorizontal: 2 },
-    stats: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#F3F4F6', flexDirection: 'row', alignItems: 'center' },
+    stats: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.chipBorder, flexDirection: 'row', alignItems: 'center' },
     stat: { flex: 1, alignItems: 'center' },
     statTop: { flexDirection: 'row', alignItems: 'center' },
     statEmoji: { fontSize: 13, marginRight: 4 },

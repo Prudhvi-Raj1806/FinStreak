@@ -164,7 +164,7 @@ const useStyles = makeStyles(() =>
     rowValue: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
     rowMuted: { color: colors.textGray },
     rowValueBold: { fontFamily: FONT.bold, fontSize: 16, color: GREEN },
-    divider: { height: 1, marginVertical: 8, backgroundColor: '#F3F4F6' },
+    divider: { height: 1, marginVertical: 8, backgroundColor: colors.track },
     cardTitle: { fontFamily: FONT.bold, fontSize: 15, color: colors.textDark },
     streakRow: { marginTop: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around' },
     streakNumber: { alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16, borderRadius: 14 },

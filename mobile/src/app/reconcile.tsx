@@ -213,7 +213,7 @@ const useStyles = makeStyles(() =>
     line: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
     lineLabel: { fontFamily: FONT.medium, fontSize: 14, color: colors.chipText },
     lineValue: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
-    divider: { height: 1, marginVertical: 14, backgroundColor: '#F3F4F6' },
+    divider: { height: 1, marginVertical: 14, backgroundColor: colors.track },
     expectedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     expectedLabelRow: { flexDirection: 'row', alignItems: 'center' },
     expectedLabel: { marginRight: 4, fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },

@@ -462,7 +462,7 @@ const useStyles = makeStyles(() =>
     value: { fontFamily: FONT.bold, fontSize: 14, color: colors.textDark },
     placeholder: { fontFamily: FONT.bold, fontSize: 14, color: '#9CA3AF' },
     accountLogo: { width: 24, height: 24, borderRadius: 12, marginRight: 8 },
-    divider: { height: 1, marginHorizontal: 16, backgroundColor: '#F3F4F6' },
+    divider: { height: 1, marginHorizontal: 16, backgroundColor: colors.track },
     field: {
       paddingHorizontal: 16,
       paddingVertical: 14,
