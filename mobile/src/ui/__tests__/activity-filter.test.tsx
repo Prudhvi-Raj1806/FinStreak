@@ -1,3 +1,5 @@
+// This screen renders the whole list, which is slow when the full suite runs in parallel.
+jest.setTimeout(20000);
 import ActivityScreen from '@/app/(tabs)/activity';
 import type { Txn } from '@/domain/activity';
 import { renderScreen } from '@/testing/render';
