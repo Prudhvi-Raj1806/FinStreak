@@ -1,14 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useLedger } from '@/data/transactions';
 import { monthLabel } from '@/domain/activity';
 import { planImport } from '@/domain/intake';
-import { parseEmail } from '@/import/parsers/email';
 import type { ParsedTransaction } from '@/import/types';
 import { connectGmail, disconnectGmail, gmailAccessToken, gmailConfigured } from '@/import/gmail/auth';
-import { fetchBankEmails, GmailAuthError } from '@/import/gmail/api';
+import { GmailAuthError } from '@/import/gmail/api';
+import { financialYearStart } from '@/import/gmail/query';
+import { minutesLeft, readBankTransactions } from '@/import/gmail/read';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { CalendarSheet } from '@/ui/CalendarSheet';
 import { MerchantSectionHeader, MerchantTransactionRow } from '@/ui/MerchantRow';
@@ -18,8 +20,9 @@ import { goBack } from '@/ui/nav';
 
 /**
  * Import bank alerts from Gmail. Connect Gmail with read-only access, pick the
- * days to read (the last 90 days, or one day), then review the transactions
- * found and import the ones you select. Emails already saved are skipped.
+ * days to read (the financial year so far, or one day), then review the
+ * transactions found and import the ones you select. Emails already saved are
+ * skipped. A long read shows its progress and can be stopped early.
  */
 
 const GREEN = '#2E7D32';
@@ -46,6 +49,27 @@ export default function ImportEmailScreen() {
   const [message, setMessage] = useState('');
   const [summary, setSummary] = useState({ saved: 0, skipped: 0 });
 
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [stoppedEarly, setStoppedEarly] = useState(false);
+  /** Set to end a read early: the user pressed stop, or left the screen. */
+  const stop = useRef(false);
+
+  useEffect(
+    () => () => {
+      stop.current = true;
+    },
+    [],
+  );
+
+  // A year of email can take minutes. If the screen went to sleep, the app would lock and stop reading.
+  useEffect(() => {
+    if (stage !== 'loading') return;
+    activateKeepAwakeAsync('gmail').catch(() => undefined);
+    return () => {
+      Promise.resolve(deactivateKeepAwake('gmail')).catch(() => undefined);
+    };
+  }, [stage]);
+
   const selectedCount = rows.filter((r) => r.selected).length;
 
   const items: ListItem[] = useMemo(() => {
@@ -66,6 +90,8 @@ export default function ImportEmailScreen() {
 
   /** Reads the mail for [chosenDay] and finds the transactions not yet saved. */
   async function load(chosenDay: Date | null) {
+    stop.current = false;
+    setProgress(null);
     setStage('loading');
     try {
       const token = gmailAccessToken() ?? (await connectGmail());
@@ -74,19 +100,15 @@ export default function ImportEmailScreen() {
         setStage('connect');
         return;
       }
-      const emails = await fetchBankEmails(token, chosenDay);
-      const parsed: ParsedTransaction[] = [];
-      for (const e of emails) {
-        const tx = parseEmail({
-          body: e.body,
-          emailId: e.id,
-          emailDate: e.internalDate ? new Date(Number(e.internalDate)) : null,
-          senderEmail: e.from,
-        });
-        if (tx) parsed.push(tx);
-      }
+      const saved = new Set(txns.flatMap((t) => (t.sourceEmailId ? [t.sourceEmailId] : [])));
+      const read = await readBankTransactions(token, chosenDay, {
+        saved,
+        onProgress: (done, total) => setProgress({ done, total }),
+        stopped: () => stop.current,
+      });
+      setStoppedEarly(!read.complete);
       // Dedup against what is already saved, by the email id stored on each row.
-      const fresh = planImport(parsed, txns, accounts).fresh;
+      const fresh = planImport(read.transactions, txns, accounts).fresh;
       setRows(fresh.map((tx) => ({ tx, selected: true })));
       setStage(fresh.length === 0 ? 'empty' : 'results');
     } catch (e) {
@@ -126,7 +148,8 @@ export default function ImportEmailScreen() {
     setStage('connect');
   }
 
-  const dayLabel = day ? day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Last 90 days';
+  const dayLabel = day ? day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : `Financial year from ${financialYearStart(new Date()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const minutes = progress ? minutesLeft(progress.total - progress.done) : 0;
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
@@ -149,7 +172,8 @@ export default function ImportEmailScreen() {
           <Ionicons name="mail-outline" size={48} color={GREEN} />
           <Text style={styles.heading}>Connect Gmail</Text>
           <Text style={styles.body}>
-            FinStreak reads only your bank alert emails, with read-only access. It never sends or changes mail.
+            FinStreak reads only your bank alert emails, with read-only access. It never sends or changes mail. It reads this
+            financial year so far, and the first time can take a few minutes.
           </Text>
           {message ? <Text style={styles.hintRed}>{message}</Text> : null}
           {gmailConfigured() ? (
@@ -165,7 +189,21 @@ export default function ImportEmailScreen() {
       {stage === 'loading' || stage === 'importing' ? (
         <Centered styles={styles}>
           <ActivityIndicator color={GREEN} size="large" />
-          <Text style={styles.body}>{stage === 'loading' ? 'Reading bank emails…' : 'Importing…'}</Text>
+          <Text style={styles.body}>
+            {stage === 'importing'
+              ? 'Importing…'
+              : progress && progress.total > 0
+                ? `Read ${progress.done} of ${progress.total} bank emails`
+                : 'Finding bank emails…'}
+          </Text>
+          {stage === 'loading' && minutes > 0 ? (
+            <Text style={styles.body}>
+              {`About ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left. Keep FinStreak open. Gmail limits how fast an app can read.`}
+            </Text>
+          ) : null}
+          {stage === 'loading' && minutes > 0 && progress && progress.done > 0 ? (
+            <PrimaryButton label="Stop and review" onPress={() => (stop.current = true)} styles={styles} secondary />
+          ) : null}
         </Centered>
       ) : null}
 
@@ -203,6 +241,9 @@ export default function ImportEmailScreen() {
         <>
           <View style={styles.resultsBar}>
             <Text style={styles.resultsTitle}>{rows.length} transactions found</Text>
+            {stoppedEarly && progress ? (
+              <Text style={styles.stopped}>{`Stopped after ${progress.done} of ${progress.total} emails, newest first.`}</Text>
+            ) : null}
             <Pressable onPress={() => setCalendarOpen(true)} accessibilityRole="button">
               <Text style={styles.linkGreen}>Reading: {dayLabel} · change</Text>
             </Pressable>
@@ -294,6 +335,7 @@ const useStyles = makeStyles(() =>
     secondaryText: { fontFamily: FONT.bold, fontSize: 15, color: GREEN },
     resultsBar: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, gap: 4 },
     resultsTitle: { fontFamily: FONT.bold, fontSize: 16, color: colors.textDark },
+    stopped: { fontFamily: FONT.medium, fontSize: 13, color: colors.textGray },
     linkGreen: { fontFamily: FONT.bold, fontSize: 13, color: GREEN },
     list: { paddingBottom: 16 },
     footer: { paddingHorizontal: 16, paddingTop: 8 },

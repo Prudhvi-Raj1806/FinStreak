@@ -9,22 +9,27 @@ const BASE_QUERY =
   'netbanking.hdfcbank.com OR icicibank.com OR sbi.co.in OR axisbank.com OR kotak.com OR yesbank.in OR ' +
   'idbibank.com OR idbi.co.in OR hsbc.co.in OR sc.com OR canarabank.com) ' +
   '(debited OR credited OR transaction OR spent OR withdrawn OR "used for" OR "payment to" OR "fund transfer" OR ' +
-  'added OR received OR NEFT OR IMPS OR RTGS OR UPI OR "debit alert" OR "credit alert")';
+  'added OR received OR NEFT OR IMPS OR RTGS OR UPI OR "debit alert" OR "credit alert") ' +
+  // The notices isSkippedSubject drops. Leaving them out here saves reading them.
+  '-subject:(otp OR "one time password" OR unsuccessful OR login OR "new device" OR password OR "not done by you")';
 
-/** The maximum number of messages fetched per search. */
-export const MAX_RESULTS = 25;
-
-function gmailDate(d: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+/** 1 April of the financial year [now] falls in. India's financial year runs from April to March. */
+export function financialYearStart(now: Date): Date {
+  const year = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+  return new Date(year, 3, 1);
 }
 
-/** The query for one calendar day, or for the last 90 days when [day] is null. */
-export function buildGmailQuery(day: Date | null): string {
-  if (day === null) return `${BASE_QUERY} newer_than:90d in:anywhere`;
+/** Gmail reads a plain date as midnight in US Pacific time. Seconds mean the same moment everywhere. */
+function seconds(d: Date): number {
+  return Math.floor(d.getTime() / 1000);
+}
+
+/** The query for one calendar day, or for the financial year so far when [day] is null. */
+export function buildGmailQuery(day: Date | null, now: Date = new Date()): string {
+  if (day === null) return `${BASE_QUERY} after:${seconds(financialYearStart(now))} in:anywhere`;
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate());
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
-  return `${BASE_QUERY} after:${gmailDate(start)} before:${gmailDate(end)} in:anywhere`;
+  return `${BASE_QUERY} after:${seconds(start)} before:${seconds(end)} in:anywhere`;
 }
 
 /** OTP, security and failure notices share the senders but are not transactions. */

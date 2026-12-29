@@ -94,7 +94,7 @@ On an Android 16 emulator, only sign-in, the PIN lock and the Home, Txns, Insigh
 |---|---|---|---|
 | `pdf_import/presentation/screens/pdf_import_screen.dart` | `src/app/import-statement.tsx` | Ported | Parsers tested. Device run not done. |
 | `sms_import/presentation/screens/sms_import_screen.dart` | `src/app/import-sms.tsx` | Decision | Paste flow, chosen by the user. The APK reads the SMS inbox. A true inbox reader needs READ_SMS, which Google Play restricts. |
-| `email_import/presentation/screens/email_import_screen.dart` | `src/app/import-email.tsx` | Ported | Needs Gmail OAuth client IDs set, and a device run. |
+| `email_import/presentation/screens/email_import_screen.dart` | `src/app/import-email.tsx` | Ported | Reads the financial year so far (from 1 April) by the owner's choice. The APK read the newest 25 emails of the last 90 days. Needs a device run. |
 | `email_import/presentation/widgets/new_accounts_detected_sheet.dart` | none | Not ported | Defined in the APK but never used. |
 | `core/services/sms_realtime_service.dart`, `sms_capture.dart`, `sms_service.dart` | none | Decision | Live SMS listener and inbox capture. Tied to the inbox decision above. |
 
@@ -109,7 +109,7 @@ On an Android 16 emulator, only sign-in, the PIN lock and the Home, Txns, Insigh
 | `core/services/pdf_statement_service.dart` | `src/import/pdfText.ts`, `src/app/import-statement.tsx` | Ported | pdf.js 3.x, not Syncfusion. |
 | `core/services/transaction_intake.dart` | `src/domain/intake.ts`, `src/data/transactions.tsx` (`importParsed`) | Ported | Dedup and account linking. |
 | `core/services/category_classifier.dart` | `src/domain/categoryClassifier.ts`, `src/domain/merchantRules.ts` | Ported | 1,057 live rules. |
-| `core/services/gmail_auth_service.dart`, `gmail_service.dart` | `src/auth/google.native.ts`, `src/auth/google.ts`, `src/import/gmail/auth.ts`, `api.ts`, `query.ts` | Ported | Needs client IDs, and a device run. |
+| `core/services/gmail_auth_service.dart`, `gmail_service.dart` | `src/auth/google.native.ts`, `src/auth/google.ts`, `src/import/gmail/auth.ts`, `api.ts`, `query.ts`, `read.ts` | Ported | `read.ts` is new: it reads every matching email at up to 90 a minute, because Gmail allows 100 full emails a minute per user. Needs a device run. |
 | `core/services/notification_service.dart` | `src/reminders/` | Ported | The 9 PM reminder, in the phone's own time zone (the APK uses IST). The alert for a captured SMS goes with the live SMS listener, which is left out. |
 | Firestore `gmail_processed` collection | none | Replaced | Dedup uses the stored email id on each transaction instead. |
 

@@ -1,4 +1,5 @@
 import { askForGmail, forgetGoogleAccount, googleConfigured, revokeGmail, type GmailAccess } from '@/auth/google';
+import { forgetReadEmails } from './read';
 
 /**
  * Gmail's read-only access, separate from the app's Google sign-in. The access
@@ -13,6 +14,13 @@ export function gmailConfigured(): boolean {
 let session: GmailAccess | null = null;
 /** Goes up whenever access is dropped, so an answer from Google that arrives later is not kept. */
 let generation = 0;
+
+/** Drops the token and what was read with it. */
+function drop(): void {
+  session = null;
+  generation++;
+  forgetReadEmails();
+}
 
 /** The current access token, or null when Gmail is not connected or the token has expired. */
 export function gmailAccessToken(now: number = Date.now()): string | null {
@@ -43,8 +51,7 @@ export async function connectGmail(): Promise<string | null> {
  */
 export async function disconnectGmail(): Promise<boolean> {
   const token = session?.accessToken ?? null;
-  session = null;
-  generation++;
+  drop();
   try {
     await revokeGmail(token);
     return true;
@@ -55,8 +62,7 @@ export async function disconnectGmail(): Promise<boolean> {
 
 /** Forgets the Gmail token and Google account on this device. Called when the user signs out of the app. */
 export async function forgetGmail(): Promise<void> {
-  session = null;
-  generation++;
+  drop();
   try {
     await forgetGoogleAccount();
   } catch {

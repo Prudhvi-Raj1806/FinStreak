@@ -3,9 +3,9 @@ import {
   decodeBase64Url,
   extractBody,
   header,
+  financialYearStart,
   isSkippedSubject,
   looksTransactional,
-  MAX_RESULTS,
 } from '../gmail/query';
 
 /** Gmail's URL-safe base64, for a test string. */
@@ -17,19 +17,21 @@ function encode(text: string): string {
 }
 
 describe('buildGmailQuery', () => {
-  it('searches the last 90 days across all folders when no day is given', () => {
-    const q = buildGmailQuery(null);
+  it('searches the financial year so far across all folders when no day is given', () => {
+    const q = buildGmailQuery(null, new Date(2026, 11, 29));
     expect(q).toContain('from:(bank.in OR');
-    expect(q.endsWith('newer_than:90d in:anywhere')).toBe(true);
+    expect(q.endsWith(`after:${new Date(2026, 3, 1).getTime() / 1000} in:anywhere`)).toBe(true);
   });
 
-  it('narrows to one calendar day, from that day up to the next', () => {
+  it('starts the financial year on 1 April, so January to March belong to the year before', () => {
+    expect(financialYearStart(new Date(2026, 3, 1))).toEqual(new Date(2026, 3, 1));
+    expect(financialYearStart(new Date(2027, 2, 31, 23, 59))).toEqual(new Date(2026, 3, 1));
+    expect(financialYearStart(new Date(2027, 0, 1))).toEqual(new Date(2026, 3, 1));
+  });
+
+  it("narrows to one calendar day by the phone's own clock, not US time", () => {
     const q = buildGmailQuery(new Date(2026, 4, 9));
-    expect(q).toContain('after:2026/05/09 before:2026/05/10 in:anywhere');
-  });
-
-  it('caps a search at 25 messages', () => {
-    expect(MAX_RESULTS).toBe(25);
+    expect(q).toContain(`after:${new Date(2026, 4, 9).getTime() / 1000} before:${new Date(2026, 4, 10).getTime() / 1000} in:anywhere`);
   });
 });
 
