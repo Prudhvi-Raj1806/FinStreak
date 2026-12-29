@@ -116,9 +116,13 @@ export default function ImportEmailScreen() {
   }
 
   async function disconnect() {
-    await disconnectGmail();
+    const ended = await disconnectGmail();
     setRows([]);
-    setMessage('Gmail disconnected.');
+    setMessage(
+      ended
+        ? 'Gmail disconnected.'
+        : 'Gmail is disconnected here, but Google did not confirm it. To be sure, remove FinStreak in your Google account under third-party access.',
+    );
     setStage('connect');
   }
 

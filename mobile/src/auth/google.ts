@@ -65,7 +65,11 @@ export async function askForGmail(): Promise<GmailAccess | null> {
   };
 }
 
-/** Ends the app's access at Google. */
-export async function revokeGmail(accessToken: string): Promise<void> {
+/** Ends the app's access at Google. The browser needs a working token for that, so it throws without one. */
+export async function revokeGmail(accessToken: string | null): Promise<void> {
+  if (!accessToken) throw new Error('No Gmail token to revoke');
   await AuthSession.revokeAsync({ token: accessToken }, DISCOVERY);
 }
+
+/** Phones only. The browser keeps no Google account for this app. */
+export async function forgetGoogleAccount(): Promise<void> {}

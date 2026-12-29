@@ -19,22 +19,26 @@ export function googleConfigured(): boolean {
   return Platform.OS !== 'ios' || !!process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 }
 
-async function prepare(scopes: string[]): Promise<void> {
+function configure(scopes: string[]): void {
   GoogleSignin.configure({
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || undefined,
     scopes,
   });
+}
+
+/** Gets ready to ask. The last account is forgotten first, so the user always picks one. */
+async function prepare(scopes: string[]): Promise<void> {
+  configure(scopes);
   // On Android this offers an update when Google Play services is too old, then throws.
   await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+  await GoogleSignin.signOut();
 }
 
 /** The chosen Google account's ID token, which Firebase takes for sign-in. Null when the user cancels. */
 export async function googleIdToken(): Promise<string | null> {
   if (!googleConfigured()) return null;
   await prepare([]);
-  // Forget the last account, so the picker always shows.
-  await GoogleSignin.signOut();
   const result = await GoogleSignin.signIn();
   if (result.type !== 'success') return null;
   if (!result.data.idToken) throw new Error('Google sent no ID token');
@@ -54,11 +58,19 @@ export async function askForGmail(): Promise<GmailAccess | null> {
   return { accessToken, expiresAt: Date.now() + TOKEN_LIFE_MS };
 }
 
-/** Ends the app's access at Google. The next request shows the account picker again. */
+/** Ends the app's access at Google. It works from the account Google remembers, so an expired token does not matter. */
 export async function revokeGmail(): Promise<void> {
+  configure([GMAIL_SCOPE]);
   try {
     await GoogleSignin.revokeAccess();
   } finally {
     await GoogleSignin.signOut();
   }
+}
+
+/** Forgets the chosen Google account on this phone, so the next person does not get it. */
+export async function forgetGoogleAccount(): Promise<void> {
+  if (!googleConfigured()) return;
+  configure([]);
+  await GoogleSignin.signOut();
 }

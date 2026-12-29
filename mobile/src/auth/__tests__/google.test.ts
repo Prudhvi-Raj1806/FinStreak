@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { redirectSystemPath } from '@/app/+native-intent';
 import { nativeSchemeFor } from '../../../google-scheme';
+import { connectGmail, disconnectGmail, forgetGmail, gmailAccessToken } from '@/import/gmail/auth';
 import { GMAIL_SCOPE, askForGmail, googleConfigured, googleIdToken, revokeGmail } from '../google';
 
 jest.mock('@react-native-google-signin/google-signin', () => ({
@@ -79,6 +80,34 @@ describe('Gmail access on phones', () => {
     google.revokeAccess.mockRejectedValueOnce(new Error('offline'));
     await expect(revokeGmail('t')).rejects.toThrow('offline');
     expect(google.signOut).toHaveBeenCalled();
+  });
+
+  it('always lets the user pick the account, so it never reuses the last person’s', async () => {
+    google.signIn.mockResolvedValue({ type: 'cancelled', data: null });
+    await askForGmail();
+    expect(google.signOut.mock.invocationCallOrder[0]).toBeLessThan(google.signIn.mock.invocationCallOrder[0]);
+  });
+
+  it('forgets the token and the account when the user signs out of the app', async () => {
+    google.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'x', scopes: [GMAIL_SCOPE] } });
+    google.getTokens.mockResolvedValue({ accessToken: 'token' });
+    await connectGmail();
+    expect(gmailAccessToken()).toBe('token');
+    google.signOut.mockClear();
+    await forgetGmail();
+    expect(gmailAccessToken()).toBeNull();
+    expect(google.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('ends access at Google even after the token has expired, and says when it could not', async () => {
+    google.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'x', scopes: [GMAIL_SCOPE] } });
+    google.getTokens.mockResolvedValue({ accessToken: 'token' });
+    await connectGmail();
+    expect(gmailAccessToken(Date.now() + 2 * 60 * 60 * 1000)).toBeNull();
+    expect(await disconnectGmail()).toBe(true);
+    expect(google.revokeAccess).toHaveBeenCalledTimes(1);
+    google.revokeAccess.mockRejectedValueOnce(new Error('offline'));
+    expect(await disconnectGmail()).toBe(false);
   });
 });
 

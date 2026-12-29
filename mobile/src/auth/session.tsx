@@ -18,6 +18,7 @@ import { firebaseConfigFromBuild } from './config';
 import { firebaseAuthClient } from './firebase';
 import { gateFor, type AuthStatus } from './gate';
 import { googleConfigured, googleIdToken } from './google';
+import { forgetGmail } from '@/import/gmail/auth';
 import { savePhone } from './phone';
 import { checkEmail, checkPassword, checkSignUp, joinName, messageForAuthError, type SignUpDetails } from './validation';
 
@@ -64,6 +65,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (u) => {
+      // However the session ended, the next person must not get this one's Gmail.
+      if (!u) void forgetGmail();
       setUser(u);
       setDisplayName(u?.displayName ?? null);
       setStatus(u ? 'signedIn' : 'signedOut');

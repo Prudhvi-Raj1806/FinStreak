@@ -1,4 +1,4 @@
-import { askForGmail, googleConfigured, revokeGmail, type GmailAccess } from '@/auth/google';
+import { askForGmail, forgetGoogleAccount, googleConfigured, revokeGmail, type GmailAccess } from '@/auth/google';
 
 /**
  * Gmail's read-only access, separate from the app's Google sign-in. The access
@@ -28,15 +28,27 @@ export async function connectGmail(): Promise<string | null> {
   return session?.accessToken ?? null;
 }
 
-/** Ends the access at Google and forgets the token. Safe to call when not connected. */
-export async function disconnectGmail(): Promise<void> {
-  const current = session;
+/**
+ * Forgets the token and ends the access at Google. Resolves false when Google did
+ * not confirm it: the access is then still listed in the user's Google account.
+ */
+export async function disconnectGmail(): Promise<boolean> {
+  const token = session?.accessToken ?? null;
   session = null;
-  if (!current) return;
   try {
-    await revokeGmail(current.accessToken);
+    await revokeGmail(token);
+    return true;
   } catch {
-    // The token is already forgotten here. A failed revoke only leaves the grant
-    // active at Google, which the user can remove from their Google account.
+    return false;
+  }
+}
+
+/** Forgets the Gmail token and Google account on this device. Called when the user signs out of the app. */
+export async function forgetGmail(): Promise<void> {
+  session = null;
+  try {
+    await forgetGoogleAccount();
+  } catch {
+    // Nothing was remembered, or Google Play services is missing. Every request shows the picker anyway.
   }
 }
