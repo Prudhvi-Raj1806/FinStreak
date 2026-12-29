@@ -514,10 +514,15 @@ export function PhoneHome() {
             </View>
           </Pressable>
           <View style={styles.headerButtons}>
-            <View style={styles.headerButton}>
+            <Pressable
+              onPress={() => router.push('/recurring')}
+              accessibilityRole="link"
+              accessibilityLabel={billsDue > 0 ? `Bills, ${billsDue} due` : 'Bills'}
+              style={styles.headerButton}
+            >
               <Ionicons name="notifications-outline" size={17} color="#FFFFFF" />
               {billsDue > 0 ? <View style={styles.bellDot} /> : null}
-            </View>
+            </Pressable>
             <Pressable
               onPress={() => router.push('/settings')}
               accessibilityRole="link"
@@ -534,13 +539,18 @@ export function PhoneHome() {
             <View style={styles.dot} />
             <Text style={styles.scoreHeaderText}>FINSCO · FINANCIAL HEALTH SCORE</Text>
           </View>
-          <View style={styles.ringWrap}>
+          <Pressable
+            onPress={() => router.push('/finscore')}
+            accessibilityRole="link"
+            accessibilityLabel={`FINSCO ${finScore}, ${scoreLabel(finScore)}. See how it is made`}
+            style={styles.ringWrap}
+          >
             <ScoreRing score={finScore} />
             <View style={styles.ringCentre}>
               <Text style={styles.ringScore}>{finScore}</Text>
               <Text style={styles.ringLabel}>{scoreLabel(finScore)}</Text>
             </View>
-          </View>
+          </Pressable>
           <View style={styles.topPill}>
             <View style={[styles.dot, { marginRight: 4 }]} />
             <Text style={styles.topPillText}>{`Top ${topPercent}% of users`}</Text>

@@ -28,7 +28,7 @@ export default function ComingSoonScreen() {
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#F2F5EF' },
+    screen: { flex: 1, backgroundColor: colors.hub },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

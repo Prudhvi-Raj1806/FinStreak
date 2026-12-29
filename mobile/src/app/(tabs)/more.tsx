@@ -17,33 +17,35 @@ import { FONT } from '@/ui/fonts';
 const GREEN = '#2E7D32';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-type Tile = { label: string; icon: IconName; route: string } | { label: string; icon: IconName; soon: true };
+type Tile = { label: string; about: string; icon: IconName } & ({ route: string } | { soon: true });
 
 const TILES: Tile[] = [
-  { label: 'Reports', icon: 'stats-chart-outline', route: '/reports' },
-  { label: 'Split', icon: 'swap-horizontal', route: '/split' },
-  { label: 'Settings', icon: 'settings-outline', route: '/settings' },
-  { label: 'Tax Returns', icon: 'document-text-outline', soon: true },
-  { label: 'Money Saving', icon: 'wallet-outline', route: '/savings' },
-  { label: 'Documents', icon: 'folder-outline', soon: true },
-  { label: 'Net Worth', icon: 'business-outline', route: '/accounts' },
-  { label: 'Investments', icon: 'trending-up', route: '/investments' },
-  { label: 'Loans', icon: 'business-outline', route: '/loans' },
-  { label: 'Goals', icon: 'locate-outline', route: '/goals' },
+  { label: 'Reports', about: 'Where your money went', icon: 'stats-chart-outline', route: '/reports' },
+  { label: 'Split', about: 'Share bills, settle up', icon: 'swap-horizontal', route: '/split' },
+  { label: 'Settings', about: 'Security, data & more', icon: 'settings-outline', route: '/settings' },
+  { label: 'Tax Returns', about: 'File & manage', icon: 'document-text-outline', soon: true },
+  { label: 'Money Saving', about: 'Small habits, big savings', icon: 'wallet-outline', route: '/savings' },
+  { label: 'Documents', about: 'Store & organize', icon: 'folder-outline', soon: true },
+  { label: 'Net Worth', about: 'All your accounts', icon: 'business-outline', route: '/accounts' },
+  { label: 'Investments', about: 'Put your savings to work', icon: 'trending-up', route: '/investments' },
+  { label: 'Loans', about: 'EMIs & what is left', icon: 'business-outline', route: '/loans' },
+  { label: 'Goals', about: 'Track your goals', icon: 'locate-outline', route: '/goals' },
 ];
 
 /** Features the Expo app has that the Flutter grid does not show, kept reachable below it. */
-const MORE_TOOLS: { label: string; route: string }[] = [
+const MORE_TOOLS: { label: string; about?: string; route: string }[] = [
+  { label: 'FINSCO breakdown', about: 'How your score is made', route: '/finscore' },
   { label: 'R-Streak', route: '/streak' },
-  { label: 'Recurring payments', route: '/recurring' },
+  { label: 'Recurring payments', about: 'Subscriptions & standing instructions', route: '/recurring' },
   { label: 'Import from statement', route: '/import-statement' },
   { label: 'Import from SMS', route: '/import-sms' },
   { label: 'Import from email', route: '/import-email' },
-  { label: 'Categories', route: '/categories' },
-  { label: 'Tags', route: '/tags' },
+  { label: 'Categories', about: 'Manage how your spending is labeled', route: '/categories' },
+  { label: 'Tags', about: 'Manage who your transactions are for', route: '/tags' },
   { label: 'Budgets', route: '/budgets' },
-  { label: 'Backup', route: '/backup' },
-  { label: 'Help', route: '/help' },
+  { label: 'Backup & Restore', about: 'Backup your data and restore anytime', route: '/backup' },
+  { label: 'Help & Support', route: '/help' },
+  { label: 'About FinStreak', about: 'App info, terms & policies', route: '/about' },
 ];
 
 export default function MoreScreen() {
@@ -95,9 +97,10 @@ export default function MoreScreen() {
             style={styles.tile}
           >
             <View style={styles.tileIcon}>
-              <Ionicons name={tile.icon} size={30} color={GREEN} />
+              <Ionicons name={tile.icon} size={30} color={colors.primary} />
             </View>
             <Text style={styles.tileLabel}>{tile.label}</Text>
+            <Text style={styles.tileAbout}>{tile.about}</Text>
           </Pressable>
         ))}
       </View>
@@ -111,7 +114,10 @@ export default function MoreScreen() {
             onPress={() => router.push(tool.route as never)}
             style={styles.toolRow}
           >
-            <Text style={styles.toolLabel}>{tool.label}</Text>
+            <View style={styles.toolBody}>
+              <Text style={styles.toolLabel}>{tool.label}</Text>
+              {tool.about ? <Text style={styles.toolAbout}>{tool.about}</Text> : null}
+            </View>
             <Ionicons name="chevron-forward" size={18} color={colors.textLight} />
           </Pressable>
         ))}
@@ -122,9 +128,9 @@ export default function MoreScreen() {
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
-    screen: { flex: 1, backgroundColor: '#F2F5EF' },
+    screen: { flex: 1, backgroundColor: colors.hub },
     content: { paddingBottom: 32 },
-    heading: { paddingHorizontal: 20, fontFamily: FONT.bold, fontSize: 26, letterSpacing: -0.8, color: '#1A3A1A' },
+    heading: { paddingHorizontal: 20, fontFamily: FONT.bold, fontSize: 26, letterSpacing: -0.8, color: colors.headline },
     subheading: { paddingHorizontal: 20, marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: colors.muted },
     profile: {
       flexDirection: 'row',
@@ -136,7 +142,7 @@ const useStyles = makeStyles(() =>
       paddingVertical: 14,
       borderRadius: 18,
       borderWidth: 1,
-      borderColor: '#E0ECE0',
+      borderColor: colors.mintBorder,
       backgroundColor: colors.surface,
       shadowColor: GREEN,
       shadowOpacity: 0.06,
@@ -168,18 +174,18 @@ const useStyles = makeStyles(() =>
       justifyContent: 'center',
     },
     profileBody: { flex: 1, marginLeft: 14 },
-    profileName: { fontFamily: FONT.bold, fontSize: 16, letterSpacing: -0.3, color: '#111111' },
-    profileScore: { marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: '#555555' },
-    profileScoreValue: { fontFamily: FONT.bold, color: GREEN },
-    profileSince: { marginTop: 1, fontFamily: FONT.regular, fontSize: 11, color: '#AAAAAA' },
-    chevron: { fontSize: 18, color: '#CCCCCC' },
+    profileName: { fontFamily: FONT.bold, fontSize: 16, letterSpacing: -0.3, color: colors.textDark },
+    profileScore: { marginTop: 2, fontFamily: FONT.regular, fontSize: 12, color: colors.textGray },
+    profileScoreValue: { fontFamily: FONT.bold, color: colors.primary },
+    profileSince: { marginTop: 1, fontFamily: FONT.regular, fontSize: 11, color: colors.muted },
+    chevron: { fontSize: 18, color: colors.faint },
     manage: {
       paddingHorizontal: 18,
       marginBottom: 8,
       fontFamily: FONT.bold,
       fontSize: 10,
       letterSpacing: 1.2,
-      color: '#AAAAAA',
+      color: colors.muted,
     },
     grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14, rowGap: 10 },
     tile: { width: '33.33%', alignItems: 'center', paddingBottom: 4 },
@@ -188,7 +194,7 @@ const useStyles = makeStyles(() =>
       height: 72,
       borderRadius: 22,
       borderWidth: 1,
-      borderColor: '#E4F0DE',
+      borderColor: colors.mintBorder,
       backgroundColor: colors.surface,
       alignItems: 'center',
       justifyContent: 'center',
@@ -198,7 +204,8 @@ const useStyles = makeStyles(() =>
       shadowOffset: { width: 0, height: 2 },
       elevation: 2,
     },
-    tileLabel: { marginTop: 8, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11, color: '#333333' },
+    tileLabel: { marginTop: 8, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11, color: colors.chipText },
+    tileAbout: { marginTop: 2, paddingHorizontal: 6, textAlign: 'center', fontFamily: FONT.regular, fontSize: 10, lineHeight: 13, color: colors.textGray },
     moreTools: { marginTop: 18 },
     tools: {
       marginHorizontal: 16,
@@ -215,6 +222,8 @@ const useStyles = makeStyles(() =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.chipBorder,
     },
+    toolBody: { flex: 1, marginRight: 12 },
+    toolAbout: { marginTop: 1, fontFamily: FONT.regular, fontSize: 12, color: colors.textGray },
     toolLabel: { fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
   }),
 );

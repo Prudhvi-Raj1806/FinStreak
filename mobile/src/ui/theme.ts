@@ -38,6 +38,8 @@ export type Palette = {
   faint: string;
   /** Pale red fill behind debt icons (APK iconBgRed). */
   negativeSoft: string;
+  /** Page behind the More hub. */
+  hub: string;
 };
 
 export const LIGHT: Palette = {
@@ -61,6 +63,7 @@ export const LIGHT: Palette = {
   muted: '#999999',
   faint: '#BBBBBB',
   negativeSoft: '#FEF0EE',
+  hub: '#F2F5EF',
 };
 
 export const DARK: Palette = {
@@ -84,6 +87,7 @@ export const DARK: Palette = {
   muted: '#98A49D',
   faint: '#5E6A63',
   negativeSoft: '#2A1716',
+  hub: '#0A0D0B',
 };
 
 export type ThemeMode = 'light' | 'dark';

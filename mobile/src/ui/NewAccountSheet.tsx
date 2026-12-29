@@ -167,7 +167,7 @@ const useStyles = makeStyles(() =>
       backgroundColor: colors.surface,
     },
     typeCardOn: { backgroundColor: GREEN, borderColor: GREEN },
-    typeLabel: { marginTop: 8, fontFamily: FONT.semibold, fontSize: 12, color: '#374151' },
+    typeLabel: { marginTop: 8, fontFamily: FONT.semibold, fontSize: 12, color: colors.chipText },
     typeLabelOn: { color: '#FFFFFF' },
     label: { marginBottom: 8, marginTop: 16, fontFamily: FONT.semibold, fontSize: 15, color: colors.textDark },
     input: {

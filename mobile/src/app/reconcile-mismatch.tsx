@@ -93,7 +93,7 @@ const useStyles = makeStyles(() =>
       backgroundColor: colors.surface,
     },
     row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
-    rowLabel: { fontFamily: FONT.medium, fontSize: 14, color: '#374151' },
+    rowLabel: { fontFamily: FONT.medium, fontSize: 14, color: colors.chipText },
     rowLabelBold: { fontFamily: FONT.bold },
     rowValue: { fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
     rowMuted: { color: colors.textGray },

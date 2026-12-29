@@ -85,6 +85,7 @@ function AppGate() {
                   <Stack.Screen name="profile" />
                   <Stack.Screen name="pin" />
                   <Stack.Screen name="help" />
+                  <Stack.Screen name="about" />
                   <Stack.Screen name="finscore" />
                   <Stack.Screen name="backup" />
                   <Stack.Screen name="ai-chat" options={{ presentation: 'modal' }} />
