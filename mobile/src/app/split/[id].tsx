@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { reportDate } from '@/domain/reportHtml';
-import { billsFrom, sharesByAmount, sharesByPercent, type SplitBill } from '@/domain/splitBills';
+import { billsFrom, groupDetailsLabel, sharesByAmount, sharesByPercent, type SplitBill } from '@/domain/splitBills';
 import { ME, computeNetBalances, memberName, suggestSettlements } from '@/domain/split';
 import { confirmAction } from '@/ui/confirm';
 import { DateField } from '@/ui/DateField';
@@ -128,6 +128,7 @@ export default function GroupDetailScreen() {
           <Text style={styles.link}>{adding ? 'Close' : '+ Expense'}</Text>
         </Pressable>
       </View>
+      {groupDetailsLabel(group) ? <Text style={[styles.meta, { textAlign: 'center', marginTop: 0, marginBottom: 8 }]}>{groupDetailsLabel(group)}</Text> : null}
 
       <Text style={styles.section}>Balances</Text>
       <View style={styles.card}>

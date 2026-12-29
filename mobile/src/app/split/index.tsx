@@ -3,10 +3,12 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
-import { ME, computeNetBalances, memberName } from '@/domain/split';
-import { friendBalances } from '@/domain/splitBills';
+import { GROUP_TYPES, ME, computeNetBalances, memberName, type GroupType } from '@/domain/split';
+import { formatIsoDate } from '@/domain/dates';
+import { friendBalances, groupDetailsLabel } from '@/domain/splitBills';
 import { formatRupees } from '@/domain/money';
 import { shareInvite } from '@/files/invite';
+import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
@@ -29,6 +31,11 @@ export default function SplitScreen() {
   const [groupName, setGroupName] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [groupError, setGroupError] = useState<string | null>(null);
+  const [groupType, setGroupType] = useState<GroupType | null>(null);
+  const [datesOn, setDatesOn] = useState(false);
+  const [startsOn, setStartsOn] = useState(() => new Date());
+  const [endsOn, setEndsOn] = useState(() => new Date());
+  const maxDay = new Date(new Date().getFullYear() + 5, 11, 31);
 
   function saveFriend() {
     const problem = addFriend(friendName);
@@ -55,9 +62,18 @@ export default function SplitScreen() {
   function saveGroup() {
     if (groupName.trim() === '') return setGroupError('Give the group a name.');
     if (picked.length === 0) return setGroupError('Pick at least one person to split with.');
-    addGroup({ name: groupName.trim(), memberIds: [ME, ...picked] });
+    if (datesOn && formatIsoDate(endsOn) < formatIsoDate(startsOn)) return setGroupError('The end date is before the start date.');
+    addGroup({
+      name: groupName.trim(),
+      memberIds: [ME, ...picked],
+      groupType: groupType ?? undefined,
+      startsOn: datesOn ? startsOn : undefined,
+      endsOn: datesOn ? endsOn : undefined,
+    });
     setGroupName('');
     setPicked([]);
+    setGroupType(null);
+    setDatesOn(false);
     setGroupError(null);
     setCreating(false);
   }
@@ -137,6 +153,34 @@ export default function SplitScreen() {
             style={styles.input}
             accessibilityLabel="Group name"
           />
+          <Text style={styles.fieldLabel}>Group type</Text>
+          <View style={styles.chips}>
+            {GROUP_TYPES.map((t) => {
+              const active = groupType === t;
+              return (
+                <Pressable
+                  key={t}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setGroupType(active ? null : t)}
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{t}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setDatesOn((v) => !v)} style={styles.datesToggle}>
+            <Text style={styles.link}>{datesOn ? 'Remove dates' : 'Add dates'}</Text>
+          </Pressable>
+          {datesOn ? (
+            <>
+              <Text style={styles.fieldLabel}>Starts</Text>
+              <DateField label="Start date" value={startsOn} max={maxDay} onChange={setStartsOn} />
+              <Text style={styles.fieldLabel}>Ends</Text>
+              <DateField label="End date" value={endsOn} max={maxDay} onChange={setEndsOn} />
+            </>
+          ) : null}
           <Text style={styles.fieldLabel}>Members</Text>
           <View style={styles.chips}>
             {friends.length === 0 ? (
@@ -181,6 +225,7 @@ export default function SplitScreen() {
                 style={styles.row}
               >
                 <Text style={styles.rowName}>{g.name}</Text>
+                {groupDetailsLabel(g) ? <Text style={styles.meta}>{groupDetailsLabel(g)}</Text> : null}
                 <Text style={styles.meta}>
                   {g.memberIds.map((id) => memberName(id, friends)).join(', ')}
                 </Text>
@@ -239,6 +284,7 @@ const useStyles = makeStyles(() =>
       backgroundColor: colors.surface,
     },
     chipActive: { backgroundColor: colors.accent, borderColor: colors.primary },
+    datesToggle: { marginTop: 10 },
     chipText: { fontSize: 12, fontWeight: '700', color: colors.chipText },
     chipTextActive: { color: colors.white },
     error: { color: colors.expense, fontSize: 13, marginTop: 10 },

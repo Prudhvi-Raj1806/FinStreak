@@ -159,7 +159,7 @@ export interface Ledger {
   settlements: SplitSettlement[];
   /** Returns an error message, or null when the friend was added. */
   addFriend: (name: string) => string | null;
-  addGroup: (draft: { name: string; memberIds: string[] }) => void;
+  addGroup: (draft: Omit<SplitGroup, 'id'>) => void;
   removeGroup: (id: string) => void;
   /** Saves a bill split equally between `sharedWith`, or by `shares` (paise per person) when they differ. */
   addSplitExpense: (draft: Omit<StoredSplitExpense, 'id'>, shares?: Record<string, number>) => void;
@@ -654,7 +654,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const addGroup = useCallback(
-    (draft: { name: string; memberIds: string[] }) => {
+    (draft: Omit<SplitGroup, 'id'>) => {
       writeRow(store, 'split_groups', groupToRow({ ...draft, id: newUuid() }));
       touch();
     },

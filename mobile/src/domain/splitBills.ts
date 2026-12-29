@@ -1,4 +1,5 @@
 /** Uneven shares, and balances across groups, for split bills. */
+import { reportDate } from './reportHtml';
 import {
   ME,
   computeNetBalances,
@@ -105,4 +106,12 @@ export function friendBalances(
     }
   }
   return [...byFriend.values()].sort((a, b) => Math.abs(b.paise) - Math.abs(a.paise));
+}
+
+/** A group's type and dates as one line, such as "Trip · 5 Jan 2027 to 9 Jan 2027". Empty when neither is set. */
+export function groupDetailsLabel(group: Pick<SplitGroup, 'groupType' | 'startsOn' | 'endsOn'>): string {
+  const parts: string[] = [];
+  if (group.groupType) parts.push(group.groupType);
+  if (group.startsOn && group.endsOn) parts.push(`${reportDate(group.startsOn)} to ${reportDate(group.endsOn)}`);
+  return parts.join(' · ');
 }

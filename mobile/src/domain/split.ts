@@ -95,11 +95,19 @@ export interface SplitFriend {
   name: string;
 }
 
+/** The kinds of group the user can pick. */
+export const GROUP_TYPES = ['Home', 'Trip', 'Couple', 'Friends', 'Other'] as const;
+export type GroupType = (typeof GROUP_TYPES)[number];
+
 export interface SplitGroup {
   id: string;
   name: string;
   /** Member ids: ME and the ids of friends in the group. */
   memberIds: string[];
+  groupType?: GroupType;
+  /** The first and last day of the group, as calendar dates. Both are set or neither is. */
+  startsOn?: Date;
+  endsOn?: Date;
 }
 
 export type AddFriendResult = { ok: true; friends: SplitFriend[] } | { ok: false; error: string };

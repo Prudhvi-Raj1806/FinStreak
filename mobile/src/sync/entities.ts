@@ -9,6 +9,7 @@ import type { SavingsRuleType, StoredSavingsRule, SweepRecord } from '@/domain/s
 import type { SplitLine } from '@/domain/transactionSplits';
 import type { SplitExpense, SplitFriend, SplitGroup, SplitSettlement } from '@/domain/split';
 import { formatIsoDate } from '@/domain/dates';
+import { GROUP_TYPES } from '@/domain/split';
 import type { ServerRow } from './store';
 import { EMPTY_STREAK, type StreakState } from '@/domain/streak';
 import { idFromKey } from './ids';
@@ -355,12 +356,29 @@ export function friendFromRow(r: ServerRow): SplitFriend {
 }
 
 export function groupToRow(g: SplitGroup): ServerRow {
-  return { id: g.id, name: g.name, member_ids: g.memberIds, deleted_at: null };
+  return {
+    id: g.id,
+    name: g.name,
+    member_ids: g.memberIds,
+    group_type: g.groupType ?? null,
+    starts_on: g.startsOn ? formatIsoDate(g.startsOn) : null,
+    ends_on: g.endsOn ? formatIsoDate(g.endsOn) : null,
+    deleted_at: null,
+  };
 }
 
 export function groupFromRow(r: ServerRow): SplitGroup {
   const members = Array.isArray(r.member_ids) ? r.member_ids.map(String) : [];
-  return { id: String(r.id), name: String(r.name), memberIds: members };
+  const type = GROUP_TYPES.find((t) => t === r.group_type);
+  return {
+    id: String(r.id),
+    name: String(r.name),
+    memberIds: members,
+    // Only the details that are set are read, so a group without them is unchanged.
+    ...(type ? { groupType: type } : {}),
+    ...(r.starts_on ? { startsOn: parseServerDate(r.starts_on) } : {}),
+    ...(r.ends_on ? { endsOn: parseServerDate(r.ends_on) } : {}),
+  };
 }
 
 export function splitExpenseToRow(e: SplitExpenseRecord): ServerRow {
