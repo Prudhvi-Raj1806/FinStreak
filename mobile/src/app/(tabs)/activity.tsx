@@ -369,8 +369,9 @@ const useStyles = makeStyles(() =>
     tabOn: { borderBottomColor: colors.primary },
     tabText: { fontFamily: FONT.semibold, fontSize: 13, color: colors.textGray },
     tabTextOn: { fontFamily: FONT.bold, color: colors.primary },
-    chipsScroll: { height: 36, marginTop: 12, flexGrow: 0, flexShrink: 0 },
-    chips: { paddingHorizontal: 16 },
+    // No fixed height: the row sizes to its chips, so none is cut off at the bottom.
+    chipsScroll: { marginTop: 12, flexGrow: 0, flexShrink: 0 },
+    chips: { paddingHorizontal: 16, paddingVertical: 2, alignItems: 'center' },
     chip: {
       marginRight: 8,
       paddingHorizontal: 14,
