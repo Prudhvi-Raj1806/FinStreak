@@ -1,78 +1,71 @@
-import { Platform } from 'react-native';
 import * as AuthSession from 'expo-auth-session';
-import { redirectUriFor, type GoogleClientKind } from './google-redirect';
 
 /**
- * Asks the user for Google access in the system browser. Sign-in on phones and
- * Gmail import both use it. It is the authorization-code flow with PKCE, so no
- * client secret is needed in the app.
- *
- * The client IDs come from public EXPO_PUBLIC_ settings, one per platform, as
- * Google issues them: Android and iOS clients are tied to the app's package or
- * bundle and signing key.
+ * Google access in the browser. Phones use google.native.ts instead.
+ * Sign-in on the web goes through Firebase's popup (see session.tsx), so this
+ * file only asks for Gmail access. It is the authorization-code flow with PKCE.
  */
 
-export const GOOGLE_DISCOVERY = {
+const DISCOVERY = {
   authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
   tokenEndpoint: 'https://oauth2.googleapis.com/token',
   revocationEndpoint: 'https://oauth2.googleapis.com/revoke',
 };
 
-function clientFor(): { id: string; kind: GoogleClientKind } | null {
-  const kind: GoogleClientKind = Platform.OS === 'android' ? 'android' : Platform.OS === 'ios' ? 'ios' : 'web';
-  const id =
-    kind === 'android'
-      ? process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID
-      : kind === 'ios'
-        ? process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
-        : process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
-  return id && id !== '' ? { id, kind } : null;
+export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+
+export interface GmailAccess {
+  accessToken: string;
+  /** Epoch milliseconds when the token stops working, or null when unknown. */
+  expiresAt: number | null;
 }
 
-/** True when a client ID is set for this platform. */
+/** True when this build has the Google client IDs it needs. */
 export function googleConfigured(): boolean {
-  return clientFor() !== null;
+  return !!process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 }
 
-/**
- * Resolves with Google's tokens, or null when the user closes the window or says
- * no. Throws when Google or the network fails.
- */
-export async function askGoogle(scopes: string[], prompt?: AuthSession.Prompt): Promise<AuthSession.TokenResponse | null> {
-  const client = clientFor();
-  if (!client) return null;
+/** Phones only. The web signs in through Firebase's popup. */
+export async function googleIdToken(): Promise<string | null> {
+  return null;
+}
+
+/** Asks for read-only Gmail access. Null when the user closes the window or says no. Throws when Google fails. */
+export async function askForGmail(): Promise<GmailAccess | null> {
+  const clientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
+  if (!clientId) return null;
 
   const request = new AuthSession.AuthRequest({
-    clientId: client.id,
-    scopes,
-    redirectUri: redirectUriFor(client.kind, client.id, () => AuthSession.makeRedirectUri()),
+    clientId,
+    scopes: ['openid', 'email', GMAIL_SCOPE],
+    redirectUri: AuthSession.makeRedirectUri(),
     responseType: AuthSession.ResponseType.Code,
     usePKCE: true,
-    ...(prompt ? { prompt } : {}),
     extraParams: { access_type: 'online' },
   });
 
-  const result = await request.promptAsync(GOOGLE_DISCOVERY);
+  const result = await request.promptAsync(DISCOVERY);
   if (result.type === 'error' && result.params.error !== 'access_denied') {
-    throw new Error(`Google sign-in failed: ${result.params.error ?? 'unknown'}`);
+    throw new Error(`Google access failed: ${result.params.error ?? 'unknown'}`);
   }
   if (result.type !== 'success' || !result.params.code) return null;
 
-  return AuthSession.exchangeCodeAsync(
+  const tokens = await AuthSession.exchangeCodeAsync(
     {
-      clientId: client.id,
+      clientId,
       code: result.params.code,
       redirectUri: request.redirectUri,
       extraParams: { code_verifier: request.codeVerifier ?? '' },
     },
-    GOOGLE_DISCOVERY,
+    DISCOVERY,
   );
+  return {
+    accessToken: tokens.accessToken,
+    expiresAt: tokens.expiresIn ? Date.now() + tokens.expiresIn * 1000 : null,
+  };
 }
 
-/** The signed-in Google account's ID token, which Firebase takes for sign-in. Null when the user cancels. */
-export async function googleIdToken(): Promise<string | null> {
-  const tokens = await askGoogle(['openid', 'email', 'profile'], AuthSession.Prompt.SelectAccount);
-  if (!tokens) return null;
-  if (!tokens.idToken) throw new Error('Google sent no ID token');
-  return tokens.idToken;
+/** Ends the app's access at Google. */
+export async function revokeGmail(accessToken: string): Promise<void> {
+  await AuthSession.revokeAsync({ token: accessToken }, DISCOVERY);
 }

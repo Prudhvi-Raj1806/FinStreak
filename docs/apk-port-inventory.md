@@ -109,7 +109,7 @@ Nothing here has run on a phone or emulator. Every "Ported" row is unverified on
 | `core/services/pdf_statement_service.dart` | `src/import/pdfText.ts`, `src/app/import-statement.tsx` | Ported | pdf.js 3.x, not Syncfusion. |
 | `core/services/transaction_intake.dart` | `src/domain/intake.ts`, `src/data/transactions.tsx` (`importParsed`) | Ported | Dedup and account linking. |
 | `core/services/category_classifier.dart` | `src/domain/categoryClassifier.ts`, `src/domain/merchantRules.ts` | Ported | 1,057 live rules. |
-| `core/services/gmail_auth_service.dart`, `gmail_service.dart` | `src/auth/google.ts`, `src/import/gmail/auth.ts`, `api.ts`, `query.ts` | Ported | Needs client IDs, and a device run. |
+| `core/services/gmail_auth_service.dart`, `gmail_service.dart` | `src/auth/google.native.ts`, `src/auth/google.ts`, `src/import/gmail/auth.ts`, `api.ts`, `query.ts` | Ported | Needs client IDs, and a device run. |
 | `core/services/notification_service.dart` | `src/reminders/` | Ported | The 9 PM reminder, in the phone's own time zone (the APK uses IST). The alert for a captured SMS goes with the live SMS listener, which is left out. |
 | Firestore `gmail_processed` collection | none | Replaced | Dedup uses the stored email id on each transaction instead. |
 
@@ -120,7 +120,7 @@ Split bills, investments, savings rules, recurring bills, tags, categories, help
 ## Open items
 
 1. **On-device checks.** No screen has run on a phone or emulator.
-2. **Google on phones (sign-in and Gmail import).** Both use the same client ID, and both stay hidden in a phone build without one. The web client ID is set locally. Phones need new Google clients for `com.finstreak.app`: the APK's Android client belongs to `com.example.finella` and its iOS client to `com.IMAYL.finella`. For Android, use the SHA-1 of the key that signs the build and turn on "Custom URI scheme" in the client's advanced settings. Then set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `…_IOS_…` before building. `app.config.js` adds the return link from them. Google's review for the `gmail.readonly` scope is needed before public release.
+2. **Google on phones (sign-in and Gmail import).** Phones use Google's own account picker, as the APK does. Android needs the web client ID in the build, and an Android client in the `finella-dev` Google project for `com.finstreak.app` with the SHA-1 of the key that signs the build. The client for the EAS builds was created on 2026-12-29. Google Play signs with its own key, so the store version needs one more client with Play's SHA-1. iPhone needs an iOS client for `com.finstreak.app` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Google project is in "Testing", so only its listed test users can use Gmail import. Publishing it, and Google's review for the `gmail.readonly` scope, are needed before public release.
 3. **SMS.** Paste flow only. Inbox reading is a store-policy decision.
 4. **Left out on purpose:** the APK's inbox SMS reader and live SMS capture (paste was chosen), and the new-accounts sheet (unused in the APK).
 5. **New native modules.** `expo-notifications` and `expo-local-authentication` need a new app build. The reminder and biometric unlock are tested with stand-ins only.
