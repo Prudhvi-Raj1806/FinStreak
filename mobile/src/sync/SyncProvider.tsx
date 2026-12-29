@@ -32,7 +32,7 @@ export const SYNC_SPECS: SyncTableSpec[] = [
   { name: 'transactions', pk: 'id' },
   { name: 'transaction_splits', pk: 'transaction_id' },
   { name: 'transaction_split_lines', pk: 'id' },
-  { name: 'unparsed_messages', pk: 'id' },
+  { name: 'unparsed_messages', pk: 'id', blank: ['body'] },
   // Last on purpose: syncTables stops at the first failing table, so a server that
   // does not know this table yet must not block the ones above it.
   { name: 'streaks', pk: 'id' },

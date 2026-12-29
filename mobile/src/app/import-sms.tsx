@@ -6,6 +6,7 @@ import { useLedger } from '@/data/transactions';
 import { planImport } from '@/domain/intake';
 import { hashKey, type ParsedTransaction } from '@/import/types';
 import { isBankSms, parseSms } from '@/import/parsers/sms';
+import { isReviewable, maskNumbers } from '@/domain/unparsed';
 import { splitMessages } from '@/import/paste';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { MerchantTransactionRow } from '@/ui/MerchantRow';
@@ -56,7 +57,8 @@ export default function ImportSmsScreen() {
       if (tx) parsed.push({ tx, selected: true });
       else {
         notParsed++;
-        unreadable.push(body);
+        // Only bank texts with an amount are kept, without long account or card numbers.
+        if (isReviewable(body, isBankSms(sender.trim()))) unreadable.push(maskNumbers(body));
       }
     }
     // Texts that could not be read are kept for review, so none is lost.

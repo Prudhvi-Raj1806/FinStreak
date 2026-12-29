@@ -454,7 +454,12 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
 
   const dismissUnparsed = useCallback(
     (id: string) => {
-      removeRow(store, 'unparsed_messages', id);
+      // The text is blanked as well as deleted, so it does not stay on the phone or the server.
+      const existing = store.get('unparsed_messages', id);
+      if (existing) {
+        const now = new Date();
+        store.upsertLocal('unparsed_messages', id, { ...existing.row, body: '', deleted_at: now.toISOString() }, now);
+      }
       touch();
     },
     [store, touch],

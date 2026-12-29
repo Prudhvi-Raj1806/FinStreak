@@ -4,6 +4,8 @@ import type { LocalStore } from './store';
 export interface EraseSpec {
   name: string;
   pk: string;
+  /** Columns cleared before a row is deleted. */
+  blank?: readonly string[];
 }
 
 /**
@@ -17,7 +19,9 @@ export function markAllDeleted(store: LocalStore, specs: readonly EraseSpec[], n
   for (const spec of specs) {
     for (const row of liveRows(store.rows(spec.name))) {
       const id = String(row[spec.pk]);
-      store.upsertLocal(spec.name, id, { ...row, deleted_at: iso }, now);
+      const cleared: Record<string, unknown> = { ...row, deleted_at: iso };
+      for (const column of spec.blank ?? []) cleared[column] = '';
+      store.upsertLocal(spec.name, id, cleared, now);
       count += 1;
     }
   }

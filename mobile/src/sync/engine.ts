@@ -18,6 +18,8 @@ const EPOCH = '1970-01-01T00:00:00.000Z';
 export interface SyncTableSpec {
   name: string;
   pk: string;
+  /** Columns cleared before a row is deleted, so its content does not outlive the delete. */
+  blank?: readonly string[];
 }
 
 /** Sends the device's unpushed rows. A row is marked clean only after the server accepts it. */
