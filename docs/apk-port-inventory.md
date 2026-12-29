@@ -1,5 +1,7 @@
 # APK → Expo port inventory
 
+> **This is not a comparison with `app-release-9.apk`.** It was written from the old source in git, which is close to `finella-release.apk`. `app-release-9.apk` is a different version with 38 more code files. For what is left from both APKs, see [apk-gap-2026-12-29.md](apk-gap-2026-12-29.md).
+
 The APK is the Flutter build at `finella` commit `83ba34e` (APK built 2026-12-12), recovered from `01efc4e^`. This table maps each feature file to where it lives in the Expo app (`mobile/`).
 
 Status key:
@@ -113,9 +115,9 @@ On an Android 16 emulator, only sign-in, the PIN lock and the Home, Txns, Insigh
 | `core/services/notification_service.dart` | `src/reminders/` | Ported | The 9 PM reminder, in the phone's own time zone (the APK uses IST). The alert for a captured SMS goes with the live SMS listener, which is left out. |
 | Firestore `gmail_processed` collection | none | Replaced | Dedup uses the stored email id on each transaction instead. |
 
-## Expo-only features (not in the APK)
+## Features not in the old source
 
-Split bills, investments, savings rules, recurring bills, tags, categories, help, backup. These are kept from the earlier Expo work.
+Split bills, investments, savings rules, recurring bills, tags, categories, help and backup are not in the git source. The first six are in `app-release-9.apk`.
 
 ## Open items
 
