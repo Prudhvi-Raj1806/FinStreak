@@ -53,6 +53,10 @@ async function handlePush(request: Request): Promise<Response> {
   }
 
   const sql = db();
-  await sql.transaction(queries.map((q) => sql.query(q.text, q.params)));
+  // The user is set in the same transaction as the writes, so row level security can check it.
+  await sql.transaction([
+    sql.query("select set_config('app.user_id', $1, true)", [uid]),
+    ...queries.map((q) => sql.query(q.text, q.params)),
+  ]);
   return Response.json({ accepted: queries.length });
 }

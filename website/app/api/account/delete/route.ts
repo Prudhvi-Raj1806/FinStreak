@@ -22,10 +22,12 @@ export async function POST(request: Request) {
   try {
     // Children are listed after their parents, so deleting in reverse removes
     // children first (for example splits before transactions).
+    // One transaction, with the user set, so row level security lets every delete through.
     const sql = db();
-    for (const table of [...ACCOUNT_TABLES].reverse()) {
-      await sql.query(`delete from ${table} where user_id = $1`, [uid]);
-    }
+    await sql.transaction([
+      sql.query("select set_config('app.user_id', $1, true)", [uid]),
+      ...[...ACCOUNT_TABLES].reverse().map((table) => sql.query(`delete from ${table} where user_id = $1`, [uid])),
+    ]);
 
     const firestore = adminDb();
     await firestore.recursiveDelete(firestore.doc(`users/${uid}`));

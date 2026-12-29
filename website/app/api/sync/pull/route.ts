@@ -37,6 +37,12 @@ async function handlePull(request: Request): Promise<Response> {
   }
 
   const q = buildPull(name, spec, uid, new Date(since).toISOString(), MAX_ROWS);
-  const rows = await db().query(q.text, q.params);
+  // The user is set in the same transaction as the read, so row level security can check it.
+  const sql = db();
+  const results = await sql.transaction([
+    sql.query("select set_config('app.user_id', $1, true)", [uid]),
+    sql.query(q.text, q.params),
+  ]);
+  const rows = results[1] as Record<string, unknown>[];
   return Response.json({ rows, hasMore: rows.length === MAX_ROWS });
 }
