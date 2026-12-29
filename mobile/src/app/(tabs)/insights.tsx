@@ -120,6 +120,7 @@ const useStyles = makeStyles(() =>
     noData: { height: 200, alignItems: 'center', justifyContent: 'center' },
     noDataText: { fontFamily: FONT.regular, fontSize: 14, color: colors.textGray },
     list: { marginTop: 14, marginHorizontal: 16 },
+    emptyNote: { marginHorizontal: 16, marginBottom: 8, fontFamily: FONT.regular, fontSize: 14, color: colors.textGray },
     sectionTitle: { marginTop: 22, marginHorizontal: 16, marginBottom: 8, fontFamily: FONT.bold, fontSize: 16, color: colors.textDark },
     budgetRow: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 14, backgroundColor: colors.surface },
     budgetTrack: { marginTop: 8, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' },
@@ -302,9 +303,9 @@ export default function InsightsScreen() {
         </>
       ) : null}
 
+      <Text style={styles.sectionTitle}>Budget by Category</Text>
       {monthBudgets.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>Budget by Category</Text>
           <View style={styles.list}>
             {monthBudgets.map((b) => {
               const d = budgetDetail(b, spend, now);
@@ -327,7 +328,12 @@ export default function InsightsScreen() {
             })}
           </View>
         </>
-      ) : null}
+      ) : (
+        <Text style={styles.emptyNote}>No budgets set for this month yet.</Text>
+      )}
+
+      <Text style={styles.sectionTitle}>Budget by Tag</Text>
+      <Text style={styles.emptyNote}>Tag budgets aren’t set up yet.</Text>
 
       <View style={styles.list}>
         {lines.map((line, i) => (
