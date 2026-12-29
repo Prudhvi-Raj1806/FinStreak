@@ -13,6 +13,12 @@ export function formatRupees(paise: number, withSign = false): string {
   return `${sign}₹${groupIndian(String(rupees))}.${cents}`;
 }
 
+/** Formats paise as whole rupees, rounded, with Indian digit grouping: 1234567 → ₹12,346 */
+export function wholeRupees(paise: number): string {
+  const rupees = Math.round(Math.abs(paise) / 100);
+  return `${paise < 0 && rupees > 0 ? '-' : ''}₹${groupIndian(String(rupees))}`;
+}
+
 /** Groups the digits of a whole number Indian-style: 1234567 → 12,34,567. */
 export function groupIndian(digits: string): string {
   if (digits.length <= 3) return digits;

@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { budgetsForMonth, shiftMonth, type Budget } from '@/domain/budgets';
+import { budgetsForMonth, shiftMonth } from '@/domain/budgets';
 import { categoryNames } from '@/domain/categories';
-import { groupIndian } from '@/domain/money';
+import { wholeRupees } from '@/domain/money';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
 import { BudgetSheet } from '@/ui/BudgetSheet';
 import { colors, makeStyles } from '@/ui/theme';
@@ -14,24 +15,19 @@ import { goBack } from '@/ui/nav';
 
 /**
  * The Flutter app's Budgets screen: the month selector, the total card, a tile
- * per budget with its progress, the empty state, and the New budget sheet.
+ * per budget with its progress, the empty state, and the New budget sheet. A tile
+ * opens its category page, where the budget can be edited or deleted.
  */
 const GREEN = '#2E7D32';
 const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Whole rupees with Indian grouping, as the Flutter budget figures show them. */
-function money(paise: number): string {
-  const rupees = Math.round(Math.abs(paise) / 100);
-  return `${paise < 0 ? '-' : ''}₹${groupIndian(String(rupees))}`;
-}
-
 export default function BudgetsScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { spend, budgets, saveBudget, removeBudget, customCategories } = useLedger();
+  const { spend, budgets, saveBudget, customCategories } = useLedger();
   const now = new Date();
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
-  const [sheet, setSheet] = useState<{ budget: Budget | null } | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const state = useMemo(() => budgetsForMonth(budgets, spend, month.year, month.month), [budgets, spend, month]);
   const categories = useMemo(() => categoryNames('expense', customCategories), [customCategories]);
@@ -50,7 +46,7 @@ export default function BudgetsScreen() {
         </Pressable>
         <Text style={styles.title}>Budgets</Text>
         <View style={styles.spacer} />
-        <Pressable onPress={() => setSheet({ budget: null })} accessibilityRole="button" style={styles.newButton}>
+        <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={styles.newButton}>
           <Ionicons name="add" size={20} color="#FFFFFF" />
           <Text style={styles.newText}>New</Text>
         </Pressable>
@@ -78,14 +74,14 @@ export default function BudgetsScreen() {
         <ScrollView contentContainerStyle={styles.list}>
           <View style={styles.total}>
             <Text style={styles.totalLabel}>Total Budget</Text>
-            <Text style={styles.totalValue}>{`${money(state.totalSpentPaise)} / ${money(state.totalLimitPaise)}`}</Text>
+            <Text style={styles.totalValue}>{`${wholeRupees(state.totalSpentPaise)} / ${wholeRupees(state.totalLimitPaise)}`}</Text>
             <View style={styles.totalTrack}>
               <View style={[styles.totalFill, { width: `${totalProgress * 100}%`, backgroundColor: totalOver ? '#F87171' : '#4ADE80' }]} />
             </View>
             <Text style={[styles.totalNote, totalOver && { color: '#F87171' }]}>
               {totalOver
-                ? `${money(state.totalSpentPaise - state.totalLimitPaise)} over budget`
-                : `${money(state.totalLimitPaise - state.totalSpentPaise)} remaining`}
+                ? `${wholeRupees(state.totalSpentPaise - state.totalLimitPaise)} over budget`
+                : `${wholeRupees(state.totalLimitPaise - state.totalSpentPaise)} remaining`}
             </Text>
           </View>
 
@@ -97,7 +93,7 @@ export default function BudgetsScreen() {
               <Pressable
                 key={s.budget.id}
                 accessibilityRole="button"
-                onPress={() => setSheet({ budget: s.budget })}
+                onPress={() => router.push({ pathname: '/budget-category', params: { id: s.budget.id } })}
                 style={styles.tile}
               >
                 <View style={styles.tileHead}>
@@ -105,13 +101,13 @@ export default function BudgetsScreen() {
                     <MaterialIcons name={look.icon as React.ComponentProps<typeof MaterialIcons>['name']} size={22} color={look.fg} />
                   </View>
                   <Text style={styles.tileName}>{s.budget.categoryName}</Text>
-                  <Text style={styles.tileAmount}>{`${money(s.spentPaise)} / ${money(s.budget.limitPaise)}`}</Text>
+                  <Text style={styles.tileAmount}>{`${wholeRupees(s.spentPaise)} / ${wholeRupees(s.budget.limitPaise)}`}</Text>
                 </View>
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${s.progress * 100}%`, backgroundColor: barColor }]} />
                 </View>
                 <Text style={[styles.tileNote, s.isOver && { color: colors.expense }]}>
-                  {s.isOver ? `${money(-remaining)} over budget` : `${money(remaining)} left`}
+                  {s.isOver ? `${wholeRupees(-remaining)} over budget` : `${wholeRupees(remaining)} left`}
                 </Text>
               </Pressable>
             );
@@ -119,18 +115,14 @@ export default function BudgetsScreen() {
         </ScrollView>
       )}
 
-      {sheet ? (
+      {adding ? (
         <BudgetSheet
-          budget={sheet.budget}
+          budget={null}
           categories={categories}
-          onClose={() => setSheet(null)}
+          onClose={() => setAdding(false)}
           onSave={(draft) => {
             saveBudget({ ...draft, year: month.year, month: month.month });
-            setSheet(null);
-          }}
-          onDelete={(id) => {
-            removeBudget(id);
-            setSheet(null);
+            setAdding(false);
           }}
         />
       ) : null}

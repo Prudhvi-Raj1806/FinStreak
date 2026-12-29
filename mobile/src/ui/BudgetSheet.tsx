@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import type { Budget } from '@/domain/budgets';
 import { parseRupeesToPaise } from '@/domain/money';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
+import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 
@@ -27,7 +28,8 @@ export function BudgetSheet({
   categories: string[];
   onClose: () => void;
   onSave: (draft: { categoryName: string; limitPaise: number }) => void;
-  onDelete: (id: string) => void;
+  /** Needed only when editing. */
+  onDelete?: (id: string) => void;
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -43,12 +45,10 @@ export function BudgetSheet({
     onSave({ categoryName: category, limitPaise });
   }
 
-  function confirmDelete() {
+  async function confirmDelete() {
     if (!budget) return;
-    Alert.alert('Delete budget?', `The “${budget.categoryName}” budget will be removed.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => onDelete(budget.id) },
-    ]);
+    const sure = await confirmAction('Delete budget?', `The “${budget.categoryName}” budget will be removed.`, 'Delete');
+    if (sure) onDelete?.(budget.id);
   }
 
   return (
@@ -119,7 +119,7 @@ export function BudgetSheet({
               <Text style={styles.saveText}>{budget ? 'Update Budget' : 'Save budget'}</Text>
             </Pressable>
             {budget ? (
-              <Pressable accessibilityRole="button" onPress={confirmDelete} style={styles.delete}>
+              <Pressable accessibilityRole="button" onPress={() => void confirmDelete()} style={styles.delete}>
                 <Text style={styles.deleteText}>Delete Budget</Text>
               </Pressable>
             ) : null}
