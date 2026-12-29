@@ -6,6 +6,7 @@ import { askForBiometrics, biometricsReady } from '@/auth/biometrics';
 import { makePinRecord, pinMatches, type Digest, type PinRecord } from '@/auth/pin';
 import { NO_ATTEMPTS, afterFailure, retryInMs, type AttemptState } from '@/auth/pin-lockout';
 import { PinPad } from '@/ui/PinPad';
+import { MAX_AWAY_MS, systemScreenOpen } from '@/auth/away';
 import { colors, makeStyles } from '@/ui/theme';
 import { BrandLogo } from '@/ui/BrandLogo';
 
@@ -84,6 +85,8 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
   const [biometric, setBiometricOn] = useState(false);
   // The system's fingerprint or face prompt can make the app inactive, which must not lock it again.
   const prompting = useRef(false);
+  /** When the app went behind a system window it opened, or null. */
+  const leftAt = useRef<number | null>(null);
 
   // While locked out, refresh the clock once a second so the wait on screen counts down.
   useEffect(() => {
@@ -132,11 +135,17 @@ export function PinLockProvider({ uid, children }: { uid: string; children: Reac
     [uid],
   );
 
-  // Lock again whenever the app goes to the background.
+  // Lock again whenever the app goes to the background, unless it opened a system window itself.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (prompting.current) return;
-      if (state === 'background' || state === 'inactive') setLocked(record !== null);
+      if (state === 'background' || state === 'inactive') {
+        if (systemScreenOpen()) leftAt.current ??= Date.now();
+        else setLocked(record !== null);
+        return;
+      }
+      if (leftAt.current !== null && Date.now() - leftAt.current > MAX_AWAY_MS) setLocked(record !== null);
+      leftAt.current = null;
     });
     return () => sub.remove();
   }, [record]);

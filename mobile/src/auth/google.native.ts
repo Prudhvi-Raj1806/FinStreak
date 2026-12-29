@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
+import { forSystemScreen } from './away';
 import type { GmailAccess } from './google';
 
 /**
@@ -49,7 +50,7 @@ export async function googleIdToken(): Promise<string | null> {
 export async function askForGmail(): Promise<GmailAccess | null> {
   if (!googleConfigured()) return null;
   await prepare([GMAIL_SCOPE]);
-  const result = await GoogleSignin.signIn();
+  const result = await forSystemScreen(() => GoogleSignin.signIn());
   if (result.type !== 'success' || !result.data.scopes.includes(GMAIL_SCOPE)) return null;
   // Android may hand back an old token it kept. Drop that one and take a new one.
   const kept = await GoogleSignin.getTokens();

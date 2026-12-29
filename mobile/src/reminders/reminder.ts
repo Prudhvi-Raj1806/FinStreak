@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { forSystemScreen } from '@/auth/away';
 
 /**
  * The 9 PM reminder to reconcile, as a single local notification. The app sets
@@ -45,7 +46,7 @@ export async function askToNotify(): Promise<boolean> {
     const current = await Notifications.getPermissionsAsync();
     if (current.granted) return true;
     if (!current.canAskAgain) return false;
-    return (await Notifications.requestPermissionsAsync()).granted;
+    return (await forSystemScreen(() => Notifications.requestPermissionsAsync())).granted;
   } catch {
     return false;
   }

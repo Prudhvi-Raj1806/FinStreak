@@ -12,6 +12,7 @@ import { extractPdfLines, PdfPasswordRequiredError } from '@/import/pdfText';
 import type { ParsedTransaction } from '@/import/types';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { MerchantSectionHeader, MerchantTransactionRow } from '@/ui/MerchantRow';
+import { forSystemScreen } from '@/auth/away';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
@@ -71,7 +72,9 @@ export default function ImportStatementScreen() {
   }, [rows]);
 
   async function pickFile() {
-    const picked = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
+    const picked = await forSystemScreen(() =>
+      DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true }),
+    );
     if (picked.canceled) return;
     const asset = picked.assets[0];
     setStage('loading');
