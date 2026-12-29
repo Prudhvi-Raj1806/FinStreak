@@ -1,8 +1,8 @@
-// This screen renders the whole list, which is slow when the full suite runs in parallel.
-jest.setTimeout(20000);
 import ActivityScreen from '@/app/(tabs)/activity';
 import type { Txn } from '@/domain/activity';
 import { renderScreen } from '@/testing/render';
+// This screen renders the whole list, which is slow when the full suite runs in parallel.
+jest.setTimeout(20000);
 
 const txn = (id: string, payee: string, amountPaise: number, over: Partial<Txn> = {}): Txn => ({
   id, type: 'expense', amountPaise, category: 'Shopping', payee, accountId: 'a1', occurredOn: new Date(2026, 11, 10), ...over,
