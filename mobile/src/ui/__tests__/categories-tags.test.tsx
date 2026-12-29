@@ -1,10 +1,11 @@
+import AccountsScreen from '@/app/accounts';
 import ActivityScreen from '@/app/(tabs)/activity';
 import AddTransactionScreen from '@/app/add-transaction';
 import CategoriesScreen from '@/app/categories';
 import { TransactionsProvider } from '@/data/transactions';
 import type { Txn } from '@/domain/activity';
 import { liveRows } from '@/sync/entities';
-import { transactionToRow } from '@/sync/mapping';
+import { accountToRow, transactionToRow } from '@/sync/mapping';
 import { createMemoryStore, type LocalStore } from '@/sync/store';
 import { renderScreen } from '@/testing/render';
 import { confirmAction } from '@/ui/confirm';
@@ -97,5 +98,17 @@ it('keeps transactions nobody has categorized in their own tab', async () => {
   expect(ui.has('Categorized (1)')).toBe(true);
   expect(ui.has('Uncategorized (0)')).toBe(true);
   expect(ui.has('No transactions match.')).toBe(true);
+  await ui.unmount();
+});
+
+it('keeps the bank and number of an imported account when it is edited', async () => {
+  const row = accountToRow({ id: 'a1', name: 'HDFC Bank XX4394', type: 'bank', openingPaise: 0, bankName: 'HDFC Bank', accountNumber: 'XX4394' });
+  mockStore.upsertLocal('accounts', 'a1', row, NOW);
+  const ui = await show(<AccountsScreen />);
+  await ui.press('HDFC Bank XX4394');
+  await ui.type('Account name', 'Salary account');
+  await ui.press('Update Account');
+  const saved = liveRows(mockStore.rows('accounts'))[0];
+  expect([saved.name, saved.bank_name, saved.account_number]).toEqual(['Salary account', 'HDFC Bank', 'XX4394']);
   await ui.unmount();
 });

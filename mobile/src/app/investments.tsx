@@ -2,7 +2,6 @@ import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
-import { formatIsoDate, parseIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import {
   HOLDING_TYPES,
@@ -15,6 +14,9 @@ import {
   type StoredHolding,
   type StoredSip,
 } from '@/domain/investments';
+import { reportDate } from '@/domain/reportHtml';
+import { confirmAction } from '@/ui/confirm';
+import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
@@ -36,7 +38,7 @@ interface SipDraft {
   name: string;
   amount: string;
   frequency: SipFrequency;
-  nextDate: string;
+  nextDate: Date;
   active: boolean;
 }
 
@@ -45,7 +47,7 @@ const emptySip = (): SipDraft => ({
   name: '',
   amount: '',
   frequency: 'monthly',
-  nextDate: formatIsoDate(new Date()),
+  nextDate: new Date(),
   active: true,
 });
 
@@ -121,7 +123,7 @@ export default function InvestmentsScreen() {
       name: s.name,
       amount: (s.amountPaise / 100).toFixed(2),
       frequency: s.frequency,
-      nextDate: formatIsoDate(s.nextDate),
+      nextDate: s.nextDate,
       active: s.active,
     });
     setSError(null);
@@ -132,19 +134,25 @@ export default function InvestmentsScreen() {
     if (sDraft.name.trim() === '') return setSError('Give the SIP a name.');
     const amountPaise = parseRupeesToPaise(sDraft.amount);
     if (amountPaise === null) return setSError('Enter the instalment amount.');
-    const nextDate = parseIsoDate(sDraft.nextDate);
-    if (nextDate === null) return setSError('Enter the next instalment date as YYYY-MM-DD.');
     const sip = {
       name: sDraft.name.trim(),
       amountPaise,
       frequency: sDraft.frequency,
-      nextDate,
+      nextDate: sDraft.nextDate,
       active: sDraft.active,
     };
     if (editingSip) updateSip(editingSip, sip);
     else addSip(sip);
     setSipOpen(false);
     setEditingSip(null);
+  }
+
+  async function confirmHolding(h: StoredHolding) {
+    if (await confirmAction(`Remove ${h.name}?`, 'This removes it from your portfolio tracking.', 'Remove')) removeHolding(h.id);
+  }
+
+  async function confirmSip(s: StoredSip) {
+    if (await confirmAction(`Remove ${s.name} SIP?`, 'This removes it from your portfolio tracking.', 'Remove')) removeSip(s.id);
   }
 
   return (
@@ -267,7 +275,7 @@ export default function InvestmentsScreen() {
                   <Pressable accessibilityRole="button" onPress={() => openEditHolding(h)}>
                     <Text style={styles.action}>Edit</Text>
                   </Pressable>
-                  <Pressable accessibilityRole="button" onPress={() => removeHolding(h.id)}>
+                  <Pressable accessibilityRole="button" onPress={() => void confirmHolding(h)}>
                     <Text style={styles.action}>Remove</Text>
                   </Pressable>
                 </View>
@@ -311,14 +319,12 @@ export default function InvestmentsScreen() {
             selected={sDraft.frequency}
             onSelect={(v) => setSDraft((d) => ({ ...d, frequency: v as SipFrequency }))}
           />
-          <Text style={styles.fieldLabel}>Next instalment (YYYY-MM-DD)</Text>
-          <TextInput
+          <Text style={styles.fieldLabel}>Next instalment</Text>
+          <DateField
+            label="Next instalment date"
             value={sDraft.nextDate}
-            onChangeText={(v) => setSDraft((d) => ({ ...d, nextDate: v }))}
-            placeholder="2027-01-05"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Next instalment date"
+            max={new Date(new Date().getFullYear() + 5, 11, 31)}
+            onChange={(nextDate) => setSDraft((d) => ({ ...d, nextDate }))}
           />
           <Text style={styles.fieldLabel}>Status</Text>
           <Chips
@@ -338,7 +344,7 @@ export default function InvestmentsScreen() {
       ) : null}
 
       {sips.length === 0 ? (
-        <Text style={styles.empty}>No SIPs yet. Set one up to invest automatically every month.</Text>
+        <Text style={styles.empty}>No SIPs yet. Add one to keep track of what you invest every month.</Text>
       ) : (
         <View style={styles.list}>
           {sips.map((s) => (
@@ -349,7 +355,7 @@ export default function InvestmentsScreen() {
               </Text>
               <Text style={styles.rowMeta}>
                 {formatRupees(s.amountPaise)} · {SIP_FREQUENCIES.find((f) => f.value === s.frequency)?.label} · next{' '}
-                {formatIsoDate(s.nextDate)}
+                {reportDate(s.nextDate)}
               </Text>
               <View style={styles.actions}>
                 {s.active ? (
@@ -360,7 +366,7 @@ export default function InvestmentsScreen() {
                 <Pressable accessibilityRole="button" onPress={() => openEditSip(s)}>
                   <Text style={styles.action}>Edit</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" onPress={() => removeSip(s.id)}>
+                <Pressable accessibilityRole="button" onPress={() => void confirmSip(s)}>
                   <Text style={styles.action}>Remove</Text>
                 </Pressable>
               </View>
@@ -368,6 +374,10 @@ export default function InvestmentsScreen() {
           ))}
         </View>
       )}
+
+      <Text style={styles.hint}>
+        Values are for tracking only. FinStreak does not provide investment advice. Investments are subject to market risk.
+      </Text>
     </ScreenScroll>
   );
 }

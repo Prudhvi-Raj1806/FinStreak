@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { categoryNames } from '@/domain/categories';
-import { formatIsoDate, parseIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import {
   monthlyTotal,
@@ -13,6 +12,9 @@ import {
   type RecurringFrequency,
   type StoredBill,
 } from '@/domain/recurring';
+import { reportDate } from '@/domain/reportHtml';
+import { confirmAction } from '@/ui/confirm';
+import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
@@ -34,7 +36,7 @@ interface Draft {
   name: string;
   amount: string;
   frequency: RecurringFrequency;
-  nextDue: string;
+  nextDue: Date;
   categoryName: string;
   accountId: string | null;
   active: boolean;
@@ -45,7 +47,7 @@ function emptyDraft(defaultCategory: string): Draft {
     name: '',
     amount: '',
     frequency: 'monthly',
-    nextDue: formatIsoDate(new Date()),
+    nextDue: new Date(),
     categoryName: defaultCategory,
     accountId: null,
     active: true,
@@ -57,7 +59,7 @@ function draftFrom(bill: StoredBill): Draft {
     name: bill.name,
     amount: (bill.amountPaise / 100).toFixed(2),
     frequency: bill.frequency,
-    nextDue: formatIsoDate(bill.nextDue),
+    nextDue: bill.nextDue,
     categoryName: bill.categoryName,
     accountId: bill.accountId,
     active: bill.active,
@@ -114,16 +116,11 @@ export default function RecurringScreen() {
       setError('Enter the amount, such as 15,000 or 999.50.');
       return;
     }
-    const nextDue = parseIsoDate(draft.nextDue);
-    if (nextDue === null) {
-      setError('Enter the next due date as YYYY-MM-DD, such as 2027-01-05.');
-      return;
-    }
     const bill = {
       name: draft.name.trim(),
       amountPaise,
       frequency: draft.frequency,
-      nextDue,
+      nextDue: draft.nextDue,
       active: draft.active,
       categoryName: draft.categoryName,
       accountId: draft.accountId,
@@ -131,6 +128,11 @@ export default function RecurringScreen() {
     if (editingId) updateBill(editingId, bill);
     else addBill(bill);
     closeForm();
+  }
+
+  async function remove(bill: StoredBill) {
+    const message = `“${bill.name}” will be removed. Payments already recorded stay.`;
+    if (await confirmAction('Remove recurring payment?', message, 'Remove')) removeBill(bill.id);
   }
 
   return (
@@ -182,14 +184,12 @@ export default function RecurringScreen() {
             onSelect={(v) => update('frequency', v as RecurringFrequency)}
           />
 
-          <Text style={styles.fieldLabel}>Next due (YYYY-MM-DD)</Text>
-          <TextInput
+          <Text style={styles.fieldLabel}>Next due</Text>
+          <DateField
+            label="Next due date"
             value={draft.nextDue}
-            onChangeText={(v) => update('nextDue', v)}
-            placeholder="2027-01-05"
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Next due date"
+            max={new Date(now.getFullYear() + 5, 11, 31)}
+            onChange={(date) => update('nextDue', date)}
           />
 
           <Text style={styles.fieldLabel}>Category</Text>
@@ -242,7 +242,7 @@ export default function RecurringScreen() {
                         <Text style={styles.rowName}>{b.name}</Text>
                         <Text style={styles.rowMeta}>
                           {formatRupees(b.amountPaise)} · {FREQUENCIES.find((f) => f.value === b.frequency)?.label} · due{' '}
-                          {formatIsoDate(b.nextDue)}
+                          {reportDate(b.nextDue)}
                         </Text>
                       </View>
                     </View>
@@ -255,7 +255,7 @@ export default function RecurringScreen() {
                       <Pressable accessibilityRole="button" onPress={() => openEdit(b)}>
                         <Text style={styles.action}>Edit</Text>
                       </Pressable>
-                      <Pressable accessibilityRole="button" onPress={() => removeBill(b.id)}>
+                      <Pressable accessibilityRole="button" onPress={() => void remove(b)}>
                         <Text style={styles.action}>Remove</Text>
                       </Pressable>
                     </View>

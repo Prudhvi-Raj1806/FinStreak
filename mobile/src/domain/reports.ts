@@ -94,6 +94,16 @@ export interface MonthBucket {
   expensePaise: number;
 }
 
+/** Money in and out for each of the last `count` months, this month last. Months with nothing count as zero. */
+export function monthTrend(rows: SpendRow[], now: Date, count = 6): MonthBucket[] {
+  return Array.from({ length: count }, (_, i) => {
+    const month = new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1);
+    const range = { start: month, end: new Date(month.getFullYear(), month.getMonth() + 1, 1) };
+    const total = (type: SpendRow['type']) => rows.reduce((s, r) => (r.type === type && contains(range, r.date) ? s + r.paise : s), 0);
+    return { month, incomePaise: total('income'), expensePaise: total('expense') };
+  });
+}
+
 export interface Report {
   range: ReportRange;
   incomePaise: number;

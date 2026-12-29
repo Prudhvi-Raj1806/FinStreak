@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import type { Account, AccountType } from '@/domain/accounts';
+import { accountNumberFor, lastFour, type Account, type AccountType } from '@/domain/accounts';
 import { parseOptionalRupeesToPaise } from '@/domain/money';
 import { confirmAction } from '@/ui/confirm';
 import { colors, makeStyles } from '@/ui/theme';
@@ -43,6 +43,7 @@ export function NewAccountSheet({
   const [type, setType] = useState<AccountType>(account?.type ?? 'cash');
   const [name, setName] = useState(account?.name ?? '');
   const [opening, setOpening] = useState(account ? rupeesText(account.openingPaise) : '');
+  const [digits, setDigits] = useState(lastFour(account?.accountNumber));
   const [error, setError] = useState<string | null>(null);
 
   function save() {
@@ -56,7 +57,12 @@ export function NewAccountSheet({
       setError('Enter the balance as a number, such as 5,000 or 1200.50.');
       return;
     }
-    onSave({ name: trimmed, type, openingPaise }, account?.id ?? null);
+    if (type !== 'cash' && digits !== '' && digits.length !== 4) {
+      setError('Enter the last 4 digits, or leave it empty.');
+      return;
+    }
+    const accountNumber = type === 'cash' ? null : accountNumberFor(digits, account?.accountNumber);
+    onSave({ name: trimmed, type, openingPaise, bankName: account?.bankName ?? null, accountNumber }, account?.id ?? null);
   }
 
   async function confirmDelete() {
@@ -101,6 +107,26 @@ export function NewAccountSheet({
           style={styles.input}
           accessibilityLabel="Account name"
         />
+
+        {type === 'cash' ? null : (
+          <>
+            <Text style={styles.label}>{type === 'credit_card' ? 'Last 4 digits of the card' : 'Last 4 digits of the account'}</Text>
+            <TextInput
+              value={digits}
+              onChangeText={(v) => {
+                setDigits(v.replace(/\D/g, '').slice(0, 4));
+                setError(null);
+              }}
+              keyboardType="number-pad"
+              maxLength={4}
+              placeholder="e.g. 1111 (optional)"
+              placeholderTextColor="#D1D5DB"
+              style={styles.input}
+              accessibilityLabel="Last 4 digits"
+            />
+            <Text style={styles.hint}>Imports use this to match payments to this account.</Text>
+          </>
+        )}
 
         <Text style={styles.label}>
           {type === 'credit_card' ? 'Amount already owed' : 'Opening balance'}
@@ -156,6 +182,7 @@ const useStyles = makeStyles(() =>
       backgroundColor: '#D1D5DB',
     },
     title: { fontFamily: FONT.bold, fontSize: 24, color: colors.textDark, marginBottom: 20 },
+    hint: { marginTop: -8, marginBottom: 14, fontFamily: FONT.regular, fontSize: 12, color: colors.textGray },
     types: { flexDirection: 'row', gap: 12, marginBottom: 20 },
     typeCard: {
       flex: 1,

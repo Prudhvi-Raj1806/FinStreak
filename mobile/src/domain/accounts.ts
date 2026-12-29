@@ -21,6 +21,20 @@ export interface Account {
   openingPaise: number;
 }
 
+/** The last four digits of a stored number such as "XX4394", or blank. */
+export function lastFour(accountNumber: string | null | undefined): string {
+  return (accountNumber ?? '').replace(/\D/g, '').slice(-4);
+}
+
+/**
+ * The number to store when the user types `digits` in the last-four box. An
+ * unchanged box keeps the stored number, which imports match on as it is.
+ */
+export function accountNumberFor(digits: string, before: string | null | undefined): string | null {
+  if (digits === lastFour(before)) return before ?? null;
+  return digits === '' ? null : `XX${digits}`;
+}
+
 export interface AccountSummary {
   account: Account;
   currentPaise: number;

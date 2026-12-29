@@ -1,6 +1,6 @@
 import { addMonthsClamped } from './dates';
 
-export type HoldingType = 'stock' | 'mutual_fund' | 'fixed_deposit' | 'ppf' | 'gold' | 'other';
+export type HoldingType = 'stock' | 'mutual_fund' | 'fixed_deposit' | 'ppf' | 'gold' | 'crypto' | 'other';
 export type SipFrequency = 'weekly' | 'monthly' | 'quarterly';
 
 export interface Holding {
@@ -94,7 +94,8 @@ export const HOLDING_TYPE_LABEL: Record<HoldingType, string> = {
   fixed_deposit: 'Fixed deposit',
   ppf: 'PPF',
   gold: 'Gold',
+  crypto: 'Crypto',
   other: 'Other',
 };
 
-export const HOLDING_TYPES: HoldingType[] = ['stock', 'mutual_fund', 'fixed_deposit', 'ppf', 'gold', 'other'];
+export const HOLDING_TYPES: HoldingType[] = ['stock', 'mutual_fund', 'fixed_deposit', 'ppf', 'gold', 'crypto', 'other'];

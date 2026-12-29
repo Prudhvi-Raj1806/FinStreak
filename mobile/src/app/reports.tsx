@@ -10,7 +10,7 @@ import { reportDate, reportHtml } from '@/domain/reportHtml';
 import { CalendarSheet } from '@/ui/CalendarSheet';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { formatRupees } from '@/domain/money';
-import { buildReport, customRange, previousRange, rangeFor, reportCsv, spentIn, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
+import { buildReport, customRange, monthTrend, previousRange, rangeFor, reportCsv, spentIn, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
@@ -40,6 +40,8 @@ export default function ReportsScreen() {
   const range = useMemo(() => rangeFor(period, now, customRange(from, to)), [period, now, from, to]);
   const report = useMemo(() => buildReport(rows, range), [rows, range]);
   const change = percentChange(spentIn(rows, previousRange(period, range, now)), report.expensePaise);
+  const trend = useMemo(() => monthTrend(rows, now), [rows, now]);
+  const trendMax = Math.max(1, ...trend.flatMap((m) => [m.incomePaise, m.expensePaise]));
   // The range ends at the midnight after its last day.
   const lastDay = addDays(range.end, -1);
   const periodLabel = `${reportDate(range.start)} – ${reportDate(lastDay)}`;
@@ -140,22 +142,54 @@ export default function ReportsScreen() {
         ) : null}
       </View>
 
-      <Text style={styles.section}>Income and spending by month</Text>
+      <Text style={styles.section}>6-Month Trend</Text>
       <View style={styles.card}>
-        {report.months.map((m) => (
-          <View key={m.month.getTime()} style={styles.monthRow}>
-            <Text style={styles.monthLabel}>{SHORT_MONTHS[m.month.getMonth()]}</Text>
-            <View style={styles.monthBars}>
-              <Text style={styles.barText}>
-                In {formatRupees(m.incomePaise)} · Out {formatRupees(m.expensePaise)}
-              </Text>
-              <View style={styles.track}>
-                <View style={[styles.fill, { width: `${(m.expensePaise / maxMonthExpense) * 100}%` }]} />
+        <View style={styles.trend}>
+          {trend.map((m) => (
+            <View
+              key={m.month.getTime()}
+              accessible
+              accessibilityLabel={`${SHORT_MONTHS[m.month.getMonth()]}: income ${formatRupees(m.incomePaise)}, spent ${formatRupees(m.expensePaise)}`}
+              style={styles.trendMonth}
+            >
+              <View style={styles.trendBars}>
+                <View style={[styles.trendBar, { height: `${(m.incomePaise / trendMax) * 100}%`, backgroundColor: colors.income }]} />
+                <View style={[styles.trendBar, { height: `${(m.expensePaise / trendMax) * 100}%`, backgroundColor: colors.expense }]} />
               </View>
+              <Text style={styles.trendLabel}>{SHORT_MONTHS[m.month.getMonth()]}</Text>
             </View>
-          </View>
-        ))}
+          ))}
+        </View>
+        <View style={styles.legend}>
+          {(['income', 'expense'] as const).map((key) => (
+            <View key={key} style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: colors[key] }]} />
+              <Text style={styles.trendLabel}>{key === 'income' ? 'Income' : 'Spent'}</Text>
+            </View>
+          ))}
+        </View>
       </View>
+
+      {report.months.length > 1 ? (
+        <>
+          <Text style={styles.section}>Income and spending by month</Text>
+          <View style={styles.card}>
+            {report.months.map((m) => (
+              <View key={m.month.getTime()} style={styles.monthRow}>
+                <Text style={styles.monthLabel}>{SHORT_MONTHS[m.month.getMonth()]}</Text>
+                <View style={styles.monthBars}>
+                  <Text style={styles.barText}>
+                    In {formatRupees(m.incomePaise)} · Out {formatRupees(m.expensePaise)}
+                  </Text>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${(m.expensePaise / maxMonthExpense) * 100}%` }]} />
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        </>
+      ) : null}
 
       <Text style={styles.section}>Spending by category</Text>
       <View style={styles.card}>
@@ -234,6 +268,14 @@ export default function ReportsScreen() {
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
+    trend: { height: 140, flexDirection: 'row', gap: 8 },
+    trendMonth: { flex: 1, alignItems: 'center' },
+    trendBars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 3 },
+    trendBar: { width: 12, minHeight: 2, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+    trendLabel: { marginTop: 4, fontSize: 12, color: colors.textGray },
+    legend: { flexDirection: 'row', gap: 16, marginTop: 10 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendDot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
   screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },

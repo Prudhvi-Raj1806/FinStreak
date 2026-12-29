@@ -79,9 +79,18 @@ export class Dedup {
   }
 }
 
+const VAGUE = new Set(['bank', 'of', 'the', 'account', 'savings', 'current', 'card', 'credit', 'debit']);
+
+/** True when two bank names share a telling word, such as "HDFC" in "HDFC Bank" and "My HDFC savings". */
+function shareBankWord(a: string, b: string): boolean {
+  const words = new Set(a.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !VAGUE.has(w)));
+  return b.split(/[^a-z0-9]+/).some((w) => words.has(w));
+}
+
 /**
  * Finds the stored account for a bank and account number. The bank matches when it
- * equals the account's bank, or when the account's bank name contains it.
+ * equals the account's bank, or when the account's bank name contains it. An account
+ * typed in by hand has no bank, so its name only has to mention the bank.
  */
 export function findAccount(accounts: readonly Account[], bankName: string, accountNumber: string | null | undefined): Account | null {
   if (!accountNumber) return null;
@@ -90,7 +99,7 @@ export function findAccount(accounts: readonly Account[], bankName: string, acco
   for (const a of accounts) {
     const aBank = (a.bankName ?? a.name).trim().toLowerCase();
     const aNum = (a.accountNumber ?? '').trim().toLowerCase();
-    if (aNum === num && (aBank === bank || aBank.includes(bank))) return a;
+    if (aNum === num && (aBank === bank || aBank.includes(bank) || (!a.bankName && shareBankWord(aBank, bank)))) return a;
   }
   return null;
 }
