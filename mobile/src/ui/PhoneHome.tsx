@@ -14,6 +14,7 @@ import { useBillReminders } from '@/reminders/useBillReminders';
 import { budgetsForMonth } from '@/domain/budgets';
 import { BudgetsPreview } from '@/ui/BudgetsPreview';
 import { NotificationsSheet } from '@/ui/NotificationsSheet';
+import { ScoreExplainerSheet } from '@/ui/ScoreExplainerSheet';
 import { accountsState, type AccountType } from '@/domain/accounts';
 import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
@@ -467,6 +468,7 @@ export function PhoneHome() {
   });
   const billsDue = dueBills.length;
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(false);
   const budgetState = useMemo(
     () => budgetsForMonth(ledger.budgets, ledger.spend, now.getFullYear(), now.getMonth() + 1),
     [ledger.budgets, ledger.spend, now],
@@ -566,7 +568,7 @@ export function PhoneHome() {
             <Text style={styles.scoreHeaderText}>FINSCO · FINANCIAL HEALTH SCORE</Text>
           </View>
           <Pressable
-            onPress={() => router.push('/finscore')}
+            onPress={() => setScoreOpen(true)}
             accessibilityRole="link"
             accessibilityLabel={`FINSCO ${finScore}, ${scoreLabel(finScore)}. See how it is made`}
             style={styles.ringWrap}
@@ -638,6 +640,16 @@ export function PhoneHome() {
           <Text style={styles.homeCardValue}>{formatRupees(forecast.projectedPaise)}</Text>
           <Text style={styles.homeCardSub}>{`At current pace, month-end total: ${formatRupees(forecast.projectedPaise)}. You have spent ${formatRupees(forecast.spentSoFarPaise)} so far.`}</Text>
         </View>
+
+        <ScoreExplainerSheet
+          visible={scoreOpen}
+          score={finScore}
+          onClose={() => setScoreOpen(false)}
+          onSeeBreakdown={() => {
+            setScoreOpen(false);
+            router.push('/finscore');
+          }}
+        />
 
         <NotificationsSheet visible={notificationsOpen} bills={dueBills} onClose={() => setNotificationsOpen(false)} />
 
