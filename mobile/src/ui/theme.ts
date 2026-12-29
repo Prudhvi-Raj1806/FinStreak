@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { withAppFont } from '@/ui/fonts';
 import { useThemeMode } from '@/ui/ThemeProvider';
 
 /**
@@ -96,13 +97,13 @@ export function applyTheme(mode: ThemeMode): void {
 
 /**
  * Builds a stylesheet from the active palette. The returned hook rebuilds the
- * styles when the theme changes. Use it in place of StyleSheet.create at module level.
+ * styles when the theme changes, and sets Open Sans on text with no font. Use it in place of StyleSheet.create at module level.
  */
 export function makeStyles<T>(build: () => T): () => T {
   return function useStyles(): T {
     const mode = useThemeMode();
     // `mode` is not read in the body, but a new mode must rebuild the styles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    return useMemo(() => build(), [mode]);
+    return useMemo(() => withAppFont(build()), [mode]);
   };
 }

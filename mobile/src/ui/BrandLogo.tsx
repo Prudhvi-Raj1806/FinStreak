@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { FONT } from '@/ui/fonts';
 import { colors } from '@/ui/theme';
 
 /**
@@ -24,7 +25,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   markLarge: { width: 36, height: 36 },
   markSmall: { width: 28, height: 28 },
-  word: { fontWeight: '700' },
+  word: { fontFamily: FONT.bold },
   wordLarge: { fontSize: 22 },
   wordSmall: { fontSize: 17 },
 });

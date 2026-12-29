@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { applyTheme, colors, type ThemeMode } from '@/ui/theme';
 
@@ -66,6 +67,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({ mode, setMode }), [mode, setMode]);
   return (
     <ThemeContext.Provider value={value}>
+      {/* Follows the app's own theme choice, not the phone's. */}
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
       {children}
       {fade ? (
         <Animated.View

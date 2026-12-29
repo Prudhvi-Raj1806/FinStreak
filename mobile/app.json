@@ -36,6 +36,12 @@
       "expo-font",
       "expo-web-browser",
       [
+        "expo-status-bar",
+        {
+          "style": "dark"
+        }
+      ],
+      [
         "expo-notifications",
         {
           "icon": "./assets/notification-icon.png",
