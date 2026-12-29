@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSession } from '@/auth/session';
-import { keepReceipt, removeReceipt, type PickedImage } from '@/files/receipts';
+import { clearReceiptFiles, keepReceipt, removeReceipt, type PickedImage } from '@/files/receipts';
 
 /**
  * Receipt photos, by transaction. They are kept on this device only: they are
@@ -42,6 +42,7 @@ export function useReceipt(txnId: string): {
   remove: () => void;
 } {
   const { uid } = useSession();
+  const owner = uid ?? 'signed-out';
   const key = keyFor(uid ?? null);
   const map = useSyncExternalStore(subscribe, () => maps.get(key), () => undefined);
 
@@ -67,13 +68,13 @@ export function useReceipt(txnId: string): {
       // Saving before the list has loaded would overwrite the photos already kept.
       if (!maps.has(key)) throw new Error('Receipts are still loading.');
       const name = `${txnId}-${Date.now()}.jpg`;
-      const kept = await keepReceipt(picked, name);
+      const kept = await keepReceipt(picked, owner, name);
       const current = maps.get(key) ?? {};
       const previous = current[txnId];
       save({ ...current, [txnId]: kept });
       if (previous) removeReceipt(previous);
     },
-    [key, save, txnId],
+    [key, owner, save, txnId],
   );
 
   const remove = useCallback(() => {
@@ -85,4 +86,12 @@ export function useReceipt(txnId: string): {
   }, [key, save, txnId]);
 
   return { uri: map?.[txnId] ?? null, loaded: map !== undefined, attach, remove };
+}
+
+/** Forgets every receipt for this user and deletes the photos from this phone. */
+export async function clearReceipts(uid: string | null): Promise<void> {
+  const key = keyFor(uid);
+  await clearReceiptFiles(uid ?? 'signed-out');
+  publish(key, {});
+  await AsyncStorage.removeItem(key).catch(() => undefined);
 }

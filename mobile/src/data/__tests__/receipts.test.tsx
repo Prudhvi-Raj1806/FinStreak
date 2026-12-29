@@ -1,16 +1,17 @@
 import { act, useEffect } from 'react';
 import { Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { keepReceipt, removeReceipt } from '@/files/receipts';
+import { clearReceiptFiles, keepReceipt, removeReceipt } from '@/files/receipts';
 import { renderScreen } from '@/testing/render';
-import { useReceipt } from '../receipts';
+import { clearReceipts, useReceipt } from '../receipts';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('@/files/receipts', () => ({
-  keepReceipt: jest.fn(async (_picked: unknown, name: string) => `file:///receipts/${name}`),
+  keepReceipt: jest.fn(async (_picked: unknown, _owner: string, name: string) => `file:///receipts/${name}`),
   removeReceipt: jest.fn(),
+  clearReceiptFiles: jest.fn(async () => undefined),
 }));
 
 let mockUid = 'receipt-a';
@@ -54,7 +55,7 @@ it('keeps a new photo, and removes the one it replaces', async () => {
   });
   const first = latest?.uri ?? '';
   expect(first).toMatch(/^file:\/\/\/receipts\/t1-\d+\.jpg$/);
-  expect(keepReceipt).toHaveBeenCalledWith({ uri: 'file:///picked.jpg' }, expect.stringMatching(/^t1-\d+\.jpg$/));
+  expect(keepReceipt).toHaveBeenCalledWith({ uri: 'file:///picked.jpg' }, 'receipt-b', expect.stringMatching(/^t1-\d+\.jpg$/));
   expect(JSON.parse((await AsyncStorage.getItem('finstreak:receipts:receipt-b')) ?? '{}')).toEqual({ t1: first });
 
   await act(async () => {
@@ -72,4 +73,15 @@ it('removes a photo from the store and from the phone', async () => {
   expect(removeReceipt).toHaveBeenCalledWith('file:///receipts/gone.jpg');
   expect(latest?.uri).toBeNull();
   expect(JSON.parse((await AsyncStorage.getItem('finstreak:receipts:receipt-c')) ?? '{}')).toEqual({ t9: 'file:///receipts/keep.jpg' });
+});
+
+it('clears every photo and the saved list for a user', async () => {
+  await AsyncStorage.setItem('finstreak:receipts:receipt-d', JSON.stringify({ t1: 'file:///receipts/a.jpg' }));
+  await mount('receipt-d');
+  await act(async () => {
+    await clearReceipts('receipt-d');
+  });
+  expect(clearReceiptFiles).toHaveBeenCalledWith('receipt-d');
+  expect(latest?.uri).toBeNull();
+  expect(await AsyncStorage.getItem('finstreak:receipts:receipt-d')).toBeNull();
 });
