@@ -158,7 +158,9 @@ export interface Ledger {
   addFriend: (name: string) => string | null;
   addGroup: (draft: { name: string; memberIds: string[] }) => void;
   removeGroup: (id: string) => void;
-  addSplitExpense: (draft: Omit<StoredSplitExpense, 'id' | 'date'>) => void;
+  /** Saves a bill split equally between `sharedWith`, or by `shares` (paise per person) when they differ. */
+  addSplitExpense: (draft: Omit<StoredSplitExpense, 'id'>, shares?: Record<string, number>) => void;
+  removeSplitExpenses: (ids: readonly string[]) => void;
   recordSettlement: (draft: Omit<SplitSettlement, 'id' | 'date'>) => void;
   loans: Loan[];
   addLoan: (draft: Omit<Loan, 'id' | 'isActive' | 'monthlyReconciledAt'>) => void;
@@ -670,8 +672,18 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const addSplitExpense = useCallback(
-    (draft: Omit<StoredSplitExpense, 'id' | 'date'>) => {
-      writeRow(store, 'split_expenses', splitExpenseToRow({ ...draft, id: newUuid(), date: new Date() }));
+    (draft: Omit<StoredSplitExpense, 'id'>, shares?: Record<string, number>) => {
+      // A row can only hold an equal split, so an uneven bill is one row per person. See billsFrom.
+      const parts = shares ? Object.entries(shares).map(([id, paise]) => ({ amountPaise: paise, sharedWith: [id] })) : [{}];
+      for (const part of parts) writeRow(store, 'split_expenses', splitExpenseToRow({ ...draft, ...part, id: newUuid() }));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const removeSplitExpenses = useCallback(
+    (ids: readonly string[]) => {
+      for (const id of ids) removeRow(store, 'split_expenses', id);
       touch();
     },
     [store, touch],
@@ -779,6 +791,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       addGroup,
       removeGroup,
       addSplitExpense,
+      removeSplitExpenses,
       recordSettlement,
       loans,
       addLoan,
@@ -840,6 +853,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       addGroup,
       removeGroup,
       addSplitExpense,
+      removeSplitExpenses,
       recordSettlement,
       loans,
       addLoan,

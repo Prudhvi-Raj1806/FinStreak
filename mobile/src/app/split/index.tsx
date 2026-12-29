@@ -1,9 +1,10 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { ME, computeNetBalances, memberName } from '@/domain/split';
+import { friendBalances } from '@/domain/splitBills';
 import { formatRupees } from '@/domain/money';
 import { shareInvite } from '@/files/invite';
 import { ScreenScroll } from '@/ui/ScreenScroll';
@@ -13,6 +14,11 @@ import { goBack } from '@/ui/nav';
 export default function SplitScreen() {
   const styles = useStyles();
   const { friends, groups, splitExpenses, settlements, addFriend, addGroup } = useLedger();
+
+  const overall = useMemo(
+    () => friendBalances(groups, splitExpenses, settlements).reduce((sum, f) => sum + f.paise, 0),
+    [groups, splitExpenses, settlements],
+  );
 
   const [friendName, setFriendName] = useState('');
   const [friendError, setFriendError] = useState<string | null>(null);
@@ -65,6 +71,16 @@ export default function SplitScreen() {
         <Text style={styles.title}>Split bills</Text>
         <View style={{ width: 56 }} />
       </View>
+
+      <Pressable accessibilityRole="button" onPress={() => router.push('/split/settle-up')} style={styles.overall}>
+        <View style={styles.overallBody}>
+          <Text style={styles.overallLabel}>Your overall balance</Text>
+          <Text style={styles.overallValue}>
+            {overall === 0 ? "You're all settled up!" : `${overall > 0 ? 'You are owed' : 'You owe'} ${formatRupees(Math.abs(overall))}`}
+          </Text>
+        </View>
+        <Text style={styles.overallLink}>Settle up</Text>
+      </Pressable>
 
       <Text style={styles.section}>Your friends</Text>
       <View style={styles.card}>
@@ -195,6 +211,11 @@ const useStyles = makeStyles(() =>
     sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16 },
     invite: { minHeight: 44, justifyContent: 'center', marginTop: 8 },
+    overall: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.accent, borderRadius: 16, padding: 16, marginTop: 8 },
+    overallBody: { flex: 1, marginRight: 12 },
+    overallLabel: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.85)' },
+    overallValue: { marginTop: 2, fontSize: 18, fontWeight: '700', color: colors.white },
+    overallLink: { fontSize: 14, fontWeight: '700', color: colors.white },
     addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
     smallButton: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
     smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },

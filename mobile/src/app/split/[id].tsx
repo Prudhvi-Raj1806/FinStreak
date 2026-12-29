@@ -3,23 +3,34 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
-import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
+import { reportDate } from '@/domain/reportHtml';
+import { billsFrom, sharesByAmount, sharesByPercent, type SplitBill } from '@/domain/splitBills';
 import { ME, computeNetBalances, memberName, suggestSettlements } from '@/domain/split';
+import { confirmAction } from '@/ui/confirm';
+import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
+type Method = 'equal' | 'amount' | 'percent';
+const METHODS: { value: Method; label: string }[] = [
+  { value: 'equal', label: 'Equally' },
+  { value: 'amount', label: 'Unequally' },
+  { value: 'percent', label: 'By %' },
+];
+
 export default function GroupDetailScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { friends, groups, splitExpenses, settlements, addSplitExpense, recordSettlement, removeGroup } = useLedger();
+  const { friends, groups, splitExpenses, settlements, addSplitExpense, removeSplitExpenses, recordSettlement, removeGroup } = useLedger();
   const group = groups.find((g) => g.id === id);
 
   const expenses = useMemo(
     () => splitExpenses.filter((e) => e.groupId === id).sort((a, b) => b.date.getTime() - a.date.getTime()),
     [splitExpenses, id],
   );
+  const bills = useMemo(() => billsFrom(expenses), [expenses]);
   const groupSettlements = useMemo(() => settlements.filter((s) => s.groupId === id), [settlements, id]);
 
   const [adding, setAdding] = useState(false);
@@ -27,6 +38,9 @@ export default function GroupDetailScreen() {
   const [amount, setAmount] = useState('');
   const [paidBy, setPaidBy] = useState<string>(ME);
   const [sharedWith, setSharedWith] = useState<string[] | null>(null);
+  const [method, setMethod] = useState<Method>('equal');
+  const [typed, setTyped] = useState<Record<string, string>>({});
+  const [date, setDate] = useState(() => new Date());
   const [error, setError] = useState<string | null>(null);
 
   if (!group) {
@@ -53,13 +67,44 @@ export default function GroupDetailScreen() {
     const amountPaise = parseRupeesToPaise(amount);
     if (amountPaise === null) return setError('Enter a valid amount.');
     if (shared.length === 0) return setError('Pick at least one person to split with.');
-    addSplitExpense({ groupId: group!.id, description: description.trim(), amountPaise, paidBy, sharedWith: shared });
+    let shares: Record<string, number> | undefined;
+    if (method !== 'equal') {
+      const values: Record<string, number> = {};
+      for (const m of members) {
+        const text = (typed[m] ?? '').trim();
+        const value = text === '' ? 0 : method === 'percent' ? Number(text) : parseRupeesToPaise(text);
+        if (value === null || !Number.isFinite(value) || value < 0) return setError(`Check the share for ${name(m)}.`);
+        values[m] = value;
+      }
+      const result = method === 'percent' ? sharesByPercent(amountPaise, values) : sharesByAmount(amountPaise, values, formatRupees);
+      if (!result.ok) return setError(result.error);
+      shares = result.shares;
+    }
+    // Keep the time of day, so two bills with the same name on one day stay apart.
+    const now = new Date();
+    const at = new Date(date.getFullYear(), date.getMonth(), date.getDate(), now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+    addSplitExpense({ groupId: group!.id, description: description.trim(), amountPaise, paidBy, sharedWith: shared, date: at }, shares);
     setDescription('');
     setAmount('');
     setPaidBy(ME);
     setSharedWith(null);
+    setMethod('equal');
+    setTyped({});
+    setDate(new Date());
     setError(null);
     setAdding(false);
+  }
+
+  async function removeBill(bill: SplitBill) {
+    const message = `“${bill.description}” will be removed and the balances will change. This cannot be undone.`;
+    if (await confirmAction('Delete expense?', message, 'Delete')) removeSplitExpenses(bill.ids);
+  }
+
+  async function deleteGroup() {
+    const message = `“${group!.name}” and all its expenses and payments will be removed. This cannot be undone.`;
+    if (!(await confirmAction('Delete group?', message, 'Delete'))) return;
+    removeGroup(group!.id);
+    goBack();
   }
 
   function toggleShared(memberId: string) {
@@ -149,6 +194,8 @@ export default function GroupDetailScreen() {
             style={styles.input}
             accessibilityLabel="Amount in rupees"
           />
+          <Text style={styles.fieldLabel}>Date</Text>
+          <DateField label="Expense date" value={date} max={new Date()} onChange={setDate} />
           <Text style={styles.fieldLabel}>Paid by</Text>
           <View style={styles.chips}>
             {members.map((m) => {
@@ -166,23 +213,66 @@ export default function GroupDetailScreen() {
               );
             })}
           </View>
-          <Text style={styles.fieldLabel}>Split between</Text>
+          <Text style={styles.fieldLabel}>Split</Text>
           <View style={styles.chips}>
-            {members.map((m) => {
-              const active = shared.includes(m);
+            {METHODS.map((m) => {
+              const active = m.value === method;
               return (
                 <Pressable
-                  key={m}
+                  key={m.value}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  onPress={() => toggleShared(m)}
+                  onPress={() => {
+                    setMethod(m.value);
+                    setTyped({});
+                    setError(null);
+                  }}
                   style={[styles.chip, active && styles.chipActive]}
                 >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{name(m)}</Text>
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{m.label}</Text>
                 </Pressable>
               );
             })}
           </View>
+          <Text style={styles.fieldLabel}>Split between</Text>
+          {method !== 'equal' ? (
+            members.map((m) => (
+              <View key={m} style={styles.shareRow}>
+                <Text style={styles.shareName} numberOfLines={1}>
+                  {name(m)}
+                </Text>
+                <TextInput
+                  value={typed[m] ?? ''}
+                  onChangeText={(v) => {
+                    setTyped((t) => ({ ...t, [m]: v }));
+                    setError(null);
+                  }}
+                  keyboardType="decimal-pad"
+                  placeholder={method === 'percent' ? '0 %' : '₹0'}
+                  placeholderTextColor={colors.textLight}
+                  style={[styles.input, styles.shareInput]}
+                  accessibilityLabel={`Share for ${name(m)}`}
+                />
+              </View>
+            ))
+          ) : (
+            <View style={styles.chips}>
+              {members.map((m) => {
+                const active = shared.includes(m);
+                return (
+                  <Pressable
+                    key={m}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => toggleShared(m)}
+                    style={[styles.chip, active && styles.chipActive]}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{name(m)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Pressable accessibilityRole="button" style={styles.save} onPress={saveExpense}>
             <Text style={styles.saveText}>Save expense</Text>
@@ -192,16 +282,28 @@ export default function GroupDetailScreen() {
 
       <Text style={styles.section}>Expenses</Text>
       <View style={styles.card}>
-        {expenses.length === 0 ? (
+        {bills.length === 0 ? (
           <Text style={styles.empty}>No expenses yet.</Text>
         ) : (
-          expenses.map((e) => (
-            <View key={e.id} style={styles.line}>
-              <Text style={styles.rowName}>{e.description}</Text>
+          bills.map((b) => (
+            <View key={b.ids[0]} style={styles.line}>
+              <Text style={styles.rowName}>{b.description}</Text>
               <Text style={styles.meta}>
-                {formatRupees(e.amountPaise)} · paid by {name(e.paidBy)} · split {e.sharedWith.length} ways ·{' '}
-                {formatIsoDate(e.date)}
+                {formatRupees(b.amountPaise)} · paid by {name(b.paidBy)} · {reportDate(b.date)}
               </Text>
+              <Text style={styles.meta}>
+                {Object.entries(b.shares)
+                  .map(([id, paise]) => `${name(id)} ${formatRupees(paise)}`)
+                  .join(' · ')}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Delete ${b.description}`}
+                hitSlop={8}
+                onPress={() => void removeBill(b)}
+              >
+                <Text style={styles.delete}>Delete</Text>
+              </Pressable>
             </View>
           ))
         )}
@@ -210,14 +312,10 @@ export default function GroupDetailScreen() {
       <Pressable
         accessibilityRole="button"
         style={styles.remove}
-        onPress={() => {
-          removeGroup(group.id);
-          goBack();
-        }}
+        onPress={() => void deleteGroup()}
       >
         <Text style={styles.removeText}>Delete group</Text>
       </Pressable>
-      <Text style={styles.meta}>The group and all its expenses and payments are removed for everyone.</Text>
     </ScreenScroll>
   );
 }
@@ -242,6 +340,10 @@ const useStyles = makeStyles(() =>
       paddingHorizontal: 14,
       paddingVertical: 10,
     },
+    shareRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 },
+    shareName: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.textDark },
+    shareInput: { width: 120, minWidth: 0, textAlign: 'right' },
+    delete: { fontSize: 13, fontWeight: '700', color: colors.expense, marginTop: 4 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       paddingHorizontal: 14,
