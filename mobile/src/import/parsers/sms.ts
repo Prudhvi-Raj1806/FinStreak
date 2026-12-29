@@ -371,7 +371,7 @@ const MERCHANT_PATTERNS: RegExp[] = [
   /at\s+([A-Za-z0-9 .&_-]+?)\s+on\s+\d/i,
   /\bat\s+([A-Za-z][A-Za-z0-9 .&_-]+?)\s*(?:\.|\s+Av(?:l|bl|ailable)\b|$)/i,
   /\d{2}:\d{2}:\d{2}\s+([A-Za-z][A-Za-z0-9 .&@_-]+?)\s+Av(?:l|bl|ailable)\b/i,
-  /(?:to|from)\s+([A-Za-z0-9._-]+)@[A-Za-z]/i,
+  /(?:to|from)\s+(?:VPA\s+)?([A-Za-z0-9._-]+)@[A-Za-z]/i,
   /\]\s*([A-Za-z][A-Za-z .]+?)\s+on\b/i,
   /payee\s+([A-Za-z .]+?)\s+for\b/i,
   /(?:to|from)\s+([A-Za-z0-9 .&_-]+?)(?:\s+on|\s+via|\s+ref|\s+from|\.|$)/i,
@@ -381,8 +381,8 @@ const MERCHANT_PATTERNS: RegExp[] = [
 function extractMerchant(body: string): string | null {
   for (const p of MERCHANT_PATTERNS) {
     const g = p.exec(body)?.[1]?.trim();
-    // Collapse internal spaces, and reject a purely numeric match (a phone or ref number is not a merchant).
-    if (g && g !== '' && !/^\d+$/.test(g)) return g.replace(/\s+/g, ' ');
+    // Collapse internal spaces, and reject a number or a reference such as "UPI Ref No 6362": neither is a merchant.
+    if (g && g !== '' && !/^\d+$/.test(g) && !/^(?:[a-z]+\s+)?ref\b/i.test(g)) return g.replace(/\s+/g, ' ');
   }
   return null;
 }

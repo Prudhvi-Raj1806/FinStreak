@@ -132,6 +132,12 @@ describe('bank transactions', () => {
     expect(tx).toMatchObject({ merchant: '9966358368@axl', amount: 30 });
   });
 
+  it('names the payee of a "to VPA" debit, never the reference number in brackets', () => {
+    const body = (vpa: string) => `Rs.250.00 debited from a/c XX1234 on 28-12-26 to VPA ${vpa} (UPI Ref No 636212345678). Not you? Call 18002586161 -HDFC Bank`;
+    expect(parse(body('shop@okaxis'), 'VM-HDFCBK')).toMatchObject({ merchant: 'shop', amount: 250, upiRef: '636212345678' });
+    expect(parse(body('9876543210@ybl'), 'VM-HDFCBK')?.merchant).toBe('9876543210@ybl');
+  });
+
   it('resolves a named payee VPA to its handle', () => {
     const tx = parse(
       'Sent Rs.500.00 from Kotak Bank AC X3304 to EKART@ybl on 10-07-26.UPI Ref 655739332521. Not you, https://kotak.com/KBANKT/Fraud',
