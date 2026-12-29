@@ -38,10 +38,10 @@ export function formatDetailDate(d: Date): string {
 export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, splits, accounts, customTags, updateTxn, removeTxn } = useLedger();
+  const { uid, txns, splits, accounts, customTags, updateTxn, removeTxn } = useLedger();
   const [picking, setPicking] = useState(false);
   const [receiptError, setReceiptError] = useState<string | null>(null);
-  const receipt = useReceipt(id);
+  const receipt = useReceipt(uid, id);
 
   const txn = txns.find((t) => t.id === id);
   if (!txn) return null;

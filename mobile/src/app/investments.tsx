@@ -1,6 +1,7 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useDeviceNotes } from '@/data/deviceNotes';
 import { useLedger } from '@/data/transactions';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import {
@@ -32,6 +33,7 @@ interface HoldingDraft {
   type: HoldingType;
   invested: string;
   current: string;
+  note: string;
 }
 
 interface SipDraft {
@@ -42,7 +44,7 @@ interface SipDraft {
   active: boolean;
 }
 
-const emptyHolding = (): HoldingDraft => ({ name: '', type: 'mutual_fund', invested: '', current: '' });
+const emptyHolding = (): HoldingDraft => ({ name: '', type: 'mutual_fund', invested: '', current: '', note: '' });
 const emptySip = (): SipDraft => ({
   name: '',
   amount: '',
@@ -53,7 +55,7 @@ const emptySip = (): SipDraft => ({
 
 export default function InvestmentsScreen() {
   const styles = useStyles();
-  const { holdings, sips, addHolding, updateHolding, removeHolding, addSip, updateSip, removeSip, markSipPaid } =
+  const { uid, holdings, sips, addHolding, updateHolding, removeHolding, addSip, updateSip, removeSip, markSipPaid } =
     useLedger();
 
   const summary = useMemo(() => summarize(holdings), [holdings]);
@@ -63,6 +65,7 @@ export default function InvestmentsScreen() {
 
   // Holding form
   const [holdingOpen, setHoldingOpen] = useState(false);
+  const holdingNotes = useDeviceNotes(uid, 'holding-notes');
   const [editingHolding, setEditingHolding] = useState<string | null>(null);
   const [hDraft, setHDraft] = useState<HoldingDraft>(emptyHolding);
   const [hError, setHError] = useState<string | null>(null);
@@ -87,6 +90,7 @@ export default function InvestmentsScreen() {
       type: h.type,
       invested: (h.investedPaise / 100).toFixed(2),
       current: (h.currentPaise / 100).toFixed(2),
+      note: holdingNotes.notes?.[h.id] ?? '',
     });
     setHError(null);
     setHoldingOpen(true);
@@ -104,8 +108,12 @@ export default function InvestmentsScreen() {
       investedPaise: invested,
       currentPaise: current,
     };
-    if (editingHolding) updateHolding(editingHolding, holding);
-    else addHolding(holding);
+    if (editingHolding) {
+      updateHolding(editingHolding, holding);
+      holdingNotes.setNote(editingHolding, hDraft.note);
+    } else {
+      holdingNotes.setNote(addHolding(holding), hDraft.note);
+    }
     setHoldingOpen(false);
     setEditingHolding(null);
   }
@@ -148,7 +156,10 @@ export default function InvestmentsScreen() {
   }
 
   async function confirmHolding(h: StoredHolding) {
-    if (await confirmAction(`Remove ${h.name}?`, 'This removes it from your portfolio tracking.', 'Remove')) removeHolding(h.id);
+    if (await confirmAction(`Remove ${h.name}?`, 'This removes it from your portfolio tracking.', 'Remove')) {
+      removeHolding(h.id);
+      holdingNotes.removeNote(h.id);
+    }
   }
 
   async function confirmSip(s: StoredSip) {
@@ -249,6 +260,15 @@ export default function InvestmentsScreen() {
             style={styles.input}
             accessibilityLabel="Current value in rupees"
           />
+          <Text style={styles.fieldLabel}>Note (kept on this phone only)</Text>
+          <TextInput
+            value={hDraft.note}
+            onChangeText={(v) => setHDraft((d) => ({ ...d, note: v }))}
+            placeholder="For example, SIP top-up plan"
+            placeholderTextColor={colors.textLight}
+            style={styles.input}
+            accessibilityLabel="Holding note"
+          />
           {hError ? <Text style={styles.error}>{hError}</Text> : null}
           <Pressable accessibilityRole="button" style={styles.save} onPress={saveHolding}>
             <Text style={styles.saveText}>{editingHolding ? 'Save changes' : 'Add holding'}</Text>
@@ -268,6 +288,7 @@ export default function InvestmentsScreen() {
                 <Text style={styles.rowMeta}>
                   {HOLDING_TYPE_LABEL[h.type]} · invested {formatRupees(h.investedPaise)} · now {formatRupees(h.currentPaise)}
                 </Text>
+                {holdingNotes.notes?.[h.id] ? <Text style={styles.rowMeta}>{holdingNotes.notes[h.id]}</Text> : null}
                 <Text style={[styles.rowMeta, { color: gain >= 0 ? colors.income : colors.expense }]}>
                   {formatRupees(gain, true)}
                 </Text>

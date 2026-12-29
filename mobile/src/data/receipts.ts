@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSession } from '@/auth/session';
 import { clearReceiptFiles, keepReceipt, removeReceipt, type PickedImage } from '@/files/receipts';
 
 /**
@@ -35,15 +34,14 @@ function parse(raw: string | null): ReceiptMap {
 }
 
 /** The receipt photo for one transaction, and ways to add or remove it. */
-export function useReceipt(txnId: string): {
+export function useReceipt(uid: string | null, txnId: string): {
   uri: string | null;
   loaded: boolean;
   attach: (picked: PickedImage) => Promise<void>;
   remove: () => void;
 } {
-  const { uid } = useSession();
   const owner = uid ?? 'signed-out';
-  const key = keyFor(uid ?? null);
+  const key = keyFor(uid);
   const map = useSyncExternalStore(subscribe, () => maps.get(key), () => undefined);
 
   useEffect(() => {
@@ -91,7 +89,8 @@ export function useReceipt(txnId: string): {
 /** Forgets every receipt for this user and deletes the photos from this phone. */
 export async function clearReceipts(uid: string | null): Promise<void> {
   const key = keyFor(uid);
-  await clearReceiptFiles(uid ?? 'signed-out');
+  // The list is forgotten even if a file cannot be deleted, so nothing points at a photo that is gone.
+  await clearReceiptFiles(uid ?? 'signed-out').catch(() => undefined);
   publish(key, {});
   await AsyncStorage.removeItem(key).catch(() => undefined);
 }

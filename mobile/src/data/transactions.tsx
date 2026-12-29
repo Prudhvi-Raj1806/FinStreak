@@ -72,6 +72,8 @@ export type StoredSplitExpense = SplitExpense & { description: string };
  * kept only in memory (see MIGRATION.md).
  */
 export interface Ledger {
+  /** The signed-in user's id. Used for what is kept on this device only. */
+  uid: string;
   txns: Txn[];
   /** The parts of each transaction the user split between categories. */
   splits: SplitsByTxn;
@@ -127,7 +129,8 @@ export interface Ledger {
   removeGoal: (id: string) => void;
   /** Adds money to a goal. Contributions are never edited, only added or removed with the goal. */
   contributeToGoal: (goalId: string, amountPaise: number, date: Date) => void;
-  addHolding: (draft: Omit<StoredHolding, 'id'>) => void;
+  /** Adds a holding and returns its id. */
+  addHolding: (draft: Omit<StoredHolding, 'id'>) => string;
   updateHolding: (id: string, changes: Omit<StoredHolding, 'id'>) => void;
   removeHolding: (id: string) => void;
   addSip: (draft: Omit<StoredSip, 'id'>) => void;
@@ -495,8 +498,10 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
 
   const addHolding = useCallback(
     (draft: Omit<StoredHolding, 'id'>) => {
-      writeRow(store, 'investment_holdings', holdingToRow({ ...draft, id: newUuid() }));
+      const id = newUuid();
+      writeRow(store, 'investment_holdings', holdingToRow({ ...draft, id }));
       touch();
+      return id;
     },
     [store, touch],
   );
@@ -731,6 +736,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
 
   const value = useMemo<Ledger>(
     () => ({
+      uid,
       txns,
       accounts,
       streak,
@@ -865,6 +871,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       spend,
       saveSplit,
       removeSplit,
+      uid,
     ],
   );
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

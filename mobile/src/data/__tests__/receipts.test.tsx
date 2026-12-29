@@ -15,11 +15,10 @@ jest.mock('@/files/receipts', () => ({
 }));
 
 let mockUid = 'receipt-a';
-jest.mock('@/auth/session', () => ({ useSession: () => ({ uid: mockUid }) }));
 
 let latest: ReturnType<typeof useReceipt> | undefined;
 function Probe({ id, onRender }: { id: string; onRender: (value: ReturnType<typeof useReceipt>) => void }) {
-  const value = useReceipt(id);
+  const value = useReceipt(mockUid, id);
   useEffect(() => {
     onRender(value);
   });

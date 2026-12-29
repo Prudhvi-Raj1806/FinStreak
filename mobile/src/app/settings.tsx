@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useResetLedger } from '@/data/reset';
 import { savePhone } from '@/auth/phone';
-import { clearReceipts } from '@/data/receipts';
+import { clearDeviceData } from '@/data/deviceData';
 import { useSession } from '@/auth/session';
 import { usePinLock } from '@/auth/PinLock';
 import { SYNC_SPECS, apiBaseUrl, useSyncApi } from '@/sync/SyncProvider';
@@ -122,7 +122,7 @@ export default function SettingsScreen() {
       markAllDeleted(sync.store, SYNC_SPECS, new Date());
       sync.touch();
       if (session.uid) await savePhone(session.uid, '').catch(() => {});
-      await clearReceipts(session.uid ?? null);
+      await clearDeviceData(session.uid ?? null);
       await session.signOut();
     } catch (e) {
       setDeleteError(e instanceof Error ? e.message : 'Could not delete your account. Try again.');
@@ -269,7 +269,7 @@ export default function SettingsScreen() {
               style={styles.erase}
               onPress={() => {
                 setConfirming(false);
-                void sync.eraseAll().finally(() => clearReceipts(session.uid ?? null).finally(() => resetLedger()));
+                void sync.eraseAll().finally(() => clearDeviceData(session.uid ?? null).finally(() => resetLedger()));
               }}
             >
               <Text style={styles.eraseText}>Erase everything</Text>
