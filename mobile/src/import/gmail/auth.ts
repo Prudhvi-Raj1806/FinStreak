@@ -11,6 +11,8 @@ export function gmailConfigured(): boolean {
 }
 
 let session: GmailAccess | null = null;
+/** Goes up whenever access is dropped, so an answer from Google that arrives later is not kept. */
+let generation = 0;
 
 /** The current access token, or null when Gmail is not connected or the token has expired. */
 export function gmailAccessToken(now: number = Date.now()): string | null {
@@ -24,8 +26,15 @@ export function gmailAccessToken(now: number = Date.now()): string | null {
 
 /** Asks the user to grant Gmail read-only access. Resolves with the token, or null if denied or cancelled. */
 export async function connectGmail(): Promise<string | null> {
-  session = await askForGmail();
-  return session?.accessToken ?? null;
+  const started = generation;
+  const access = await askForGmail();
+  if (started !== generation) {
+    // The user signed out or disconnected while Google's window was open.
+    await forgetGmail();
+    return null;
+  }
+  session = access;
+  return access?.accessToken ?? null;
 }
 
 /**
@@ -35,6 +44,7 @@ export async function connectGmail(): Promise<string | null> {
 export async function disconnectGmail(): Promise<boolean> {
   const token = session?.accessToken ?? null;
   session = null;
+  generation++;
   try {
     await revokeGmail(token);
     return true;
@@ -46,6 +56,7 @@ export async function disconnectGmail(): Promise<boolean> {
 /** Forgets the Gmail token and Google account on this device. Called when the user signs out of the app. */
 export async function forgetGmail(): Promise<void> {
   session = null;
+  generation++;
   try {
     await forgetGoogleAccount();
   } catch {

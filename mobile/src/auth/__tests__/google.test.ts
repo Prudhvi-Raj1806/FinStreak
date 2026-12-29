@@ -99,6 +99,17 @@ describe('Gmail access on phones', () => {
     expect(google.signOut).toHaveBeenCalledTimes(1);
   });
 
+  it('drops an answer from Google that arrives after the user signed out', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    google.signIn.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    google.getTokens.mockResolvedValue({ accessToken: 'late' });
+    const pending = connectGmail();
+    await forgetGmail();
+    answer({ type: 'success', data: { idToken: 'x', scopes: [GMAIL_SCOPE] } });
+    expect(await pending).toBeNull();
+    expect(gmailAccessToken()).toBeNull();
+  });
+
   it('ends access at Google even after the token has expired, and says when it could not', async () => {
     google.signIn.mockResolvedValue({ type: 'success', data: { idToken: 'x', scopes: [GMAIL_SCOPE] } });
     google.getTokens.mockResolvedValue({ accessToken: 'token' });
