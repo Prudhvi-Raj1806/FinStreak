@@ -14,7 +14,11 @@ import {
   type InsightCard,
   type InsightTone,
 } from '@/domain/insights';
+import { useStreak } from '@/data/streak';
+import { computeFinScore } from '@/domain/finscore';
 import { usePremium } from '@/premium/usePremium';
+import { budgetDetail } from '@/domain/budgetDetail';
+import { budgetWarnings, topMoves } from '@/domain/topMoves';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, type CategoryStyle } from '@/ui/categoryCatalog';
 import { colors, makeStyles } from '@/ui/theme';
 import { ScreenScroll } from '@/ui/ScreenScroll';
@@ -116,6 +120,10 @@ const useStyles = makeStyles(() =>
     noData: { height: 200, alignItems: 'center', justifyContent: 'center' },
     noDataText: { fontFamily: FONT.regular, fontSize: 14, color: colors.textGray },
     list: { marginTop: 14, marginHorizontal: 16 },
+    sectionTitle: { marginTop: 22, marginHorizontal: 16, marginBottom: 8, fontFamily: FONT.bold, fontSize: 16, color: colors.textDark },
+    budgetRow: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 10, padding: 14, borderRadius: 14, backgroundColor: colors.surface },
+    budgetTrack: { marginTop: 8, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' },
+    budgetFill: { height: 6, borderRadius: 3 },
     item: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
     itemIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
     itemBody: { flex: 1 },
@@ -180,17 +188,30 @@ const TONE_STYLE: Record<InsightTone, { border: string; iconBg: string; iconColo
 export default function InsightsScreen() {
   const styles = useStyles();
   const premium = usePremium() === true;
-  const { txns, spend } = useLedger();
+  const ledger = useLedger();
+  const { txns, spend } = ledger;
+  const { streak } = useStreak();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [tab, setTab] = useState<Tab>('expense');
 
+  const now = useMemo(() => new Date(), []);
   const totals = useMemo(() => monthTotal(txns, month), [txns, month]);
   const lines = useMemo(() => categoryBreakdown(spend, month, tab), [spend, month, tab]);
+  const score = useMemo(
+    () => computeFinScore({ now, txns: ledger.spend, accounts: ledger.accounts, budgets: ledger.budgets, goals: ledger.goals, contributions: ledger.contributions, loans: ledger.loans, streak }),
+    [now, ledger, streak],
+  );
   const patterns = useMemo<InsightCard[]>(
     () => (premium ? monthPatterns(spend, month, formatRupees, txns) : []),
     [premium, spend, txns, month],
   );
   const total = tab === 'expense' ? totals.expensePaise : totals.incomePaise;
+  const warnings = useMemo(() => budgetWarnings(ledger.budgets, spend, month, now, formatRupees), [ledger.budgets, spend, month, now]);
+  const moves = useMemo(() => topMoves(warnings, score.components), [warnings, score.components]);
+  const monthBudgets = useMemo(
+    () => ledger.budgets.filter((b) => b.year === month.getFullYear() && b.month === month.getMonth() + 1),
+    [ledger.budgets, month],
+  );
 
   return (
     <ScreenScroll style={styles.screen} contentContainerStyle={{ paddingBottom: 80 }}>
@@ -235,6 +256,78 @@ export default function InsightsScreen() {
           <Donut lines={lines} total={total} styles={styles} />
         )}
       </View>
+
+      {moves.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>Your Top 3 Moves</Text>
+          {moves.map((m) => (
+            <View key={m.key} style={styles.card}>
+              <View style={[styles.cardBar, { backgroundColor: GREEN }]} />
+              <View style={styles.cardBody}>
+                <View style={styles.cardText}>
+                  <Text style={styles.cardTitle}>{m.title}</Text>
+                  <Text style={styles.cardBodyText}>{m.body}</Text>
+                </View>
+              </View>
+            </View>
+          ))}
+        </>
+      ) : null}
+
+      {warnings.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>Budget Alerts</Text>
+          {warnings.map((w) => {
+            const look = TONE_STYLE[w.detail.status === 'over' ? 'warn' : 'info'];
+            return (
+              <Pressable
+                key={w.detail.budget.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/budget-alert', params: { id: w.detail.budget.id } })}
+                style={styles.card}
+              >
+                <View style={[styles.cardBar, { backgroundColor: look.border }]} />
+                <View style={styles.cardBody}>
+                  <View style={[styles.cardIcon, { backgroundColor: look.iconBg }]}>
+                    <Ionicons name={look.icon} size={20} color={look.iconColor} />
+                  </View>
+                  <View style={styles.cardText}>
+                    <Text style={styles.cardTitle}>{w.title}</Text>
+                    <Text style={styles.cardBodyText}>{w.evidence}</Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })}
+        </>
+      ) : null}
+
+      {monthBudgets.length > 0 ? (
+        <>
+          <Text style={styles.sectionTitle}>Budget by Category</Text>
+          <View style={styles.list}>
+            {monthBudgets.map((b) => {
+              const d = budgetDetail(b, spend, now);
+              return (
+                <Pressable
+                  key={b.id}
+                  accessibilityRole="button"
+                  onPress={() => router.push({ pathname: '/budget-category', params: { id: b.id } })}
+                  style={styles.budgetRow}
+                >
+                  <View style={styles.itemBody}>
+                    <Text style={styles.itemName}>{b.categoryName}</Text>
+                    <Text style={styles.itemSub}>{`${shortAmount(d.spentPaise)} of ${shortAmount(b.limitPaise)} · ${d.usedPercent}% used`}</Text>
+                    <View style={styles.budgetTrack}>
+                      <View style={[styles.budgetFill, { width: `${Math.min(d.usedPercent, 100)}%`, backgroundColor: d.status === 'over' ? colors.expense : GREEN }]} />
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
 
       <View style={styles.list}>
         {lines.map((line, i) => (
