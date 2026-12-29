@@ -88,7 +88,9 @@ export function budgetAlert(d: BudgetDetail, money: (paise: number) => string): 
   if (d.status === 'on-track') return null;
   const name = d.budget.categoryName;
   const usual = d.average
-    ? ` Your ${d.average.months === 1 ? 'spend last month on record' : `${d.average.months}-month average`} is ${money(d.average.paise)}.`
+    ? d.average.months === 1
+      ? ` In the one earlier month on record you spent ${money(d.average.paise)}.`
+      : ` Your ${d.average.months}-month average is ${money(d.average.paise)}.`
     : '';
   const evidence = `You spent ${money(d.spentPaise)} of your ${money(d.budget.limitPaise)} budget, across ${d.txns.length} ${d.txns.length === 1 ? 'payment' : 'payments'}.${usual}`;
 

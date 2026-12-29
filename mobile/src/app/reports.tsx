@@ -1,6 +1,6 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { addDays, formatIsoDate } from '@/domain/dates';
@@ -8,6 +8,7 @@ import { shareTextFile, sharePdf } from '@/files/share-file';
 import { percentChange } from '@/domain/insights';
 import { reportDate, reportHtml } from '@/domain/reportHtml';
 import { CalendarSheet } from '@/ui/CalendarSheet';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { formatRupees } from '@/domain/money';
 import { buildReport, customRange, previousRange, rangeFor, reportCsv, spentIn, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
 import { colors, makeStyles } from '@/ui/theme';
@@ -62,7 +63,7 @@ export default function ReportsScreen() {
   const categoryTotal = report.categories.reduce((s, c) => s + c.paise, 0);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <BackLabel />
@@ -110,11 +111,11 @@ export default function ReportsScreen() {
         <View style={styles.summaryRow}>
           <View>
             <Text style={styles.label}>Income</Text>
-            <Text style={[styles.value, { color: colors.income }]}>{formatRupees(report.incomePaise, true)}</Text>
+            <Text style={styles.value}>{formatRupees(report.incomePaise, true)}</Text>
           </View>
           <View>
             <Text style={styles.label}>Spent</Text>
-            <Text style={[styles.value, { color: colors.expense }]}>{formatRupees(report.expensePaise)}</Text>
+            <Text style={styles.value}>{formatRupees(report.expensePaise)}</Text>
           </View>
         </View>
         <View style={styles.summaryRow}>
@@ -227,14 +228,14 @@ export default function ReportsScreen() {
           onClose={() => setPicking(null)}
         />
       ) : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -312,7 +312,7 @@ const useStyles = makeStyles(() =>
     rowName: { fontSize: 15, fontWeight: '700', color: colors.textDark },
     actions: { flexDirection: 'row', gap: 16, marginTop: 10 },
     action: { fontSize: 13, fontWeight: '700', color: colors.textGray },
-    runButton: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20 },
+    runButton: { backgroundColor: colors.accent, borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 20, marginBottom: 24 },
     runText: { color: colors.white, fontSize: 15, fontWeight: '700' },
     hint: { fontSize: 13, color: colors.primary, marginTop: 8, textAlign: 'center' },
     line: { marginBottom: 10 },

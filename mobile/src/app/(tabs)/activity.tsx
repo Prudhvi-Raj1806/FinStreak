@@ -334,7 +334,7 @@ const useStyles = makeStyles(() =>
     },
     filterButton: { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
     filterCount: { marginLeft: 4, fontFamily: FONT.bold, fontSize: 12, color: colors.primary },
-    chipsScroll: { height: 36, marginTop: 12, flexGrow: 0 },
+    chipsScroll: { height: 36, marginTop: 12, flexGrow: 0, flexShrink: 0 },
     chips: { paddingHorizontal: 16 },
     chip: {
       marginRight: 8,

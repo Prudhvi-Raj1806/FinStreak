@@ -265,8 +265,9 @@ const useStyles = makeStyles(() =>
       fontSize: 15,
       color: colors.textDark,
     },
-    amount: { flex: 2 },
-    note: { flex: 3 },
+    // A browser gives inputs a minimum width, which would push the pair past the card.
+    amount: { flex: 2, minWidth: 0 },
+    note: { flex: 3, minWidth: 0 },
     add: {
       flexDirection: 'row',
       alignItems: 'center',
