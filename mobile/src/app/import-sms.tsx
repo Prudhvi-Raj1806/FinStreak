@@ -10,6 +10,7 @@ import { splitMessages } from '@/import/paste';
 import { bankLogoFor } from '@/ui/bankLogos';
 import { MerchantTransactionRow } from '@/ui/MerchantRow';
 import { colors, makeStyles } from '@/ui/theme';
+import { useImport } from '@/ui/useImport';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -30,7 +31,7 @@ interface Row {
 export default function ImportSmsScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, accounts, importParsed } = useLedger();
+  const { txns, accounts } = useLedger();
 
   const [sender, setSender] = useState('');
   const [text, setText] = useState('');
@@ -59,15 +60,11 @@ export default function ImportSmsScreen() {
     setSummary(null);
   }
 
-  function importSelected() {
-    if (!rows) return;
-    const chosen = rows.filter((r) => r.selected).map((r) => r.tx);
-    if (chosen.length === 0) return;
-    const res = importParsed(chosen, 'sms');
+  const { start, sheet } = useImport('sms', (res) => {
     setSummary({ saved: res.saved, skipped: res.skipped });
     setRows(null);
     setText('');
-  }
+  });
 
   const senderKnown = sender.trim() !== '' && isBankSms(sender.trim());
 
@@ -151,7 +148,7 @@ export default function ImportSmsScreen() {
             <Pressable
               accessibilityRole="button"
               disabled={selectedCount === 0}
-              onPress={importSelected}
+              onPress={() => start(rows.filter((r) => r.selected).map((r) => r.tx))}
               style={[styles.primary, selectedCount === 0 && styles.primaryOff]}
             >
               <Text style={styles.primaryText}>
@@ -161,6 +158,7 @@ export default function ImportSmsScreen() {
           </View>
         ) : null}
       </ScrollView>
+      {sheet}
     </View>
   );
 }

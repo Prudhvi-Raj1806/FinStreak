@@ -14,6 +14,7 @@ import { bankLogoFor } from '@/ui/bankLogos';
 import { MerchantSectionHeader, MerchantTransactionRow } from '@/ui/MerchantRow';
 import { forSystemScreen } from '@/auth/away';
 import { colors, makeStyles } from '@/ui/theme';
+import { useImport } from '@/ui/useImport';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -27,7 +28,7 @@ import { goBack } from '@/ui/nav';
 const GREEN = '#2E7D32';
 const RED = '#EF4444';
 
-type Stage = 'pick' | 'loading' | 'password' | 'results' | 'empty' | 'importing' | 'success' | 'error';
+type Stage = 'pick' | 'loading' | 'password' | 'results' | 'empty' | 'success' | 'error';
 
 interface Row {
   tx: ParsedTransaction;
@@ -39,7 +40,7 @@ type ListItem = { kind: 'month'; key: string; label: string } | { kind: 'row'; k
 export default function ImportStatementScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, accounts, importParsed } = useLedger();
+  const { txns, accounts } = useLedger();
 
   const [stage, setStage] = useState<Stage>('pick');
   const [bytes, setBytes] = useState<Uint8Array | null>(null);
@@ -126,13 +127,10 @@ export default function ImportStatementScreen() {
     setRows((prev) => prev.map((r) => ({ ...r, selected })));
   }
 
-  function importSelected() {
-    const chosen = rows.filter((r) => r.selected).map((r) => r.tx);
-    if (chosen.length === 0) return;
-    setStage('importing');
-    setSummary(importParsed(chosen, 'statement'));
+  const { start, sheet } = useImport('statement', (res) => {
+    setSummary(res);
     setStage('success');
-  }
+  });
 
   function reset() {
     setBytes(null);
@@ -160,10 +158,10 @@ export default function ImportStatementScreen() {
         </Centered>
       ) : null}
 
-      {stage === 'loading' || stage === 'importing' ? (
+      {stage === 'loading' ? (
         <Centered>
           <ActivityIndicator color={GREEN} size="large" />
-          <Text style={styles.body}>{stage === 'loading' ? 'Reading the statement…' : 'Importing…'}</Text>
+          <Text style={styles.body}>Reading the statement…</Text>
         </Centered>
       ) : null}
 
@@ -258,13 +256,14 @@ export default function ImportStatementScreen() {
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
             <PrimaryButton
               label={selectedCount === 0 ? 'Select transactions to import' : `Import ${selectedCount} transactions`}
-              onPress={importSelected}
+              onPress={() => start(rows.filter((r) => r.selected).map((r) => r.tx))}
               styles={styles}
               disabled={selectedCount === 0}
             />
           </View>
         </>
       ) : null}
+      {sheet}
     </View>
   );
 }

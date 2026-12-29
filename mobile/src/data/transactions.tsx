@@ -96,10 +96,11 @@ export interface Ledger {
   /** Records a transfer as two linked rows: money out of one account and into the other. */
   addTransfer: (draft: { fromAccountId: string; toAccountId: string; amountPaise: number; occurredOn: Date; memo: string }) => void;
   /**
-   * Saves a parsed statement, SMS or email batch. Duplicates are skipped, the
-   * bank accounts it references are created, and each row is linked to its account.
+   * Saves a parsed statement, SMS or email batch. Duplicates are skipped, and each
+   * row is linked to its account. Accounts that do not exist yet are created only
+   * when addAccounts is true; otherwise their rows are saved without an account.
    */
-  importParsed: (rows: ParsedTransaction[], source: string) => { saved: number; skipped: number; accountsCreated: number };
+  importParsed: (rows: ParsedTransaction[], source: string, addAccounts: boolean) => { saved: number; skipped: number; accountsCreated: number };
   /** The reconcile streak for this user. */
   streak: StreakState;
   /** Saves a new streak state to the sync store. */
@@ -321,10 +322,11 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const importParsed = useCallback(
-    (rows: ParsedTransaction[], source: string) => {
+    (rows: ParsedTransaction[], source: string, addAccounts: boolean) => {
       const plan = planImport(rows, txns, accounts);
+      const newAccounts = addAccounts ? plan.newAccounts : [];
       const list = [...accounts];
-      for (const na of plan.newAccounts) {
+      for (const na of newAccounts) {
         const account: Account = {
           id: newUuid(),
           name: `${na.bankName} ${na.accountNumber}`,
@@ -342,7 +344,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
         writeRow(store, 'transactions', transactionToRow(txn, accountNameOf(list, txn.accountId)));
       }
       touch();
-      return { saved: plan.fresh.length, skipped: plan.duplicates.length, accountsCreated: plan.newAccounts.length };
+      return { saved: plan.fresh.length, skipped: plan.duplicates.length, accountsCreated: newAccounts.length };
     },
     [accounts, txns, store, touch],
   );

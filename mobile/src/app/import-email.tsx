@@ -15,6 +15,7 @@ import { bankLogoFor } from '@/ui/bankLogos';
 import { CalendarSheet } from '@/ui/CalendarSheet';
 import { MerchantSectionHeader, MerchantTransactionRow } from '@/ui/MerchantRow';
 import { colors, makeStyles } from '@/ui/theme';
+import { useImport } from '@/ui/useImport';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -28,7 +29,7 @@ import { goBack } from '@/ui/nav';
 const GREEN = '#2E7D32';
 const RED = '#EF4444';
 
-type Stage = 'connect' | 'loading' | 'results' | 'empty' | 'importing' | 'success' | 'error';
+type Stage = 'connect' | 'loading' | 'results' | 'empty' | 'success' | 'error';
 
 interface Row {
   tx: ParsedTransaction;
@@ -40,7 +41,7 @@ type ListItem = { kind: 'month'; key: string; label: string } | { kind: 'row'; k
 export default function ImportEmailScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, accounts, importParsed } = useLedger();
+  const { txns, accounts } = useLedger();
 
   const [stage, setStage] = useState<Stage>('connect');
   const [day, setDay] = useState<Date | null>(null);
@@ -128,14 +129,10 @@ export default function ImportEmailScreen() {
     void load(next);
   }
 
-  function importSelected() {
-    const chosen = rows.filter((r) => r.selected).map((r) => r.tx);
-    if (chosen.length === 0) return;
-    setStage('importing');
-    const res = importParsed(chosen, 'email');
+  const { start, sheet } = useImport('email', (res) => {
     setSummary({ saved: res.saved, skipped: res.skipped });
     setStage('success');
-  }
+  });
 
   async function disconnect() {
     const ended = await disconnectGmail();
@@ -186,22 +183,18 @@ export default function ImportEmailScreen() {
         </Centered>
       ) : null}
 
-      {stage === 'loading' || stage === 'importing' ? (
+      {stage === 'loading' ? (
         <Centered styles={styles}>
           <ActivityIndicator color={GREEN} size="large" />
           <Text style={styles.body}>
-            {stage === 'importing'
-              ? 'Importing…'
-              : progress && progress.total > 0
-                ? `Read ${progress.done} of ${progress.total} bank emails`
-                : 'Finding bank emails…'}
+            {progress && progress.total > 0 ? `Read ${progress.done} of ${progress.total} bank emails` : 'Finding bank emails…'}
           </Text>
-          {stage === 'loading' && minutes > 0 ? (
+          {minutes > 0 ? (
             <Text style={styles.body}>
               {`About ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} left. Keep FinStreak open. Gmail limits how fast an app can read.`}
             </Text>
           ) : null}
-          {stage === 'loading' && minutes > 0 && progress && progress.done > 0 ? (
+          {minutes > 0 && progress && progress.done > 0 ? (
             <PrimaryButton label="Stop and review" onPress={() => (stop.current = true)} styles={styles} secondary />
           ) : null}
         </Centered>
@@ -274,7 +267,7 @@ export default function ImportEmailScreen() {
           <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
             <PrimaryButton
               label={selectedCount === 0 ? 'Select transactions to import' : `Import ${selectedCount} transactions`}
-              onPress={importSelected}
+              onPress={() => start(rows.filter((r) => r.selected).map((r) => r.tx))}
               styles={styles}
               disabled={selectedCount === 0}
             />
@@ -282,6 +275,7 @@ export default function ImportEmailScreen() {
         </>
       ) : null}
 
+      {sheet}
       {calendarOpen ? (
         <CalendarSheet value={day ?? new Date()} max={new Date()} onChange={chooseDay} onClose={() => setCalendarOpen(false)} />
       ) : null}
