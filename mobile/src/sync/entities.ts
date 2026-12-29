@@ -1,3 +1,4 @@
+import type { UnparsedMessage } from '@/domain/unparsed';
 import type { Budget } from '@/domain/budgets';
 import type { Contribution, Goal } from '@/domain/goals';
 import type { StoredBill, RecurringFrequency } from '@/domain/recurring';
@@ -98,6 +99,24 @@ export function splitsFromRows(splitRows: ServerRow[], lineRows: ServerRow[]): M
   }
   for (const lines of splits.values()) lines.sort((a, b) => b.amountPaise - a.amountPaise);
   return splits;
+}
+
+export function unparsedToRow(m: UnparsedMessage): ServerRow {
+  return {
+    id: m.id,
+    body: m.body,
+    received_at: m.receivedAt ? m.receivedAt.toISOString() : null,
+    deleted_at: null,
+  };
+}
+
+export function unparsedFromRow(r: ServerRow): UnparsedMessage {
+  return {
+    id: String(r.id),
+    body: String(r.body ?? ''),
+    // A full instant, not a calendar date, so the time is kept.
+    receivedAt: r.received_at ? new Date(String(r.received_at)) : null,
+  };
 }
 
 export function budgetToRow(b: Budget): ServerRow {

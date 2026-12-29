@@ -5,6 +5,7 @@ import { upsertAccount, type Account } from '@/domain/accounts';
 import { findAccount, importDraft, planImport } from '@/domain/intake';
 import type { ParsedTransaction } from '@/import/types';
 import { upsertBudget, type Budget } from '@/domain/budgets';
+import type { UnparsedMessage } from '@/domain/unparsed';
 import { payBill, type StoredBill } from '@/domain/recurring';
 import type { Contribution, Goal } from '@/domain/goals';
 import { advanceSipDate, type StoredHolding, type StoredSip } from '@/domain/investments';
@@ -58,6 +59,8 @@ import {
   streakFromRows,
   streakRowId,
   streakToRow,
+  unparsedFromRow,
+  unparsedToRow,
 } from '@/sync/entities';
 import type { StreakState } from '@/domain/streak';
 import { recordSweeps } from '@/sync/sweeps';
@@ -118,6 +121,11 @@ export interface Ledger {
   saveBudget: (draft: Omit<Budget, 'id'>) => void;
   /** Saves several budgets at once, one after another, so none overwrites another. */
   saveBudgets: (drafts: Omit<Budget, 'id'>[]) => void;
+  /** Unreadable pasted texts, newest first. */
+  unparsed: UnparsedMessage[];
+  /** Keeps pasted texts that could not be read. A text already kept is not kept twice. */
+  addUnparsed: (bodies: string[]) => void;
+  dismissUnparsed: (id: string) => void;
   removeBudget: (id: string) => void;
   addBill: (draft: Omit<StoredBill, 'id'>) => void;
   updateBill: (id: string, changes: Omit<StoredBill, 'id'>) => void;
@@ -209,6 +217,7 @@ function readLedger(store: LocalStore) {
     txns: transactionsFromStore(store),
     splits: splitsFromRows(store.rows('transaction_splits'), store.rows('transaction_split_lines')),
     budgets: liveRows(store.rows('budgets')).map(budgetFromRow),
+    unparsed: liveRows(store.rows('unparsed_messages')).map(unparsedFromRow),
     bills: liveRows(store.rows('recurring_bills')).map(billFromRow),
     goals: liveRows(store.rows('goals')).map(goalFromRow),
     contributions: liveRows(store.rows('goal_contributions')).map(contributionFromRow),
@@ -235,7 +244,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   // Re-read the store whenever a local write or a pull changed it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => readLedger(store), [store, sync.revision]);
-  const { txns, splits, accounts, budgets, bills, goals, contributions, holdings, sips } = data;
+  const { txns, splits, accounts, budgets, bills, goals, contributions, holdings, sips, unparsed } = data;
   const spend = useMemo(() => spendTxns(txns, splits), [txns, splits]);
   const { customCategories, customTags, savingsRules, loans, sweeps } = data;
   const { friends, groups, splitExpenses, settlements, streak } = data;
@@ -427,6 +436,28 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       touch();
     },
     [budgets, store, touch],
+  );
+
+  const addUnparsed = useCallback(
+    (bodies: string[]) => {
+      const kept = new Set(unparsed.map((m) => m.body));
+      for (const body of bodies) {
+        if (kept.has(body)) continue;
+        kept.add(body);
+        const id = newUuid();
+        writeRow(store, 'unparsed_messages', unparsedToRow({ id, body, receivedAt: new Date() }));
+      }
+      touch();
+    },
+    [unparsed, store, touch],
+  );
+
+  const dismissUnparsed = useCallback(
+    (id: string) => {
+      removeRow(store, 'unparsed_messages', id);
+      touch();
+    },
+    [store, touch],
   );
 
   const removeBudget = useCallback(
@@ -782,6 +813,9 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       removeAccount,
       saveBudget,
       saveBudgets,
+      unparsed,
+      addUnparsed,
+      dismissUnparsed,
       removeBudget,
       addBill,
       updateBill,
@@ -845,6 +879,9 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       removeAccount,
       saveBudget,
       saveBudgets,
+      unparsed,
+      addUnparsed,
+      dismissUnparsed,
       removeBudget,
       addBill,
       updateBill,

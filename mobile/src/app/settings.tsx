@@ -171,6 +171,7 @@ export default function SettingsScreen() {
         <SwitchRow icon="create-outline" label="Manual Entry" sub="Shows the button for adding a transaction by hand" value={manualEntry} onChange={(on) => setPreference('manualEntry', String(on))} styles={styles} />
         <Divider styles={styles} />
         <NavRow icon="chatbox-outline" label="SMS Parsing" sub="Paste a bank message to add it" onPress={() => router.push('/import-sms')} styles={styles} />
+        <NavRow icon="help-circle-outline" label="Unreadable messages" sub="Pasted texts that need a look" onPress={() => router.push('/unparsed')} styles={styles} />
         <Divider styles={styles} />
         <NavRow icon="sync-outline" label="Bank Sync" trailing="Soon" styles={styles} />
         <Divider styles={styles} />

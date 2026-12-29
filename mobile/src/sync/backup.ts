@@ -39,6 +39,7 @@ export const BACKUP_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     'active', ...TIMESTAMPS,
   ],
   savings_rules: ['id', 'name', 'type', 'amount_paise', 'day_of_month', 'goal_id', 'active', ...TIMESTAMPS],
+  unparsed_messages: ['id', 'body', 'received_at', ...TIMESTAMPS],
   savings_sweeps: ['key', 'rule_id', 'amount_paise', 'goal_id', 'swept_on', 'updated_at', 'deleted_at'],
   loans: [
     'id', 'name', 'type', 'principal_paise', 'outstanding_paise', 'emi_paise', 'interest_rate', 'tenure_months',

@@ -31,7 +31,7 @@ interface Row {
 export default function ImportSmsScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, accounts } = useLedger();
+  const { txns, accounts, addUnparsed } = useLedger();
 
   const [sender, setSender] = useState('');
   const [text, setText] = useState('');
@@ -48,13 +48,19 @@ export default function ImportSmsScreen() {
   function readMessages() {
     const messages = splitMessages(text);
     const parsed: Row[] = [];
+    const unreadable: string[] = [];
     let notParsed = 0;
     for (const body of messages) {
       // A stable id from the sender and the text, so pasting the same message again is a duplicate.
       const tx = parseSms({ body, sender: sender.trim(), smsId: `paste_${hashKey(`${sender.trim()}|${body}`)}`, date: new Date() });
       if (tx) parsed.push({ tx, selected: true });
-      else notParsed++;
+      else {
+        notParsed++;
+        unreadable.push(body);
+      }
     }
+    // Texts that could not be read are kept for review, so none is lost.
+    if (unreadable.length > 0) addUnparsed(unreadable);
     setRows(parsed);
     setSkipped(notParsed);
     setSummary(null);
