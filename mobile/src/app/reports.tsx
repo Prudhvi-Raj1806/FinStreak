@@ -1,17 +1,25 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
+import { addDays, formatIsoDate } from '@/domain/dates';
+import { shareTextFile, sharePdf } from '@/files/share-file';
+import { percentChange } from '@/domain/insights';
+import { reportDate, reportHtml } from '@/domain/reportHtml';
+import { CalendarSheet } from '@/ui/CalendarSheet';
 import { formatRupees } from '@/domain/money';
-import { buildReport, rangeFor, reportCsv, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
+import { buildReport, customRange, previousRange, rangeFor, reportCsv, spentIn, txnsToSpendRows, type ReportPeriod } from '@/domain/reports';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
 const PERIODS: { value: ReportPeriod; label: string }[] = [
+  { value: 'thisWeek', label: 'This week' },
   { value: 'thisMonth', label: 'This month' },
   { value: 'lastMonth', label: 'Last month' },
   { value: 'last3Months', label: 'Last 3 months' },
   { value: 'thisYear', label: 'This year' },
+  { value: 'custom', label: 'Custom' },
 ];
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -20,13 +28,35 @@ export default function ReportsScreen() {
   const styles = useStyles();
   const { spend } = useLedger();
   const [period, setPeriod] = useState<ReportPeriod>('thisMonth');
-  const [showCsv, setShowCsv] = useState(false);
+  const [now] = useState(() => new Date());
+  const [from, setFrom] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
+  const [to, setTo] = useState(now);
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  const [exporting, setExporting] = useState<'pdf' | 'csv' | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const report = useMemo(
-    () => buildReport(txnsToSpendRows(spend), rangeFor(period, new Date())),
-    [spend, period],
-  );
-  const csv = useMemo(() => (showCsv ? reportCsv(report.rows) : ''), [showCsv, report.rows]);
+  const rows = useMemo(() => txnsToSpendRows(spend), [spend]);
+  const range = useMemo(() => rangeFor(period, now, customRange(from, to)), [period, now, from, to]);
+  const report = useMemo(() => buildReport(rows, range), [rows, range]);
+  const change = percentChange(spentIn(rows, previousRange(period, range, now)), report.expensePaise);
+  // The range ends at the midnight after its last day.
+  const lastDay = addDays(range.end, -1);
+  const periodLabel = `${reportDate(range.start)} – ${reportDate(lastDay)}`;
+
+  async function share(kind: 'pdf' | 'csv') {
+    if (exporting) return;
+    setExporting(kind);
+    setError(null);
+    const name = `finstreak-report-${formatIsoDate(range.start)}-to-${formatIsoDate(lastDay)}.${kind}`;
+    try {
+      if (kind === 'pdf') await sharePdf(name, reportHtml(report, periodLabel, new Date()));
+      else await shareTextFile(name, reportCsv(report.rows), 'text/csv');
+    } catch {
+      setError('Export failed. Try again.');
+    } finally {
+      setExporting(null);
+    }
+  }
 
   const maxMonthExpense = Math.max(1, ...report.months.map((m) => m.expensePaise));
   const categoryTotal = report.categories.reduce((s, c) => s + c.paise, 0);
@@ -58,6 +88,24 @@ export default function ReportsScreen() {
         })}
       </View>
 
+      {period === 'custom' ? (
+        <View style={styles.dates}>
+          {(['from', 'to'] as const).map((which) => (
+            <Pressable
+              key={which}
+              accessibilityRole="button"
+              accessibilityLabel={which === 'from' ? 'From date' : 'To date'}
+              onPress={() => setPicking(which)}
+              style={styles.date}
+            >
+              <Text style={styles.dateText}>{reportDate(which === 'from' ? from : to)}</Text>
+              <Ionicons name="calendar-outline" size={18} color={colors.textGray} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <Text style={styles.hint}>{periodLabel}</Text>
+
       <View style={styles.summary}>
         <View style={styles.summaryRow}>
           <View>
@@ -81,7 +129,14 @@ export default function ReportsScreen() {
             </Text>
           </View>
         </View>
-        <Text style={styles.hint}>{report.transactionCount} transactions in this period</Text>
+        <Text style={styles.summaryHint}>
+          {report.transactionCount} {report.transactionCount === 1 ? 'transaction' : 'transactions'} in this period
+        </Text>
+        {change !== null ? (
+          <Text style={styles.summaryHint}>
+            {change === 0 ? 'Spending is the same as last period' : `Spending ${change > 0 ? 'up' : 'down'} ${Math.abs(change)}% vs last period`}
+          </Text>
+        ) : null}
       </View>
 
       <Text style={styles.section}>Income and spending by month</Text>
@@ -104,7 +159,7 @@ export default function ReportsScreen() {
       <Text style={styles.section}>Spending by category</Text>
       <View style={styles.card}>
         {report.categories.length === 0 ? (
-          <Text style={styles.empty}>No expenses in this period.</Text>
+          <Text style={styles.empty}>No spending data for this period.</Text>
         ) : (
           report.categories.map((c) => (
             <View key={c.label} style={styles.line}>
@@ -125,7 +180,7 @@ export default function ReportsScreen() {
       <Text style={styles.section}>Top merchants</Text>
       <View style={styles.card}>
         {report.merchants.length === 0 ? (
-          <Text style={styles.empty}>No payees in this period.</Text>
+          <Text style={styles.empty}>No merchant spending in this period.</Text>
         ) : (
           report.merchants.map((m) => (
             <View key={m.label} style={styles.lineTop}>
@@ -140,18 +195,38 @@ export default function ReportsScreen() {
 
       <Text style={styles.section}>Export</Text>
       <View style={styles.card}>
-        <Pressable accessibilityRole="button" onPress={() => setShowCsv((v) => !v)}>
-          <Text style={styles.link}>{showCsv ? 'Hide CSV' : 'Show CSV'}</Text>
-        </Pressable>
-        {showCsv ? (
-          <ScrollView horizontal style={styles.csvBox}>
-            <Text selectable style={styles.csv}>
-              {csv}
-            </Text>
-          </ScrollView>
-        ) : null}
-        <Text style={styles.hint}>Saving a PDF is coming soon. You can share the CSV from the device share sheet.</Text>
+        {report.rows.length === 0 ? (
+          <Text style={styles.empty}>No activity to report.</Text>
+        ) : (
+          <View style={styles.exports}>
+            {(['pdf', 'csv'] as const).map((kind) => (
+              <Pressable
+                key={kind}
+                accessibilityRole="button"
+                accessibilityState={{ busy: exporting === kind, disabled: exporting !== null }}
+                disabled={exporting !== null}
+                onPress={() => void share(kind)}
+                style={[styles.export, exporting !== null && styles.exportBusy]}
+              >
+                <Ionicons name={kind === 'pdf' ? 'document-text-outline' : 'grid-outline'} size={18} color={colors.primary} />
+                <Text style={styles.exportText}>
+                  {exporting === kind ? 'Preparing…' : kind === 'pdf' ? 'Export PDF' : 'Export CSV'}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
       </View>
+
+      {picking ? (
+        <CalendarSheet
+          value={picking === 'from' ? from : to}
+          max={now}
+          onChange={picking === 'from' ? setFrom : setTo}
+          onClose={() => setPicking(null)}
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -162,7 +237,6 @@ const useStyles = makeStyles(() =>
     content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
-    link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       paddingHorizontal: 14,
@@ -193,7 +267,34 @@ const useStyles = makeStyles(() =>
     meta: { fontSize: 12, color: colors.textGray, fontWeight: '600' },
     track: { height: 8, borderRadius: 6, backgroundColor: colors.searchBg, marginTop: 4, overflow: 'hidden' },
     fill: { height: 8, borderRadius: 6, backgroundColor: colors.accent },
-    csvBox: { marginTop: 12, backgroundColor: colors.background, borderRadius: 10, padding: 10, maxHeight: 220 },
-    csv: { fontFamily: 'monospace', fontSize: 12, color: colors.textDark },
+    summaryHint: { fontSize: 12, color: '#E8F5E9', marginTop: 4 },
+    dates: { flexDirection: 'row', gap: 12, marginTop: 12 },
+    date: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      minHeight: 48,
+      paddingHorizontal: 14,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: colors.chipBorder,
+      backgroundColor: colors.surface,
+    },
+    dateText: { fontSize: 14, fontWeight: '600', color: colors.textDark },
+    exports: { flexDirection: 'row', gap: 12 },
+    export: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 48,
+      borderRadius: 14,
+      borderWidth: 1.4,
+      borderColor: colors.primary,
+    },
+    exportBusy: { opacity: 0.6 },
+    exportText: { marginLeft: 6, fontSize: 14, fontWeight: '700', color: colors.primary },
+    error: { marginTop: 10, fontSize: 13, fontWeight: '600', color: colors.expense },
   }),
 );

@@ -20,12 +20,17 @@ export interface ReportRange {
   end: Date;
 }
 
-export type ReportPeriod = 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
+export type ReportPeriod = 'thisWeek' | 'thisMonth' | 'lastMonth' | 'last3Months' | 'thisYear' | 'custom';
 
 export function rangeFor(period: ReportPeriod, now: Date, custom?: ReportRange): ReportRange {
   const y = now.getFullYear();
   const m = now.getMonth();
   switch (period) {
+    case 'thisWeek': {
+      // Weeks start on Monday, as in the app's calendar.
+      const monday = now.getDate() - ((now.getDay() + 6) % 7);
+      return { start: new Date(y, m, monday), end: new Date(y, m, monday + 7) };
+    }
     case 'thisMonth':
       return { start: new Date(y, m, 1), end: new Date(y, m + 1, 1) };
     case 'lastMonth':
@@ -46,6 +51,37 @@ export function customRange(from: Date, to: Date): ReportRange {
   const first = a > b ? b : a;
   const last = a > b ? a : b;
   return { start: first, end: new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1) };
+}
+
+const DAY_MS = 86_400_000;
+
+/** Whole calendar days between two midnights, whatever the clocks did in between. */
+function daysBetween(a: Date, b: Date): number {
+  return Math.round((b.getTime() - a.getTime()) / DAY_MS);
+}
+
+/**
+ * The period just before this one, for "vs last period". While the current period
+ * is still running, only as many days as have passed are compared, so the 5th of
+ * the month is not set against a whole earlier month.
+ */
+export function previousRange(period: ReportPeriod, range: ReportRange, now: Date): ReportRange {
+  const months = { thisMonth: 1, lastMonth: 1, last3Months: 3, thisYear: 12 }[period as string];
+  const { start, end } = range;
+  const earlier = (d: Date) =>
+    months === undefined
+      ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - daysBetween(start, end))
+      : new Date(d.getFullYear(), d.getMonth() - months, d.getDate());
+  const from = earlier(start);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (tomorrow >= end || tomorrow <= start) return { start: from, end: start };
+  const until = new Date(from.getFullYear(), from.getMonth(), from.getDate() + daysBetween(start, tomorrow));
+  return { start: from, end: until < start ? until : start };
+}
+
+/** Total expenses in a range. */
+export function spentIn(rows: SpendRow[], range: ReportRange): number {
+  return rows.reduce((s, r) => (r.type === 'expense' && contains(range, r.date) ? s + r.paise : s), 0);
 }
 
 export function contains(range: ReportRange, d: Date): boolean {
@@ -132,6 +168,14 @@ export function buildReport(rows: SpendRow[], range: ReportRange, topMerchants =
   };
 }
 
+/**
+ * A payee is text from a bank message. One that starts like a formula would be
+ * run by a spreadsheet, so it is marked as text with a leading apostrophe.
+ */
+function plainText(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+}
+
 /** CSV of rows: Date, Type, Category, Payee, Amount (₹). Dates are ISO. */
 export function reportCsv(rows: SpendRow[]): string {
   const lines = ['Date,Type,Category,Payee,Amount'];
@@ -139,7 +183,7 @@ export function reportCsv(rows: SpendRow[]): string {
     const d = r.date;
     const date = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
     const type = r.type === 'income' ? 'Income' : 'Expense';
-    lines.push([date, type, r.categoryName, r.payee, (r.paise / 100).toFixed(2)].map(csvField).join(','));
+    lines.push([date, type, plainText(r.categoryName), plainText(r.payee), (r.paise / 100).toFixed(2)].map(csvField).join(','));
   }
   return lines.join('\n') + '\n';
 }

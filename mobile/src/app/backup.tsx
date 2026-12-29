@@ -1,8 +1,9 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { formatIsoDate } from '@/domain/dates';
+import { shareTextFile } from '@/files/share-file';
 import { applyBackup, buildBackup, parseBackup, type ParsedBackup } from '@/sync/backup';
 import { streakRowId } from '@/sync/entities';
 import { SYNC_SPECS, useSyncApi } from '@/sync/SyncProvider';
@@ -27,6 +28,8 @@ const LABELS: Record<string, string> = {
   investment_holdings: 'Investments',
   investment_sips: 'Investment SIPs',
   transactions: 'Transactions',
+  transaction_splits: 'Split transactions',
+  transaction_split_lines: 'Parts of split transactions',
   streaks: 'Streak',
 };
 
@@ -49,15 +52,10 @@ export default function BackupScreen() {
     const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
     const filename = `finstreak-backup-${formatIsoDate(now)}.json`;
     setError(null);
-    if (Platform.OS === 'web') {
-      saveFileInBrowser(filename, json);
-      setMessage(`Backup saved with ${countLabel(total)}.`);
-      return;
-    }
     setMessage(null);
-    Share.share({ title: filename, message: json })
+    shareTextFile(filename, json, 'application/json')
       .then(() => setMessage(`Backup ready with ${countLabel(total)}.`))
-      .catch(() => setError('Could not open the share sheet. Try again.'));
+      .catch(() => setError('Could not save the backup file. Try again.'));
   }
 
   function chooseFile() {
@@ -188,19 +186,6 @@ export default function BackupScreen() {
 /** "1 item" or "3 items". */
 function countLabel(n: number): string {
   return `${n} ${n === 1 ? 'item' : 'items'}`;
-}
-
-/** Saves a text file through the browser, as a download. */
-function saveFileInBrowser(filename: string, content: string) {
-  const blob = new Blob([content], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 const useStyles = makeStyles(() =>
