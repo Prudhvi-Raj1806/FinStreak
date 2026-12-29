@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { budgetsForMonth, shiftMonth } from '@/domain/budgets';
+import { budgetsForMonth, copyBudgetDrafts, shiftMonth } from '@/domain/budgets';
 import { categoryNames } from '@/domain/categories';
 import { wholeRupees } from '@/domain/money';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
@@ -24,12 +24,19 @@ const MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep
 export default function BudgetsScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { spend, budgets, saveBudget, customCategories } = useLedger();
+  const { spend, budgets, saveBudget, saveBudgets, customCategories } = useLedger();
   const now = new Date();
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [adding, setAdding] = useState(false);
 
   const state = useMemo(() => budgetsForMonth(budgets, spend, month.year, month.month), [budgets, spend, month]);
+  const previous = shiftMonth(month.year, month.month, -1);
+  const copyable = useMemo(
+    () => copyBudgetDrafts(budgets, previous, month),
+    // previous is derived from month, so month is the real dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [budgets, month],
+  );
   const categories = useMemo(() => categoryNames('expense', customCategories), [customCategories]);
   const totalOver = state.totalSpentPaise > state.totalLimitPaise;
   const totalProgress = state.totalLimitPaise > 0 ? Math.min(state.totalSpentPaise / state.totalLimitPaise, 1) : 0;
@@ -61,6 +68,17 @@ export default function BudgetsScreen() {
           <MaterialIcons name="chevron-right" size={22} color="#374151" />
         </Pressable>
       </View>
+
+      {copyable.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => saveBudgets(copyable)}
+          style={styles.copyButton}
+        >
+          <Ionicons name="copy-outline" size={16} color={GREEN} />
+          <Text style={styles.copyText}>{`Copy ${copyable.length} from last month`}</Text>
+        </Pressable>
+      ) : null}
 
       {state.budgets.length === 0 ? (
         <View style={styles.empty}>
@@ -147,6 +165,20 @@ const useStyles = makeStyles(() =>
       backgroundColor: GREEN,
     },
     newText: { marginLeft: 2, fontFamily: FONT.bold, fontSize: 15, color: '#FFFFFF' },
+    copyButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      gap: 6,
+      marginTop: 4,
+      marginBottom: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: GREEN,
+    },
+    copyText: { fontFamily: FONT.bold, fontSize: 14, color: GREEN },
     monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 4 },
     monthArrow: {
       width: 40,

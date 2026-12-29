@@ -74,6 +74,29 @@ export function upsertBudget(budgets: readonly Budget[], draft: Omit<Budget, 'id
   );
 }
 
+/**
+ * Drafts that copy one month's budgets into another. A category that already
+ * has a budget in the target month is left alone, so nothing is overwritten.
+ */
+export function copyBudgetDrafts(
+  budgets: readonly Budget[],
+  from: { year: number; month: number },
+  to: { year: number; month: number },
+): Omit<Budget, 'id'>[] {
+  const taken = new Set(
+    budgets.filter((b) => b.year === to.year && b.month === to.month).map((b) => b.categoryName.trim().toLowerCase()),
+  );
+  const drafts: Omit<Budget, 'id'>[] = [];
+  for (const b of budgets) {
+    if (b.year !== from.year || b.month !== from.month) continue;
+    const key = b.categoryName.trim().toLowerCase();
+    if (taken.has(key)) continue;
+    taken.add(key);
+    drafts.push({ categoryName: b.categoryName, limitPaise: b.limitPaise, year: to.year, month: to.month });
+  }
+  return drafts;
+}
+
 /** Moves a year and month by `delta` months. */
 export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
   const index = year * 12 + (month - 1) + delta;

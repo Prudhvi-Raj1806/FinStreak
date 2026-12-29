@@ -116,6 +116,8 @@ export interface Ledger {
   /** Removes an account. Its transactions stay in the ledger. */
   removeAccount: (id: string) => void;
   saveBudget: (draft: Omit<Budget, 'id'>) => void;
+  /** Saves several budgets at once, one after another, so none overwrites another. */
+  saveBudgets: (drafts: Omit<Budget, 'id'>[]) => void;
   removeBudget: (id: string) => void;
   addBill: (draft: Omit<StoredBill, 'id'>) => void;
   updateBill: (id: string, changes: Omit<StoredBill, 'id'>) => void;
@@ -403,6 +405,24 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
         if (!before || before.limitPaise !== next.limitPaise || before.categoryName !== next.categoryName) {
           writeRow(store, 'budgets', budgetToRow(next));
         }
+      }
+      touch();
+    },
+    [budgets, store, touch],
+  );
+
+  const saveBudgets = useCallback(
+    (drafts: Omit<Budget, 'id'>[]) => {
+      let list = budgets;
+      for (const draft of drafts) {
+        const next = upsertBudget(list, draft, newUuid());
+        for (const b of next) {
+          const before = list.find((o) => o.id === b.id);
+          if (!before || before.limitPaise !== b.limitPaise || before.categoryName !== b.categoryName) {
+            writeRow(store, 'budgets', budgetToRow(b));
+          }
+        }
+        list = next;
       }
       touch();
     },
@@ -761,6 +781,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       updateAccount,
       removeAccount,
       saveBudget,
+      saveBudgets,
       removeBudget,
       addBill,
       updateBill,
@@ -823,6 +844,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       updateAccount,
       removeAccount,
       saveBudget,
+      saveBudgets,
       removeBudget,
       addBill,
       updateBill,
