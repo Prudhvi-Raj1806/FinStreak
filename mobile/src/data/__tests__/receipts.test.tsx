@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepReceipt, removeReceipt } from '@/files/receipts';
@@ -17,14 +17,19 @@ let mockUid = 'receipt-a';
 jest.mock('@/auth/session', () => ({ useSession: () => ({ uid: mockUid }) }));
 
 let latest: ReturnType<typeof useReceipt> | undefined;
-function Probe({ id }: { id: string }) {
-  latest = useReceipt(id);
-  return <Text>{latest.uri ?? 'no photo'}</Text>;
+function Probe({ id, onRender }: { id: string; onRender: (value: ReturnType<typeof useReceipt>) => void }) {
+  const value = useReceipt(id);
+  useEffect(() => {
+    onRender(value);
+  });
+  return <Text>{value.uri ?? 'no photo'}</Text>;
 }
 
 async function mount(uid: string, id = 't1') {
   mockUid = uid;
-  const screen = await renderScreen(<Probe id={id} />);
+  const screen = await renderScreen(<Probe id={id} onRender={(value) => {
+          latest = value;
+        }} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
