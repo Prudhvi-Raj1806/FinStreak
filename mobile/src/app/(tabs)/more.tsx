@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSession } from '@/auth/session';
 import { useFinScore } from '@/data/finScore';
 import { colors, makeStyles } from '@/ui/theme';
+import { AvatarFace } from '@/ui/AvatarFace';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 
 /**
@@ -47,7 +48,6 @@ const MORE_TOOLS: { label: string; route: string }[] = [
 
 export default function MoreScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const session = useSession();
   const now = useMemo(() => new Date(), []);
   const score = useFinScore(now);
@@ -57,14 +57,14 @@ export default function MoreScreen() {
   const memberSince = session.memberSince ?? now.getFullYear();
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 6 }]}>
       <Text style={styles.heading}>More</Text>
       <Text style={styles.subheading}>Everything you need. All in one place.</Text>
 
       <Pressable onPress={() => router.push('/profile')} accessibilityRole="button" style={styles.profile}>
         <View style={styles.avatarWrap}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{initial}</Text>
+            <AvatarFace photoURL={session.photoURL} initial={initial} size={52} textStyle={styles.avatarText} />
           </View>
           <View style={styles.avatarBadge}>
             <Ionicons name="checkmark" size={8} color="#FFFFFF" />
@@ -102,7 +102,7 @@ export default function MoreScreen() {
         ))}
       </View>
 
-      <Text style={styles.manage}>MORE TOOLS</Text>
+      <Text style={[styles.manage, styles.moreTools]}>MORE TOOLS</Text>
       <View style={styles.tools}>
         {MORE_TOOLS.map((tool) => (
           <Pressable
@@ -116,7 +116,7 @@ export default function MoreScreen() {
           </Pressable>
         ))}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -199,8 +199,8 @@ const useStyles = makeStyles(() =>
       elevation: 2,
     },
     tileLabel: { marginTop: 8, textAlign: 'center', fontFamily: FONT.semibold, fontSize: 11, color: '#333333' },
+    moreTools: { marginTop: 18 },
     tools: {
-      marginTop: 16,
       marginHorizontal: 16,
       borderRadius: 16,
       overflow: 'hidden',

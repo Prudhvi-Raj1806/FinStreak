@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSession } from '@/auth/session';
@@ -12,6 +11,7 @@ import { GoalDetailSheet, GoalFormSheet, type GoalDraft } from '@/ui/GoalSheets'
 import { MilestonePopup, crossedMilestone, type CelebrationInput } from '@/ui/MilestonePopup';
 import { AppSwitch } from '@/ui/AppSwitch';
 import { colors, makeStyles } from '@/ui/theme';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -27,7 +27,6 @@ type Sheet = { kind: 'new' } | { kind: 'edit'; id: string } | { kind: 'detail'; 
 
 export default function GoalsScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const session = useSession();
   const premium = usePremium() === true;
   const { goals, contributions, addGoal, updateGoal, removeGoal, contributeToGoal } = useLedger();
@@ -94,7 +93,7 @@ export default function GoalsScreen() {
   const editGoal = sheet && sheet.kind === 'edit' ? goals.find((g) => g.id === sheet.id) : undefined;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 16 }]}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
@@ -160,7 +159,7 @@ export default function GoalsScreen() {
         />
       ) : null}
       {celebrate ? <MilestonePopup input={celebrate} onClose={() => setCelebrate(null)} /> : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

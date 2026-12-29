@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
@@ -18,6 +17,7 @@ import {
 import { usePremium } from '@/premium/usePremium';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, type CategoryStyle } from '@/ui/categoryCatalog';
 import { colors, makeStyles } from '@/ui/theme';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 
 /**
@@ -179,7 +179,6 @@ const TONE_STYLE: Record<InsightTone, { border: string; iconBg: string; iconColo
 
 export default function InsightsScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const premium = usePremium() === true;
   const { txns } = useLedger();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
@@ -194,7 +193,7 @@ export default function InsightsScreen() {
   const total = tab === 'expense' ? totals.expensePaise : totals.incomePaise;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: insets.top, paddingBottom: 80 }}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={{ paddingBottom: 80 }}>
       <View style={styles.header}>
         <Text style={styles.heading}>Insights</Text>
         {premium ? <Ionicons name="sparkles" size={22} color={GOLD} /> : null}
@@ -277,7 +276,7 @@ export default function InsightsScreen() {
           </Pressable>
         </View>
       )}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

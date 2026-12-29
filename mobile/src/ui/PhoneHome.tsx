@@ -17,6 +17,7 @@ import { statusOf } from '@/domain/recurring';
 import { formatRupees } from '@/domain/money';
 import { signedPaise, type Txn } from '@/domain/activity';
 import { colors, makeStyles } from '@/ui/theme';
+import { AvatarFace } from '@/ui/AvatarFace';
 import { FONT } from '@/ui/fonts';
 import { AddFab } from '@/ui/AddFab';
 
@@ -90,6 +91,7 @@ const useStyles = makeStyles(() =>
       justifyContent: 'space-between',
       backgroundColor: colors.surface,
       paddingHorizontal: 16,
+      paddingTop: 12,
       paddingBottom: 10,
       borderBottomWidth: 0.5,
       borderBottomColor: colors.mintBorder,
@@ -302,7 +304,8 @@ function ScoreRing({ score }: { score: number }) {
   const circumference = 2 * Math.PI * radius;
   const progress = Math.min(Math.max(score / 100, 0), 1);
   return (
-    <Svg width={size} height={size}>
+    // One point of room all round, so the screen's rounding does not shave the ring's edge.
+    <Svg width={size + 2} height={size + 2} viewBox={`-1 -1 ${size + 2} ${size + 2}`} style={{ margin: -1 }}>
       <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.track} strokeWidth={12} fill="none" />
       <Circle
         cx={size / 2}
@@ -495,12 +498,12 @@ export function PhoneHome() {
   const chartWidth = Math.max(0, width - 24 - 28);
 
   return (
-    <View style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.appBar}>
           <Pressable onPress={() => router.push('/profile')} accessibilityRole="link" style={styles.greeting}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initial}</Text>
+              <AvatarFace photoURL={session.photoURL} initial={initial} size={34} textStyle={styles.avatarText} />
             </View>
             <View>
               <Text style={styles.welcome}>Welcome back</Text>

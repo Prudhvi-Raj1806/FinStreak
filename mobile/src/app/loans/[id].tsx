@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -8,6 +8,7 @@ import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { LOAN_TYPE_LABEL, interestLeftPaise, loanProgress, reconciledThisMonth } from '@/domain/loans';
 import { colors, makeStyles } from '@/ui/theme';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -81,7 +82,7 @@ export default function LoanDetailScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -139,7 +140,7 @@ export default function LoanDetailScreen() {
       <Pressable accessibilityRole="button" onPress={confirmDelete} style={styles.danger}>
         <Text style={styles.dangerText}>Delete loan</Text>
       </Pressable>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

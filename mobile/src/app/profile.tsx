@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { usePhone } from '@/auth/phone';
 import { useSession } from '@/auth/session';
 import { checkPhone, initialsFor, joinName, splitName } from '@/auth/validation';
 import { colors, makeStyles } from '@/ui/theme';
+import { AvatarFace } from '@/ui/AvatarFace';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -19,7 +20,6 @@ const GREEN = '#2E7D32';
 
 export default function ProfileScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const session = useSession();
   const phone = usePhone(session.uid);
   // Null until the user edits a field, so a name or number that loads late still shows.
@@ -53,7 +53,7 @@ export default function ProfileScreen() {
   const shownName = session.isGuest ? 'Guest' : session.displayName?.trim() ? session.displayName : 'No name set';
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -63,11 +63,7 @@ export default function ProfileScreen() {
 
       <View style={styles.hero}>
         <View style={styles.avatar}>
-          {session.photoURL ? (
-            <Image source={{ uri: session.photoURL }} style={styles.avatarImage} accessibilityLabel="Profile photo" />
-          ) : (
-            <Text style={styles.avatarText}>{initial}</Text>
-          )}
+          <AvatarFace photoURL={session.photoURL} initial={initial} size={88} textStyle={styles.avatarText} />
         </View>
         <Text style={styles.name}>{shownName}</Text>
         {session.email ? <Text style={styles.email}>{session.email}</Text> : null}
@@ -128,7 +124,7 @@ export default function ProfileScreen() {
         <Text style={styles.label}>Email</Text>
         <Text style={styles.value}>{session.email ?? (session.isGuest ? 'Not set' : '—')}</Text>
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -149,7 +145,6 @@ const useStyles = makeStyles(() =>
       justifyContent: 'center',
       overflow: 'hidden',
     },
-    avatarImage: { width: 88, height: 88 },
     avatarText: { fontFamily: FONT.bold, fontSize: 32, color: '#FFFFFF' },
     name: { marginTop: 14, fontFamily: FONT.bold, fontSize: 22, color: colors.textDark },
     email: { marginTop: 4, fontFamily: FONT.regular, fontSize: 14, color: colors.textLight },

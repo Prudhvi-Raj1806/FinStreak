@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useStreak } from '@/data/streak';
 import { effectiveStreak, formatDay, hasReconciledToday, STREAK_GOAL_DAYS } from '@/domain/streak';
 import { colors, makeStyles } from '@/ui/theme';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 
@@ -53,7 +53,6 @@ function heatCells(history: readonly string[], now: Date): { key: string; color:
 
 export default function StreakScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const { streak } = useStreak();
   const now = useMemo(() => new Date(), []);
   const days = effectiveStreak(streak, now);
@@ -63,7 +62,7 @@ export default function StreakScreen() {
   const remaining = Math.max(STREAK_GOAL_DAYS - streak.totalDays, 0);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -157,7 +156,7 @@ export default function StreakScreen() {
           );
         })}
       </ScrollView>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 

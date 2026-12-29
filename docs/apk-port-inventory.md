@@ -9,7 +9,7 @@ Status key:
 - **Decision**: left out on purpose, see the note.
 - **Check**: not confirmed by reading the Expo code. Needs a look.
 
-Nothing here has run on a phone or emulator. Every "Ported" row is unverified on a device. On 29 December 2026 these were run in the web build at phone size, with a stand-in session: setup, PIN lock, quick add, transaction details, edit and delete, SMS import, Accounts, Profile, Settings, Insights, More and reconcile.
+On an Android 16 emulator, only sign-in, the PIN lock and the Home, Txns, Insights and More tabs (with an empty account) have been seen. Every other "Ported" row is unverified on a device. On 29 December 2026 these were run in the web build at phone size, with a stand-in session: setup, PIN lock, quick add, transaction details, edit and delete, SMS import, Accounts, Profile, Settings, Insights, More and reconcile.
 
 ## Auth and onboarding
 
@@ -119,7 +119,7 @@ Split bills, investments, savings rules, recurring bills, tags, categories, help
 
 ## Open items
 
-1. **On-device checks.** No screen has run on a phone or emulator.
+1. **On-device checks.** On an Android 16 emulator on 2026-12-29: Google sign-in works, the PIN lock covers the app after leaving it, and Home, Txns, Insights and More open without errors on an empty account. Still open: every other screen, adding and importing transactions, Gmail import, payments, the reminder, biometrics and dark mode. Nothing has run on an iPhone.
 2. **Google on phones (sign-in and Gmail import).** Phones use Google's own account picker, as the APK does. Android needs the web client ID in the build, and an Android client in the `finella-dev` Google project for `com.finstreak.app` with the SHA-1 of the key that signs the build. The client for the EAS builds was created on 2026-12-29. Google Play signs with its own key, so the store version needs one more client with Play's SHA-1. iPhone needs an iOS client for `com.finstreak.app` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`. The Google project is in "Testing", so only its listed test users can use Gmail import. Publishing it, and Google's review for the `gmail.readonly` scope, are needed before public release.
 3. **SMS.** Paste flow only. Inbox reading is a store-policy decision.
 4. **Left out on purpose:** the APK's inbox SMS reader and live SMS capture (paste was chosen), and the new-accounts sheet (unused in the APK).

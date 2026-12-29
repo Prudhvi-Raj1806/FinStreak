@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useResetLedger } from '@/data/reset';
@@ -17,6 +16,7 @@ import { confirmAction, notify } from '@/ui/confirm';
 import { PickerSheet } from '@/ui/PickerSheet';
 import { AppSwitch } from '@/ui/AppSwitch';
 import { colors, makeStyles } from '@/ui/theme';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
 import { PremiumCard } from '@/premium/PremiumCard';
@@ -34,7 +34,6 @@ type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
 export default function SettingsScreen() {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
   const resetLedger = useResetLedger();
   const session = useSession();
   const sync = useSyncApi();
@@ -130,7 +129,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 8 }]}>
       <View style={styles.header}>
         <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -323,7 +322,7 @@ export default function SettingsScreen() {
           onClose={() => setPickingFrequency(false)}
         />
       ) : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
