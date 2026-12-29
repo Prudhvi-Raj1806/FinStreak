@@ -6,6 +6,7 @@ import type { HoldingType, SipFrequency, StoredHolding, StoredSip } from '@/doma
 import type { CustomCategory, CategoryType } from '@/domain/categories';
 import type { TransactionTag } from '@/domain/tags';
 import type { SavingsRuleType, StoredSavingsRule, SweepRecord } from '@/domain/savings';
+import type { SplitLine } from '@/domain/transactionSplits';
 import type { SplitExpense, SplitFriend, SplitGroup, SplitSettlement } from '@/domain/split';
 import { formatIsoDate } from '@/domain/dates';
 import type { ServerRow } from './store';
@@ -65,6 +66,37 @@ export function streakFromRows(rows: ServerRow[]): StreakState {
     lastReconciled: row.last_reconciled ? String(row.last_reconciled) : null,
     recoveryMonth: row.recovery_month ? String(row.recovery_month) : null,
   };
+}
+
+/** The row that marks a transaction as split. Its parts are in transaction_split_lines. */
+export function transactionSplitToRow(transactionId: string): ServerRow {
+  return { transaction_id: transactionId, deleted_at: null };
+}
+
+export function splitLineToRow(id: string, transactionId: string, line: SplitLine): ServerRow {
+  return {
+    id,
+    transaction_id: transactionId,
+    category_id: line.category,
+    category_name: line.category,
+    amount_paise: line.amountPaise,
+    note: line.note,
+    deleted_at: null,
+  };
+}
+
+/** The parts of every split transaction, largest part first. */
+export function splitsFromRows(splitRows: ServerRow[], lineRows: ServerRow[]): Map<string, SplitLine[]> {
+  const splits = new Map<string, SplitLine[]>(liveRows(splitRows).map((r) => [String(r.transaction_id), []]));
+  for (const r of liveRows(lineRows)) {
+    splits.get(String(r.transaction_id))?.push({
+      category: String(r.category_name),
+      amountPaise: Number(r.amount_paise),
+      note: String(r.note ?? ''),
+    });
+  }
+  for (const lines of splits.values()) lines.sort((a, b) => b.amountPaise - a.amountPaise);
+  return splits;
 }
 
 export function budgetToRow(b: Budget): ServerRow {

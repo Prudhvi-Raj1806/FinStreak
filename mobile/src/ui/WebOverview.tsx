@@ -84,7 +84,7 @@ function lastMonthLabels(now: Date): string[] {
 /** Desktop Overview for the web: metrics, net worth, activity, budgets and goals. */
 export function WebOverview() {
   const styles = useStyles();
-  const { txns, accounts, budgets, goals, contributions } = useLedger();
+  const { txns, spend, accounts, budgets, goals, contributions } = useLedger();
   const { width } = useWindowDimensions();
   const wide = useWideWeb();
   const now = useMemo(() => new Date(), []);
@@ -103,8 +103,8 @@ export function WebOverview() {
 
   const trend = useMemo(() => netWorthTrend(txns, acc.totalPaise, now), [txns, acc.totalPaise, now]);
   const budgetState = useMemo(
-    () => budgetsForMonth(budgets, txns, now.getFullYear(), now.getMonth() + 1),
-    [budgets, txns, now],
+    () => budgetsForMonth(budgets, spend, now.getFullYear(), now.getMonth() + 1),
+    [budgets, spend, now],
   );
   const recent = useMemo(
     () => [...txns].sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime()).slice(0, 5),
@@ -238,7 +238,7 @@ function ScoreCard({ now, wide }: { now: Date; wide: boolean }) {
   const { streak } = useStreak();
   const result = computeFinScore({
     now,
-    txns: ledger.txns,
+    txns: ledger.spend,
     accounts: ledger.accounts,
     budgets: ledger.budgets,
     goals: ledger.goals,

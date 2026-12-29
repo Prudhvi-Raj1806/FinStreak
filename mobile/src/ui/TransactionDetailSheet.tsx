@@ -7,6 +7,7 @@ import { useLedger } from '@/data/transactions';
 import { categoryNames } from '@/domain/categories';
 import { formatRupees } from '@/domain/money';
 import { resolveTag } from '@/domain/tags';
+import { splitMatches } from '@/domain/transactionSplits';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
 import { confirmAction } from '@/ui/confirm';
 import { PickerSheet } from '@/ui/PickerSheet';
@@ -35,7 +36,7 @@ export function formatDetailDate(d: Date): string {
 export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, accounts, customCategories, customTags, updateTxn, removeTxn } = useLedger();
+  const { txns, splits, accounts, customCategories, customTags, updateTxn, removeTxn } = useLedger();
   const [picking, setPicking] = useState(false);
 
   const txn = txns.find((t) => t.id === id);
@@ -51,6 +52,8 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
   const from = txn.type === 'transfer_in' ? other : txn;
   const to = txn.type === 'transfer_in' ? txn : other;
   const money = formatRupees(txn.amountPaise);
+  const split = splits.get(txn.id);
+  const splitCounts = split !== undefined && splitMatches(txn, split);
 
   async function remove() {
     if (!txn) return;
@@ -64,6 +67,11 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
   function edit() {
     onClose();
     router.push({ pathname: '/add-transaction', params: { id } });
+  }
+
+  function divide() {
+    onClose();
+    router.push({ pathname: '/split-transaction', params: { id } });
   }
 
   return (
@@ -123,9 +131,24 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
                 </View>
               </Pressable>
             ) : null}
+            {splitCounts
+              ? split.map((line, i) => (
+                  <Row key={`${line.category}-${i}`} label={line.note ? `${line.category} · ${line.note}` : line.category} value={formatRupees(line.amountPaise)} styles={styles} />
+                ))
+              : null}
+            {split && !splitCounts ? (
+              <Text style={styles.splitNote}>
+                The split no longer adds up to this amount, so it is not being counted. Edit it to use it again.
+              </Text>
+            ) : null}
           </View>
         </ScrollView>
 
+        {!isTransfer ? (
+          <Pressable accessibilityRole="button" onPress={divide} style={styles.split}>
+            <Text style={styles.splitText}>{split ? 'Edit Split' : 'Split Transaction'}</Text>
+          </Pressable>
+        ) : null}
         {!isTransfer ? (
           <Pressable accessibilityRole="button" onPress={edit} style={styles.edit}>
             <Text style={styles.buttonText}>Edit Transaction</Text>
@@ -212,7 +235,10 @@ const useStyles = makeStyles(() =>
     rowCategory: { marginLeft: 8, marginRight: 2, fontFamily: FONT.bold },
     tag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 0.5, borderColor: colors.chipBorder, backgroundColor: colors.searchBg },
     tagText: { fontFamily: FONT.bold, fontSize: 11, color: colors.textGray },
-    edit: { height: 52, marginTop: 16, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
+    splitNote: { paddingHorizontal: 14, paddingVertical: 12, fontFamily: FONT.semibold, fontSize: 13, color: colors.expense },
+    split: { height: 52, marginTop: 16, borderRadius: 14, borderWidth: 1.4, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+    splitText: { fontFamily: FONT.bold, fontSize: 16, color: colors.primary },
+    edit: { height: 52, marginTop: 10, borderRadius: 14, backgroundColor: GREEN, alignItems: 'center', justifyContent: 'center' },
     delete: { height: 52, marginTop: 10, borderRadius: 14, backgroundColor: RED, alignItems: 'center', justifyContent: 'center' },
     buttonText: { fontFamily: FONT.bold, fontSize: 16, color: '#FFFFFF' },
   }),

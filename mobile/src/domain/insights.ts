@@ -111,12 +111,14 @@ export function percentChange(before: number, after: number): number | null {
 /**
  * Plain-language patterns for the month: where money went, how this month
  * compares with last, the biggest single expense, and payees that recur.
- * `formatMoney` turns paise into text (for example "₹1,200").
+ * `formatMoney` turns paise into text (for example "₹1,200"). `whole` is the same
+ * list without splits applied, so the biggest expense is a whole payment.
  */
 export function monthPatterns(
   txns: readonly Txn[],
   month: Date,
   formatMoney: (paise: number) => string,
+  whole: readonly Txn[] = txns,
 ): InsightCard[] {
   const cards: InsightCard[] = [];
   const now = monthTotal(txns, month);
@@ -160,7 +162,7 @@ export function monthPatterns(
     );
   }
 
-  const monthExpenses = txnsInMonth(txns, month).filter((t) => t.type === 'expense');
+  const monthExpenses = txnsInMonth(whole, month).filter((t) => t.type === 'expense');
   if (monthExpenses.length > 0) {
     const biggest = monthExpenses.reduce((a, b) => (b.amountPaise > a.amountPaise ? b : a));
     cards.push({

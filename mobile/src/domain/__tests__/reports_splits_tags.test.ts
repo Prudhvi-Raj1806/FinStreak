@@ -1,11 +1,12 @@
-import { buildReport, rangeFor, reportCsv, customRange } from '../reports';
-import { expandSpendRows, SplittableTxn, splitMatches } from '../transactionSplits';
+import type { Txn } from '../activity';
+import { buildReport, rangeFor, reportCsv, customRange, txnsToSpendRows } from '../reports';
+import { checkSplit, spendTxns, splitMatches } from '../transactionSplits';
 import { spendBy } from '../spend';
 import { resolveTag, TransactionTag } from '../tags';
 
 const now = new Date(2026, 11, 12);
-const txn = (id: string, type: string, paise: number, date: Date, cat = 'Food', payee = 'Swiggy'): SplittableTxn =>
-  ({ id, type, amountPaise: paise, categoryId: cat.toLowerCase(), categoryName: cat, date, payee });
+const txn = (id: string, type: Txn['type'], paise: number, date: Date, cat = 'Food', payee = 'Swiggy'): Txn =>
+  ({ id, type, amountPaise: paise, category: cat, occurredOn: date, payee, accountId: null });
 
 describe('reports', () => {
   const range = rangeFor('last3Months', now);
@@ -18,19 +19,19 @@ describe('reports', () => {
     txn('6', 'expense', 77700, new Date(2026, 8, 30)),
   ];
   it('totals income and spending and excludes transfers and other periods', () => {
-    const r = buildReport(expandSpendRows(txns, {}), range);
+    const r = buildReport(txnsToSpendRows(txns), range);
     expect(r.incomePaise).toBe(500000);
     expect(r.expensePaise).toBe(180000);
     expect(r.transactionCount).toBe(4);
     expect(r.savingsRate).toBeCloseTo(64, 9);
   });
   it('has a bar for every month, even empty ones', () => {
-    const r = buildReport(expandSpendRows(txns, {}), range);
+    const r = buildReport(txnsToSpendRows(txns), range);
     expect(r.months.map((m) => m.month.getMonth())).toEqual([9, 10, 11]);
     expect(r.months[1].expensePaise).toBe(0);
   });
   it('breaks spending down by category and merchant', () => {
-    const r = buildReport(expandSpendRows(txns, {}), range);
+    const r = buildReport(txnsToSpendRows(txns), range);
     expect(r.categories.map((c) => c.label)).toEqual(['Rent', 'Food']);
     expect(r.merchants[0].label).toBe('Landlord');
   });
@@ -49,27 +50,33 @@ describe('reports', () => {
 
 describe('splits', () => {
   const base = txn('t', 'expense', 120000, new Date(2026, 11, 5), 'Food', 'Big Bazaar');
+  const lines = [
+    { category: 'Groceries', amountPaise: 80000, note: '' },
+    { category: 'Shopping', amountPaise: 40000, note: 'gift' },
+  ];
   it('a valid split counts in its parts', () => {
-    const lines = [
-      { categoryId: 'groceries', categoryName: 'Groceries', amountPaise: 80000 },
-      { categoryId: 'shopping', categoryName: 'Shopping', amountPaise: 40000 },
-    ];
     expect(splitMatches(base, lines)).toBe(true);
-    const rows = expandSpendRows([base], { t: lines });
-    expect(rows.map((r) => r.categoryId)).toEqual(['groceries', 'shopping']);
+    const spend = spendTxns([base], new Map([['t', lines]]));
+    expect(spend.map((r) => [r.id, r.category, r.amountPaise])).toEqual([['t', 'Groceries', 80000], ['t', 'Shopping', 40000]]);
   });
   it('a split that no longer matches is ignored', () => {
-    const lines = [
-      { categoryId: 'groceries', categoryName: 'Groceries', amountPaise: 80000 },
-      { categoryId: 'shopping', categoryName: 'Shopping', amountPaise: 40000 },
-    ];
-    const rows = expandSpendRows([{ ...base, amountPaise: 150000 }], { t: lines });
-    expect(rows).toHaveLength(1);
-    expect(rows[0].categoryId).toBe('food');
+    const changed = { ...base, amountPaise: 150000 };
+    expect(spendTxns([changed], new Map([['t', lines]]))).toEqual([changed]);
   });
   it('needs at least two parts, each above zero', () => {
-    expect(splitMatches(base, [{ categoryId: 'g', categoryName: 'G', amountPaise: 120000 }])).toBe(false);
-    expect(splitMatches(base, [{ categoryId: 'g', categoryName: 'G', amountPaise: 120000 }, { categoryId: 's', categoryName: 'S', amountPaise: 0 }])).toBe(false);
+    expect(splitMatches(base, [{ ...lines[0], amountPaise: 120000 }])).toBe(false);
+    expect(splitMatches(base, [{ ...lines[0], amountPaise: 120000 }, { ...lines[1], amountPaise: 0 }])).toBe(false);
+  });
+  it('a report counts a split payment once, in each of its categories', () => {
+    const r = buildReport(txnsToSpendRows(spendTxns([base], new Map([['t', lines]]))), rangeFor('thisMonth', now));
+    expect(r.transactionCount).toBe(1);
+    expect(r.categories.map((c) => [c.label, c.paise])).toEqual([['Groceries', 80000], ['Shopping', 40000]]);
+    expect(r.merchants).toEqual([{ label: 'Big Bazaar', paise: 120000, count: 1 }]);
+  });
+  it('says how much is left, or how far over the parts are', () => {
+    expect(checkSplit(1000, [600, 400])).toEqual({ ok: true });
+    expect(checkSplit(1000, [600])).toEqual({ ok: false, leftPaise: 400 });
+    expect(checkSplit(1000, [600, 500])).toEqual({ ok: false, leftPaise: -100 });
   });
 });
 

@@ -28,12 +28,12 @@ function money(paise: number): string {
 export default function BudgetsScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, budgets, saveBudget, removeBudget, customCategories } = useLedger();
+  const { spend, budgets, saveBudget, removeBudget, customCategories } = useLedger();
   const now = new Date();
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() + 1 });
   const [sheet, setSheet] = useState<{ budget: Budget | null } | null>(null);
 
-  const state = useMemo(() => budgetsForMonth(budgets, txns, month.year, month.month), [budgets, txns, month]);
+  const state = useMemo(() => budgetsForMonth(budgets, spend, month.year, month.month), [budgets, spend, month]);
   const categories = useMemo(() => categoryNames('expense', customCategories), [customCategories]);
   const totalOver = state.totalSpentPaise > state.totalLimitPaise;
   const totalProgress = state.totalLimitPaise > 0 ? Math.min(state.totalSpentPaise / state.totalLimitPaise, 1) : 0;

@@ -180,15 +180,15 @@ const TONE_STYLE: Record<InsightTone, { border: string; iconBg: string; iconColo
 export default function InsightsScreen() {
   const styles = useStyles();
   const premium = usePremium() === true;
-  const { txns } = useLedger();
+  const { txns, spend } = useLedger();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [tab, setTab] = useState<Tab>('expense');
 
   const totals = useMemo(() => monthTotal(txns, month), [txns, month]);
-  const lines = useMemo(() => categoryBreakdown(txns, month, tab), [txns, month, tab]);
+  const lines = useMemo(() => categoryBreakdown(spend, month, tab), [spend, month, tab]);
   const patterns = useMemo<InsightCard[]>(
-    () => (premium ? monthPatterns(txns, month, formatRupees) : []),
-    [premium, txns, month],
+    () => (premium ? monthPatterns(spend, month, formatRupees, txns) : []),
+    [premium, spend, txns, month],
   );
   const total = tab === 'expense' ? totals.expensePaise : totals.incomePaise;
 

@@ -51,6 +51,8 @@ export const BACKUP_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     'tag_id', 'transfer_ref', 'source_email_id', 'upi_ref', 'instrument_type', 'card_number', 'source', 'currency',
     'is_recurring', 'occurred_on', ...TIMESTAMPS,
   ],
+  transaction_splits: ['transaction_id', 'updated_at', 'deleted_at'],
+  transaction_split_lines: ['id', 'transaction_id', 'category_id', 'category_name', 'amount_paise', 'note', 'updated_at', 'deleted_at'],
   streaks: ['id', 'current_streak', 'longest_streak', 'total_days', 'reconcile_history', 'last_reconciled', 'recovery_month', ...TIMESTAMPS],
 };
 

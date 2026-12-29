@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import { linkedIds, type Txn } from '@/domain/activity';
+import { spendTxns, type SplitLine, type SplitsByTxn } from '@/domain/transactionSplits';
 import { upsertAccount, type Account } from '@/domain/accounts';
 import { findAccount, importDraft, planImport } from '@/domain/intake';
 import type { ParsedTransaction } from '@/import/types';
@@ -46,6 +47,9 @@ import {
   friendFromRow,
   friendToRow,
   groupFromRow,
+  splitLineToRow,
+  splitsFromRows,
+  transactionSplitToRow,
   groupToRow,
   settlementFromRow,
   settlementToRow,
@@ -69,6 +73,14 @@ export type StoredSplitExpense = SplitExpense & { description: string };
  */
 export interface Ledger {
   txns: Txn[];
+  /** The parts of each transaction the user split between categories. */
+  splits: SplitsByTxn;
+  /** The transactions with each split replaced by its parts. Use it for anything totalled by category. */
+  spend: Txn[];
+  /** Replaces a transaction's split with these parts. */
+  saveSplit: (txnId: string, lines: readonly SplitLine[]) => void;
+  /** Puts a split transaction back to one entry in its own category. */
+  removeSplit: (txnId: string) => void;
   accounts: Account[];
   budgets: Budget[];
   bills: StoredBill[];
@@ -170,6 +182,14 @@ function removeRow(store: LocalStore, table: string, id: string) {
   store.upsertLocal(table, id, { ...existing.row, deleted_at: now.toISOString() }, now);
 }
 
+/** Soft-deletes a transaction's split and every one of its parts. */
+function removeSplitRows(store: LocalStore, txnId: string) {
+  for (const line of liveRows(store.rows('transaction_split_lines'))) {
+    if (line.transaction_id === txnId) removeRow(store, 'transaction_split_lines', String(line.id));
+  }
+  removeRow(store, 'transaction_splits', txnId);
+}
+
 function accountNameOf(accounts: Account[], id: string | null): string {
   return accounts.find((a) => a.id === id)?.name ?? '';
 }
@@ -179,6 +199,7 @@ function readLedger(store: LocalStore) {
   return {
     accounts: accountsFromStore(store),
     txns: transactionsFromStore(store),
+    splits: splitsFromRows(store.rows('transaction_splits'), store.rows('transaction_split_lines')),
     budgets: liveRows(store.rows('budgets')).map(budgetFromRow),
     bills: liveRows(store.rows('recurring_bills')).map(billFromRow),
     goals: liveRows(store.rows('goals')).map(goalFromRow),
@@ -206,7 +227,8 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   // Re-read the store whenever a local write or a pull changed it.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const data = useMemo(() => readLedger(store), [store, sync.revision]);
-  const { txns, accounts, budgets, bills, goals, contributions, holdings, sips } = data;
+  const { txns, splits, accounts, budgets, bills, goals, contributions, holdings, sips } = data;
+  const spend = useMemo(() => spendTxns(txns, splits), [txns, splits]);
   const { customCategories, customTags, savingsRules, loans, sweeps } = data;
   const { friends, groups, splitExpenses, settlements, streak } = data;
 
@@ -249,10 +271,31 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
 
   const removeTxn = useCallback(
     (id: string) => {
-      for (const rowId of linkedIds(txns, id)) removeRow(store, 'transactions', rowId);
+      for (const rowId of linkedIds(txns, id)) {
+        removeSplitRows(store, rowId);
+        removeRow(store, 'transactions', rowId);
+      }
       touch();
     },
     [txns, store, touch],
+  );
+
+  const saveSplit = useCallback(
+    (txnId: string, lines: readonly SplitLine[]) => {
+      removeSplitRows(store, txnId);
+      store.upsertLocal('transaction_splits', txnId, transactionSplitToRow(txnId), new Date());
+      for (const line of lines) writeRow(store, 'transaction_split_lines', splitLineToRow(newUuid(), txnId, line));
+      touch();
+    },
+    [store, touch],
+  );
+
+  const removeSplit = useCallback(
+    (txnId: string) => {
+      removeSplitRows(store, txnId);
+      touch();
+    },
+    [store, touch],
   );
 
   const addTransfer = useCallback(
@@ -678,6 +721,10 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       accounts,
       streak,
       saveStreak,
+      splits,
+      spend,
+      saveSplit,
+      removeSplit,
       budgets,
       bills,
       goals,
@@ -798,6 +845,10 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
       reconcileLoanAction,
       saveStreak,
       streak,
+      splits,
+      spend,
+      saveSplit,
+      removeSplit,
     ],
   );
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;

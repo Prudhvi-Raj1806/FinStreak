@@ -455,7 +455,7 @@ export function PhoneHome() {
     () =>
       computeFinScore({
         now,
-        txns: ledger.txns,
+        txns: ledger.spend,
         accounts: ledger.accounts,
         budgets: ledger.budgets,
         goals: ledger.goals,

@@ -17,7 +17,7 @@ export default function FinScoreScreen() {
     () =>
       computeFinScore({
         now,
-        txns: ledger.txns,
+        txns: ledger.spend,
         accounts: ledger.accounts,
         budgets: ledger.budgets,
         goals: ledger.goals,
@@ -25,7 +25,7 @@ export default function FinScoreScreen() {
         loans: ledger.loans,
         streak,
       }),
-    [now, ledger.txns, ledger.accounts, ledger.budgets, ledger.goals, ledger.contributions, ledger.loans, streak],
+    [now, ledger.spend, ledger.accounts, ledger.budgets, ledger.goals, ledger.contributions, ledger.loans, streak],
   );
 
   return (

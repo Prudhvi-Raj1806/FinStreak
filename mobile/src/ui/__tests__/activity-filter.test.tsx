@@ -13,7 +13,7 @@ const mockTxns = [
 let mockPremium = false;
 
 jest.mock('@/data/transactions', () => ({
-  useLedger: () => ({ txns: mockTxns, accounts: [{ id: 'a1', name: 'HDFC Bank', type: 'bank', openingPaise: 0 }], bills: [], customTags: [] }),
+  useLedger: () => ({ txns: mockTxns, splits: new Map(), accounts: [{ id: 'a1', name: 'HDFC Bank', type: 'bank', openingPaise: 0 }], bills: [], customTags: [] }),
 }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),

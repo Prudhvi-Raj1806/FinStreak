@@ -78,6 +78,7 @@ function AppGate() {
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="(tabs)" />
                   <Stack.Screen name="add-transaction" options={{ presentation: 'modal' }} />
+                  <Stack.Screen name="split-transaction" />
                   <Stack.Screen name="reconcile" options={{ presentation: 'modal' }} />
                   <Stack.Screen name="profile" />
                   <Stack.Screen name="pin" />

@@ -18,13 +18,13 @@ const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'S
 
 export default function ReportsScreen() {
   const styles = useStyles();
-  const { txns } = useLedger();
+  const { spend } = useLedger();
   const [period, setPeriod] = useState<ReportPeriod>('thisMonth');
   const [showCsv, setShowCsv] = useState(false);
 
   const report = useMemo(
-    () => buildReport(txnsToSpendRows(txns), rangeFor(period, new Date())),
-    [txns, period],
+    () => buildReport(txnsToSpendRows(spend), rangeFor(period, new Date())),
+    [spend, period],
   );
   const csv = useMemo(() => (showCsv ? reportCsv(report.rows) : ''), [showCsv, report.rows]);
 

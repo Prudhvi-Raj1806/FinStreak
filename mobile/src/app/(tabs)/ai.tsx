@@ -143,14 +143,14 @@ function RobotAvatar() {
 function PremiumWelcome() {
   const styles = useStyles();
   const session = useSession();
-  const { txns } = useLedger();
+  const { spend } = useLedger();
   const [insight, setInsight] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let alive = true;
     const question = 'In two short sentences, give one specific insight about this month\'s spending.';
-    const prompt = buildAiPrompt(monthSummaryText(txns, new Date(), formatRupees), [], question);
+    const prompt = buildAiPrompt(monthSummaryText(spend, new Date(), formatRupees), [], question);
     session
       .getIdToken()
       .then((token) => askFinAi(token, prompt))

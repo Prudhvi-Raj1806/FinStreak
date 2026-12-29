@@ -179,7 +179,7 @@ describe('restore round trip', () => {
 
 describe('BACKUP_COLUMNS', () => {
   it('lists the primary key of every table that can be backed up', () => {
-    const pks: Record<string, string> = { savings_sweeps: 'key' };
+    const pks: Record<string, string> = { savings_sweeps: 'key', transaction_splits: 'transaction_id' };
     for (const [name, columns] of Object.entries(BACKUP_COLUMNS)) {
       expect(columns).toContain(pks[name] ?? 'id');
     }

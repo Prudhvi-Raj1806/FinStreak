@@ -1,7 +1,18 @@
 import type { Txn } from './activity';
-import { SpendRow } from './transactionSplits';
 import { spendBy, SpendLine } from './spend';
 import { startOfDay } from './dates';
+
+/** One spending row. A split transaction has one row per part, all with its transaction id. */
+export interface SpendRow {
+  transactionId: string;
+  type: string;
+  date: Date;
+  categoryId: string;
+  categoryName: string;
+  paise: number;
+  payee: string;
+  tag?: string | null;
+}
 
 /** A period. `end` is exclusive. */
 export interface ReportRange {
@@ -60,6 +71,16 @@ export interface Report {
   rows: SpendRow[];
 }
 
+/** Puts the parts of a split back together, so one payment counts as one visit. */
+function wholePayments(rows: SpendRow[]): SpendRow[] {
+  const whole = new Map<string, SpendRow>();
+  for (const r of rows) {
+    const before = whole.get(r.transactionId);
+    whole.set(r.transactionId, before ? { ...before, paise: before.paise + r.paise } : r);
+  }
+  return [...whole.values()];
+}
+
 /** Report for a range. Rows must already have splits applied. Transfers are excluded. */
 export function buildReport(rows: SpendRow[], range: ReportRange, topMerchants = 10): Report {
   const inRange = rows
@@ -94,7 +115,7 @@ export function buildReport(rows: SpendRow[], range: ReportRange, topMerchants =
 
   const expenses = inRange.filter((r) => r.type === 'expense');
   const categories = spendBy(expenses, (r) => r.categoryName, (r) => r.paise, 'Uncategorised');
-  const merchants = spendBy(expenses, (r) => r.payee, (r) => r.paise, 'No payee').slice(0, topMerchants);
+  const merchants = spendBy(wholePayments(expenses), (r) => r.payee, (r) => r.paise, 'No payee').slice(0, topMerchants);
 
   const net = income - expense;
   return {
@@ -103,7 +124,7 @@ export function buildReport(rows: SpendRow[], range: ReportRange, topMerchants =
     expensePaise: expense,
     netPaise: net,
     savingsRate: income <= 0 ? null : (net * 100) / income,
-    transactionCount: inRange.length,
+    transactionCount: new Set(inRange.map((r) => r.transactionId)).size,
     months,
     categories,
     merchants,
@@ -132,7 +153,7 @@ function csvField(v: string): string {
   return v;
 }
 
-/** Turns the ledger's transactions into report rows. Splits are not used yet, so each transaction counts once. */
+/** Turns the ledger's spending (see spendTxns) into report rows. */
 export function txnsToSpendRows(txns: readonly Txn[]): SpendRow[] {
   return txns.map((t) => ({
     transactionId: t.id,

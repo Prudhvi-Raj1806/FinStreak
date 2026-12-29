@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { ACTIVITY_FILTERS, monthLabel, type Txn } from '@/domain/activity';
 import { activeFilterCount, applyActivityFilter, NO_FILTER, type ActivityFilterState } from '@/domain/activityFilter';
+import { splitMatches, type SplitsByTxn } from '@/domain/transactionSplits';
 import { recurringCards, type RecurringCardItem } from '@/domain/recurring';
 import { usePremium } from '@/premium/usePremium';
 import { ACTIVITY_AI_ALERTS, AI_ALERT_STYLE, type AiAlert } from '@/ai/alerts';
@@ -29,7 +30,7 @@ export default function ActivityScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const premium = usePremium() === true;
-  const { txns, accounts, bills, customTags } = useLedger();
+  const { txns, splits, accounts, bills, customTags } = useLedger();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
@@ -51,13 +52,13 @@ export default function ActivityScreen() {
   // applyActivityFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
   const rows = useMemo(
     () =>
-      buildRows(applyFilter(applyActivityFilter(txns, custom), filter, query), ACTIVITY_AI_ALERTS, {
+      buildRows(applyFilter(applyActivityFilter(txns, custom), splits, filter, query), ACTIVITY_AI_ALERTS, {
         // A filtered list shows only what was asked for, without the alerts and recurring cards.
         alerts: premium && inUse === 0,
         recurring: recurring.length > 0 && inUse === 0,
         months: custom.sort === 'newest' || custom.sort === 'oldest',
       }),
-    [txns, filter, query, custom, inUse, premium, recurring.length],
+    [txns, splits, filter, query, custom, inUse, premium, recurring.length],
   );
 
   return (
@@ -137,10 +138,11 @@ export default function ActivityScreen() {
             );
           }
           const account = item.txn.accountId ? (accountName.get(item.txn.accountId) ?? '') : '';
+          const category = categoriesOf(item.txn, splits).join(', ');
           return (
             <MerchantTransactionRow
               name={item.txn.payee || item.txn.category}
-              category={account ? `${item.txn.category} · ${account}` : item.txn.category}
+              category={account ? `${category} · ${account}` : category}
               amountPaise={item.txn.amountPaise}
               isIncome={item.txn.type === 'income'}
               date={item.txn.occurredOn}
@@ -178,8 +180,14 @@ type Row =
 
 const CATEGORY_CHIPS = ['Food', 'Travel', 'EMI', 'Shopping'];
 
+/** The categories a transaction counts in: its own, or those of its parts when it is split. */
+function categoriesOf(t: Txn, splits: SplitsByTxn): string[] {
+  const lines = splits.get(t.id);
+  return lines && splitMatches(t, lines) ? [...new Set(lines.map((l) => l.category))] : [t.category];
+}
+
 /** Filtered by the chip and the search text, in the order given. */
-function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[] {
+function applyFilter(txns: readonly Txn[], splits: SplitsByTxn, filter: string, query: string): Txn[] {
   const q = query.trim().toLowerCase();
   return txns
     .filter((t) => {
@@ -187,10 +195,10 @@ function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[]
       if (filter === 'Income') return t.type === 'income';
       if (filter === 'Expenses') return t.type === 'expense';
       // "Food" has to catch "Food & Drink", so the chip matches part of the category name.
-      if (CATEGORY_CHIPS.includes(filter)) return t.category.includes(filter);
+      if (CATEGORY_CHIPS.includes(filter)) return categoriesOf(t, splits).some((c) => c.includes(filter));
       return true; // Others, Pending and Premium Alerts show everything, as in the Flutter app.
     })
-    .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+    .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || categoriesOf(t, splits).some((c) => c.toLowerCase().includes(q)));
 }
 
 /**

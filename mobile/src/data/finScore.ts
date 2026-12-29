@@ -11,7 +11,7 @@ export function useFinScore(now: Date): number {
     () =>
       computeFinScore({
         now,
-        txns: ledger.txns,
+        txns: ledger.spend,
         accounts: ledger.accounts,
         budgets: ledger.budgets,
         goals: ledger.goals,

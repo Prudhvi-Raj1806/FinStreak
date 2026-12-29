@@ -32,7 +32,7 @@ export default function AiChatScreen() {
   const insets = useSafeAreaInsets();
   const { q } = useLocalSearchParams<{ q?: string }>();
   const session = useSession();
-  const { txns } = useLedger();
+  const { spend } = useLedger();
 
   const first = (q ?? '').trim();
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
@@ -47,7 +47,7 @@ export default function AiChatScreen() {
   async function requestReply(history: ChatMessage[], question: string): Promise<string> {
     try {
       const token = await session.getIdToken();
-      const prompt = buildAiPrompt(monthSummaryText(txns, new Date(), formatRupees), history, question);
+      const prompt = buildAiPrompt(monthSummaryText(spend, new Date(), formatRupees), history, question);
       return await askFinAi(token, prompt);
     } catch (e) {
       return e instanceof Error ? e.message : 'FIN AI could not answer. Try again.';
