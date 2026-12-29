@@ -4,12 +4,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
 import { ACTIVITY_FILTERS, monthLabel, type Txn } from '@/domain/activity';
+import { activeFilterCount, applyActivityFilter, NO_FILTER, type ActivityFilterState } from '@/domain/activityFilter';
 import { recurringCards, type RecurringCardItem } from '@/domain/recurring';
 import { usePremium } from '@/premium/usePremium';
 import { ACTIVITY_AI_ALERTS, AI_ALERT_STYLE, type AiAlert } from '@/ai/alerts';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 import { bankLogoFor } from '@/ui/bankLogos';
+import { ActivityFilterSheet } from '@/ui/ActivityFilterSheet';
 import { AddFab } from '@/ui/AddFab';
 import { TransactionDetailSheet } from '@/ui/TransactionDetailSheet';
 import { MerchantSectionHeader, MerchantTransactionRow, formatTxDate } from '@/ui/MerchantRow';
@@ -27,10 +29,13 @@ export default function ActivityScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const premium = usePremium() === true;
-  const { txns, accounts, bills } = useLedger();
+  const { txns, accounts, bills, customTags } = useLedger();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
+  const [custom, setCustom] = useState<ActivityFilterState>(NO_FILTER);
+  const [filtering, setFiltering] = useState(false);
+  const inUse = activeFilterCount(custom);
 
   const filters = premium ? PREMIUM_FILTERS : [...ACTIVITY_FILTERS];
   const accountName = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
@@ -43,10 +48,16 @@ export default function ActivityScreen() {
     () => recurringCards(bills, txns, (id) => (id ? (accountName.get(id) ?? '') : '')),
     [bills, txns, accountName],
   );
-  // applyFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
+  // applyActivityFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
   const rows = useMemo(
-    () => buildRows(applyFilter(txns, filter, query), ACTIVITY_AI_ALERTS, premium, recurring.length > 0),
-    [txns, filter, query, premium, recurring.length],
+    () =>
+      buildRows(applyFilter(applyActivityFilter(txns, custom), filter, query), ACTIVITY_AI_ALERTS, {
+        // A filtered list shows only what was asked for, without the alerts and recurring cards.
+        alerts: premium && inUse === 0,
+        recurring: recurring.length > 0 && inUse === 0,
+        months: custom.sort === 'newest' || custom.sort === 'oldest',
+      }),
+    [txns, filter, query, custom, inUse, premium, recurring.length],
   );
 
   return (
@@ -71,17 +82,28 @@ export default function ActivityScreen() {
           style={styles.searchInput}
           accessibilityLabel="Search transactions"
         />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={inUse > 0 ? `Filter & sort, ${inUse} in use` : 'Filter & sort'}
+          onPress={() => setFiltering(true)}
+          hitSlop={12}
+          style={styles.filterButton}
+        >
+          <Ionicons name="options-outline" size={20} color={inUse > 0 ? colors.primary : colors.textLight} />
+          {inUse > 0 ? <Text style={styles.filterCount}>{inUse}</Text> : null}
+        </Pressable>
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsScroll} contentContainerStyle={styles.chips}>
         {filters.map((f) => {
-          const active = f === filter;
+          // "Custom" opens the sheet instead of being a filter of its own.
+          const active = f === 'Custom' ? inUse > 0 : f === filter;
           return (
             <Pressable
               key={f}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              onPress={() => setFilter(f)}
+              onPress={() => (f === 'Custom' ? setFiltering(true) : setFilter(f))}
               style={[styles.chip, active && styles.chipActive]}
             >
               <Text style={[styles.chipText, active && styles.chipTextActive]}>{f}</Text>
@@ -133,6 +155,16 @@ export default function ActivityScreen() {
 
       <AddFab />
 
+      {filtering ? (
+        <ActivityFilterSheet
+          value={custom}
+          accounts={accounts}
+          customTags={customTags}
+          onApply={setCustom}
+          onClose={() => setFiltering(false)}
+        />
+      ) : null}
+
       {openId ? <TransactionDetailSheet id={openId} onClose={() => setOpenId(null)} /> : null}
     </View>
   );
@@ -146,32 +178,30 @@ type Row =
 
 const CATEGORY_CHIPS = ['Food', 'Travel', 'EMI', 'Shopping'];
 
-/** Newest first, filtered by the chip and the search text. */
+/** Filtered by the chip and the search text, in the order given. */
 function applyFilter(txns: readonly Txn[], filter: string, query: string): Txn[] {
   const q = query.trim().toLowerCase();
   return txns
-    .filter((t) => t.type !== 'transfer_in')
     .filter((t) => {
       if (filter === 'All') return true;
       if (filter === 'Income') return t.type === 'income';
       if (filter === 'Expenses') return t.type === 'expense';
       // "Food" has to catch "Food & Drink", so the chip matches part of the category name.
       if (CATEGORY_CHIPS.includes(filter)) return t.category.includes(filter);
-      return true; // Others, Pending, Premium Alerts and Custom show everything, as in the Flutter app.
+      return true; // Others, Pending and Premium Alerts show everything, as in the Flutter app.
     })
-    .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q))
-    .sort((a, b) => b.occurredOn.getTime() - a.occurredOn.getTime());
+    .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
 }
 
 /**
- * The list in order. For premium users the alerts sit between the first three
- * transactions, then the rest follow. A month heading goes before the first
- * transaction of each month, and the recurring cards close the list.
+ * The list in order. When asked for, the alerts sit between the first three
+ * transactions, then the rest follow. In date order, a month heading goes before
+ * the first transaction of each month. The recurring cards close the list.
  */
-function buildRows(txns: Txn[], alerts: AiAlert[], premium: boolean, hasRecurring: boolean): Row[] {
+function buildRows(txns: Txn[], alerts: AiAlert[], show: { alerts: boolean; recurring: boolean; months: boolean }): Row[] {
   type Item = { kind: 'txn'; txn: Txn } | { kind: 'alert'; alert: AiAlert };
   const items: Item[] = [];
-  if (premium) {
+  if (show.alerts) {
     const order: Item[] = [];
     const t = txns.map((txn): Item => ({ kind: 'txn', txn }));
     const a = alerts.map((alert): Item => ({ kind: 'alert', alert }));
@@ -194,13 +224,13 @@ function buildRows(txns: Txn[], alerts: AiAlert[], premium: boolean, hasRecurrin
       return;
     }
     const month = `${item.txn.occurredOn.getFullYear()}-${item.txn.occurredOn.getMonth()}`;
-    if (month !== lastMonth) {
+    if (show.months && month !== lastMonth) {
       rows.push({ kind: 'month', key: `month-${item.txn.id}`, label: monthLabel(item.txn.occurredOn) });
       lastMonth = month;
     }
     rows.push({ kind: 'txn', key: item.txn.id, txn: item.txn });
   });
-  if (hasRecurring) rows.push({ kind: 'recurring', key: 'recurring' });
+  if (show.recurring) rows.push({ kind: 'recurring', key: 'recurring' });
   return rows;
 }
 
@@ -294,6 +324,8 @@ const useStyles = makeStyles(() =>
       fontSize: 14,
       color: colors.textDark,
     },
+    filterButton: { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
+    filterCount: { marginLeft: 4, fontFamily: FONT.bold, fontSize: 12, color: colors.primary },
     chipsScroll: { height: 36, marginTop: 12, flexGrow: 0 },
     chips: { paddingHorizontal: 16 },
     chip: {
