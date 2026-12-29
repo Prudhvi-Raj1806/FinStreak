@@ -9,7 +9,7 @@ export interface UnparsedMessage {
 }
 
 const AMOUNT = /(?:rs\.?|inr|₹)\s?\d/i;
-const CODE = /\botp\b|one[- ]time password|verification code|\bcvv\b|\bpin\b/i;
+const CODE = /otp|one[-\s]*time\s*(?:password|code|pin)|(?:verification|security|auth\w*)\s*code|pass\s?code|\bcvv|\b[a-z]{0,3}pin\b|do not (?:share|disclose)/i;
 
 /**
  * Whether a pasted text is worth keeping for review: it must come from a bank,
@@ -22,5 +22,6 @@ export function isReviewable(body: string, bankSender: boolean): boolean {
 
 /** Masks long digit runs (account and card numbers) before a text is stored. */
 export function maskNumbers(body: string): string {
-  return body.replace(/\d{6,}/g, 'XXXX');
+  // Digit runs of six or more, allowing spaces, hyphens or dots between the digits.
+  return body.replace(/\d(?:[ \-.\u00A0]?\d){5,}/g, 'XXXX');
 }

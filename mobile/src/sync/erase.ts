@@ -17,9 +17,13 @@ export function markAllDeleted(store: LocalStore, specs: readonly EraseSpec[], n
   const iso = now.toISOString();
   let count = 0;
   for (const spec of specs) {
-    for (const row of liveRows(store.rows(spec.name))) {
+    // Tables that blank content also visit rows deleted earlier, so none keeps its text.
+    const rows = spec.blank ? store.rows(spec.name) : liveRows(store.rows(spec.name));
+    for (const row of rows) {
       const id = String(row[spec.pk]);
-      const cleared: Record<string, unknown> = { ...row, deleted_at: iso };
+      const blankNeeded = (spec.blank ?? []).some((column) => row[column] !== '' && row[column] != null);
+      if (row.deleted_at && !blankNeeded) continue;
+      const cleared: Record<string, unknown> = { ...row, deleted_at: row.deleted_at ?? iso };
       for (const column of spec.blank ?? []) cleared[column] = '';
       store.upsertLocal(spec.name, id, cleared, now);
       count += 1;
