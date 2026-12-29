@@ -4,9 +4,9 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { computeFinScore } from '@/domain/finscore';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { useStreak } from '@/data/streak';
+import { useStreak, useStreakTarget } from '@/data/streak';
 import { router } from 'expo-router';
-import { effectiveStreak, formatDay, hasReconciledToday, monthConsistency, type StreakState, STREAK_GOAL_DAYS } from '@/domain/streak';
+import { effectiveStreak, formatDay, hasReconciledToday, monthConsistency, type StreakState } from '@/domain/streak';
 import { accountsState } from '@/domain/accounts';
 import { budgetsForMonth } from '@/domain/budgets';
 import { goalProgress } from '@/domain/goals';
@@ -288,6 +288,7 @@ function StreakCard() {
   const now = new Date();
   const days = effectiveStreak(streak, now);
   const done = hasReconciledToday(streak, now);
+  const { target } = useStreakTarget();
   return (
     <Card title="R-Streak" right={<Ionicons name="flame-outline" size={20} color="#A46619" />}>
       <Text style={styles.bigValue}>{monthConsistency(streak, now)}%</Text>
@@ -299,7 +300,7 @@ function StreakCard() {
         <Legend outlined label="Today" />
       </View>
       <Text style={styles.hint}>
-        Current streak: {days} day{days === 1 ? '' : 's'} · Total: {streak.totalDays}/{STREAK_GOAL_DAYS}
+        Current streak: {days} day{days === 1 ? '' : 's'} · Total: {streak.totalDays}/{target}
       </Text>
       {!done && (
         <Pressable accessibilityRole="button" style={styles.reconcileButton} onPress={() => router.push('/reconcile')}>

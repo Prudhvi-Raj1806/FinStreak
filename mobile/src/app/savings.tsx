@@ -1,12 +1,14 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { cashEntriesFrom, monthSummary, noSpendStats, type StoredSavingsRule } from '@/domain/savings';
 import { formatIsoDate } from '@/domain/dates';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
+import { ChallengeCards } from '@/ui/ChallengeCards';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 
 type RuleKind = 'round_up' | 'pay_day';
 
@@ -66,12 +68,12 @@ export default function SavingsScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <BackLabel />
         </Pressable>
-        <Text style={styles.title}>Savings</Text>
+        <Text style={styles.title}>Money Saving</Text>
         <View style={{ width: 56 }} />
       </View>
 
@@ -97,6 +99,11 @@ export default function SavingsScreen() {
         </Text>
         <Text style={styles.meta}>Current streak: {streak.currentStreak} days</Text>
       </View>
+
+      <View style={styles.sectionRow}>
+        <Text style={styles.section}>Challenges</Text>
+      </View>
+      <ChallengeCards txns={txns} now={now} />
 
       <View style={styles.sectionRow}>
         <Text style={styles.section}>Auto-save rules</Text>
@@ -247,14 +254,14 @@ export default function SavingsScreen() {
           })
         )}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },

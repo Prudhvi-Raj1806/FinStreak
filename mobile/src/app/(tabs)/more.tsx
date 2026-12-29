@@ -24,7 +24,7 @@ const TILES: Tile[] = [
   { label: 'Split', icon: 'swap-horizontal', route: '/split' },
   { label: 'Settings', icon: 'settings-outline', route: '/settings' },
   { label: 'Tax Returns', icon: 'document-text-outline', soon: true },
-  { label: 'Money Saving', icon: 'wallet-outline', route: '/budgets' },
+  { label: 'Money Saving', icon: 'wallet-outline', route: '/savings' },
   { label: 'Documents', icon: 'folder-outline', soon: true },
   { label: 'Net Worth', icon: 'business-outline', route: '/accounts' },
   { label: 'Investments', icon: 'trending-up', route: '/investments' },
@@ -41,7 +41,7 @@ const MORE_TOOLS: { label: string; route: string }[] = [
   { label: 'Import from email', route: '/import-email' },
   { label: 'Categories', route: '/categories' },
   { label: 'Tags', route: '/tags' },
-  { label: 'Savings', route: '/savings' },
+  { label: 'Budgets', route: '/budgets' },
   { label: 'Backup', route: '/backup' },
   { label: 'Help', route: '/help' },
 ];

@@ -1,16 +1,17 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useStreak } from '@/data/streak';
-import { effectiveStreak, formatDay, hasReconciledToday, STREAK_GOAL_DAYS } from '@/domain/streak';
+import { useStreak, useStreakTarget } from '@/data/streak';
+import { effectiveStreak, formatDay, hasReconciledToday, STREAK_TARGETS } from '@/domain/streak';
 import { colors, makeStyles } from '@/ui/theme';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { FONT } from '@/ui/fonts';
 import { goBack } from '@/ui/nav';
+import { PickerSheet } from '@/ui/PickerSheet';
 
 /**
- * The Flutter app's Your Streak screen: the day count out of 250, the progress
+ * The Flutter app's Your Streak screen: the day count out of the chosen target, the progress
  * bar, the reward promise, the heatmap of reconciled days, the current, longest
  * and total stats, the reward milestones, and the reconcile button.
  */
@@ -54,12 +55,14 @@ function heatCells(history: readonly string[], now: Date): { key: string; color:
 export default function StreakScreen() {
   const styles = useStyles();
   const { streak } = useStreak();
+  const { target, setTarget } = useStreakTarget();
+  const [choosing, setChoosing] = useState(false);
   const now = useMemo(() => new Date(), []);
   const days = effectiveStreak(streak, now);
   const done = hasReconciledToday(streak, now);
-  const percent = Math.round((streak.totalDays / STREAK_GOAL_DAYS) * 100);
+  const percent = Math.min(100, Math.floor((streak.totalDays / target) * 100));
   const weeks = useMemo(() => heatCells(streak.history, now), [streak.history, now]);
-  const remaining = Math.max(STREAK_GOAL_DAYS - streak.totalDays, 0);
+  const remaining = Math.max(target - streak.totalDays, 0);
 
   return (
     <ScreenScroll style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: 8 }]}>
@@ -87,7 +90,7 @@ export default function StreakScreen() {
         <View>
           <View style={styles.heroNumberRow}>
             <Text style={styles.heroNumber}>{String(streak.totalDays)}</Text>
-            <Text style={styles.heroOf}>{` /${STREAK_GOAL_DAYS} Days`}</Text>
+            <Text style={styles.heroOf}>{` /${target} Days`}</Text>
           </View>
           <Text style={styles.heroLabel}>Daily Streak</Text>
         </View>
@@ -99,7 +102,13 @@ export default function StreakScreen() {
           <Text style={styles.progressText}>{`${percent}%`}</Text>
         </View>
       </View>
-      <Text style={styles.toGo}>{`${remaining} days to go!`}</Text>
+      <Text style={styles.toGo}>
+        {remaining === 0 ? 'Target reached!' : `${remaining} ${remaining === 1 ? 'day' : 'days'} to go!`}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={() => setChoosing(true)} hitSlop={8} style={styles.target}>
+        <Text style={styles.targetText}>{`Target ${target} days`}</Text>
+        <Ionicons name="chevron-down" size={16} color={colors.primary} />
+      </Pressable>
       <Text style={styles.promise}>{'Reconcile 250 days this year and get FREE:\nNext Year Premium + Tax Returns Filing!'}</Text>
 
       <View style={styles.card}>
@@ -156,6 +165,16 @@ export default function StreakScreen() {
           );
         })}
       </ScrollView>
+
+      {choosing ? (
+        <PickerSheet
+          title="Choose the streak target you want to reach."
+          options={STREAK_TARGETS.map((t) => ({ key: String(t), label: `${t} days` }))}
+          selectedKey={String(target)}
+          onSelect={(key) => setTarget(Number(key))}
+          onClose={() => setChoosing(false)}
+        />
+      ) : null}
     </ScreenScroll>
   );
 }
@@ -177,6 +196,8 @@ const useStyles = makeStyles(() =>
     screen: { flex: 1, backgroundColor: colors.background },
     content: { paddingHorizontal: 16, paddingBottom: 32 },
     header: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+    target: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 4, minHeight: 36, marginTop: 4 },
+    targetText: { fontFamily: FONT.bold, fontSize: 13, color: colors.primary },
     back: { padding: 4, marginRight: 4 },
     title: { fontFamily: FONT.bold, fontSize: 20, color: GREEN },
     flame: { marginLeft: 6, fontSize: 20 },

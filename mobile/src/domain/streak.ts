@@ -4,8 +4,16 @@ import { startOfDay } from '@/domain/dates';
 /** A reconcile matches when the balance you enter is within this many paise of the expected one (₹5). */
 export const RECONCILE_TOLERANCE_PAISE = 500;
 
-/** Lifetime goal for reconciled days, as in the Flutter app. */
+/** Lifetime goal for reconciled days, as in the Flutter app. FinScore always measures against this one. */
 export const STREAK_GOAL_DAYS = 250;
+
+/** The targets a user can choose for their own progress bar: the three reward milestones. */
+export const STREAK_TARGETS = [50, 100, STREAK_GOAL_DAYS] as const;
+
+/** The saved target, or the usual 250 days when none was chosen. */
+export function parseStreakTarget(text: string | null): number {
+  return STREAK_TARGETS.find((t) => String(t) === text) ?? STREAK_GOAL_DAYS;
+}
 
 export interface StreakState {
   currentStreak: number;

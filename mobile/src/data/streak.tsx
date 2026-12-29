@@ -1,6 +1,13 @@
 import { useCallback } from 'react';
 import { useLedger } from '@/data/transactions';
-import { reconcile, type ReconcileOutcome, type StreakState } from '@/domain/streak';
+import { useUserSetting } from '@/data/userSetting';
+import { parseStreakTarget, reconcile, type ReconcileOutcome, type StreakState } from '@/domain/streak';
+
+/** The number of reconciled days this user is aiming for, kept on this device. */
+export function useStreakTarget(): { target: number; setTarget: (days: number) => void } {
+  const { value, save } = useUserSetting('streak-target');
+  return { target: parseStreakTarget(value), setTarget: (days) => save(String(days)) };
+}
 
 /**
  * The reconcile streak for the signed-in user. It is stored in the sync store
