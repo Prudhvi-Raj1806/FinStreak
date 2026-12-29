@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { forSystemScreen } from '@/auth/away';
+import { useReceipt } from '@/data/receipts';
 import { useLedger } from '@/data/transactions';
 import { formatRupees } from '@/domain/money';
 import { resolveTag } from '@/domain/tags';
@@ -37,6 +40,8 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
   const insets = useSafeAreaInsets();
   const { txns, splits, accounts, customTags, updateTxn, removeTxn } = useLedger();
   const [picking, setPicking] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
+  const receipt = useReceipt(id);
 
   const txn = txns.find((t) => t.id === id);
   if (!txn) return null;
@@ -54,11 +59,33 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
   const split = splits.get(txn.id);
   const splitCounts = split !== undefined && splitMatches(txn, split);
 
+  async function addReceipt(fromCamera: boolean) {
+    setReceiptError(null);
+    try {
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.7, base64: Platform.OS === 'web' };
+      const result = await forSystemScreen(async () => {
+        if (!fromCamera) return ImagePicker.launchImageLibraryAsync(options);
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        return permission.granted ? ImagePicker.launchCameraAsync(options) : null;
+      });
+      if (!result) {
+        setReceiptError('Allow camera access in Settings to take a photo.');
+        return;
+      }
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      await receipt.attach({ uri: asset.uri, base64: asset.base64 });
+    } catch {
+      setReceiptError('The photo could not be saved. Try again.');
+    }
+  }
+
   async function remove() {
     if (!txn) return;
     const name = txn.payee || txn.category;
     const sure = await confirmAction('Delete Transaction?', `This will permanently delete "${name}" (${money}).`, 'Delete');
     if (!sure) return;
+    receipt.remove();
     onClose();
     removeTxn(txn.id);
   }
@@ -130,6 +157,27 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
                 </View>
               </Pressable>
             ) : null}
+            <View style={styles.receipt}>
+              <Text style={styles.rowLabel}>Receipt</Text>
+              {receipt.uri ? (
+                <>
+                  <Image source={{ uri: receipt.uri }} style={styles.receiptImage} accessibilityLabel="Receipt photo" />
+                  <Pressable accessibilityRole="button" onPress={receipt.remove} style={styles.receiptButton}>
+                    <Text style={styles.receiptButtonText}>Remove photo</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <View style={styles.receiptRow}>
+                  <Pressable accessibilityRole="button" onPress={() => void addReceipt(true)} style={styles.receiptButton}>
+                    <Text style={styles.receiptButtonText}>Take photo</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => void addReceipt(false)} style={styles.receiptButton}>
+                    <Text style={styles.receiptButtonText}>Choose from library</Text>
+                  </Pressable>
+                </View>
+              )}
+              {receiptError ? <Text style={styles.receiptError}>{receiptError}</Text> : null}
+            </View>
             {splitCounts
               ? split.map((line, i) => (
                   <Row key={`${line.category}-${i}`} label={line.note ? `${line.category} · ${line.note}` : line.category} value={formatRupees(line.amountPaise)} styles={styles} />
@@ -224,6 +272,12 @@ const useStyles = makeStyles(() =>
       borderTopWidth: 1,
       borderTopColor: colors.chipBorder,
     },
+    receipt: { paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.chipBorder },
+    receiptRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    receiptImage: { width: '100%', height: 180, borderRadius: 12, marginTop: 10, backgroundColor: colors.track },
+    receiptButton: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, marginTop: 10 },
+    receiptButtonText: { fontFamily: FONT.bold, fontSize: 13, color: colors.primary },
+    receiptError: { marginTop: 8, fontFamily: FONT.medium, fontSize: 12, color: colors.expense },
     rowLabel: { marginRight: 16, fontFamily: FONT.medium, fontSize: 14, color: colors.textLight },
     rowValue: { flexShrink: 1, textAlign: 'right', fontFamily: FONT.semibold, fontSize: 14, color: colors.textDark },
     rowEnd: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },

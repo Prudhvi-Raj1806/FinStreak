@@ -54,6 +54,13 @@
         {
           "faceIDPermission": "FinStreak uses Face ID to unlock the app instead of your PIN."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "FinStreak uses the camera to photograph a receipt.",
+          "photosPermission": "FinStreak adds a receipt photo from your library to a transaction."
+        }
       ]
     ],
     "scheme": "finstreak",
