@@ -1,10 +1,12 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
-import { BUILT_IN_CATEGORIES, type CategoryType } from '@/domain/categories';
+import { BUILT_IN_CATEGORIES, type CategoryType, type CustomCategory } from '@/domain/categories';
 import { formatRupees } from '@/domain/money';
 import { spendBy } from '@/domain/spend';
+import { confirmAction } from '@/ui/confirm';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
@@ -44,8 +46,13 @@ export default function CategoriesScreen() {
     setAdding(false);
   }
 
+  async function remove(category: CustomCategory) {
+    const message = `"${category.name}" will be removed from the category list. Transactions already using it keep the label.`;
+    if (await confirmAction('Delete category?', message, 'Delete')) removeCustomCategory(category.id);
+  }
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <BackLabel />
@@ -128,7 +135,11 @@ export default function CategoriesScreen() {
                 <Text style={styles.rowName}>{c.name}</Text>
                 <Text style={styles.rowMeta}>{c.type === 'expense' ? 'Expense' : 'Income'}</Text>
               </View>
-              <Pressable accessibilityRole="button" onPress={() => removeCustomCategory(c.id)}>
+              <Pressable accessibilityRole="button" 
+                accessibilityLabel={`Remove ${c.name}`}
+                hitSlop={8}
+                onPress={() => void remove(c)}
+              >
                 <Text style={styles.action}>Remove</Text>
               </Pressable>
             </View>
@@ -145,14 +156,14 @@ export default function CategoriesScreen() {
           </View>
         ))}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },

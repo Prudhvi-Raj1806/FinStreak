@@ -1,10 +1,12 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { formatRupees } from '@/domain/money';
 import { spendBy } from '@/domain/spend';
-import { PREDEFINED_TAGS, resolveTag } from '@/domain/tags';
+import { PREDEFINED_TAGS, resolveTag, type TransactionTag } from '@/domain/tags';
+import { confirmAction } from '@/ui/confirm';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
@@ -45,8 +47,13 @@ export default function TagsScreen() {
     setAdding(false);
   }
 
+  async function remove(tag: TransactionTag) {
+    const message = `"${tag.label}" will be removed from the tag list. Transactions already using it keep the label.`;
+    if (await confirmAction('Delete tag?', message, 'Delete')) removeCustomTag(tag.id);
+  }
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <BackLabel />
@@ -118,7 +125,11 @@ export default function TagsScreen() {
               <Text style={styles.rowName}>
                 {t.emoji} {t.label}
               </Text>
-              <Pressable accessibilityRole="button" onPress={() => removeCustomTag(t.id)}>
+              <Pressable accessibilityRole="button" 
+                accessibilityLabel={`Remove ${t.label}`}
+                hitSlop={8}
+                onPress={() => void remove(t)}
+              >
                 <Text style={styles.action}>Remove</Text>
               </Pressable>
             </View>
@@ -134,14 +145,14 @@ export default function TagsScreen() {
           </Text>
         ))}
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },

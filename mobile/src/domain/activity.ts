@@ -61,7 +61,16 @@ export function linkedIds(txns: readonly Txn[], id: string): string[] {
   return txns.filter((t) => t.transferRef === txn.transferRef).map((t) => t.id);
 }
 
-export const ACTIVITY_FILTERS = ['All', 'Food', 'Travel', 'EMI', 'Shopping', 'Others'] as const;
+/**
+ * True when nobody has said what the money was for. The imports use "Other"
+ * when they cannot tell, so that counts too. A transfer needs no category.
+ */
+export function isUncategorized(t: Pick<Txn, 'type' | 'category'>): boolean {
+  if (t.type === 'transfer_in' || t.type === 'transfer_out') return false;
+  return ['', 'other', 'others'].includes(t.category.trim().toLowerCase());
+}
+
+export const ACTIVITY_FILTERS = ['All', 'Food', 'Travel', 'Bills', 'EMI', 'Shopping', 'Others'] as const;
 export type ActivityFilter = (typeof ACTIVITY_FILTERS)[number];
 
 const MONTHS = [

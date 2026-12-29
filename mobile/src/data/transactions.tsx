@@ -141,7 +141,7 @@ export interface Ledger {
   addCustomCategory: (draft: { name: string; type: CategoryType }) => string | null;
   removeCustomCategory: (id: string) => void;
   /** Returns an error message, or null when the tag was added. */
-  addCustomTag: (draft: { label: string; emoji: string }) => string | null;
+  addCustomTag: (draft: { label: string; emoji: string }, id?: string) => string | null;
   removeCustomTag: (id: string) => void;
   savingsRules: StoredSavingsRule[];
   sweeps: SweepRecord[];
@@ -570,8 +570,8 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const addCustomTagAction = useCallback(
-    (draft: { label: string; emoji: string }) => {
-      const result = addCustomTag(customTags, draft, newUuid());
+    (draft: { label: string; emoji: string }, id = newUuid()) => {
+      const result = addCustomTag(customTags, draft, id);
       if (!result.ok) return result.error;
       writeRow(store, 'tags', tagToRow(result.tags[result.tags.length - 1]));
       touch();

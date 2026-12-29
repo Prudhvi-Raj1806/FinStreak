@@ -1,6 +1,6 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSession } from '@/auth/session';
 import { formatIsoDate } from '@/domain/dates';
 import { shareTextFile } from '@/files/share-file';
@@ -8,6 +8,7 @@ import { applyBackup, buildBackup, parseBackup, type ParsedBackup } from '@/sync
 import { streakRowId } from '@/sync/entities';
 import { SYNC_SPECS, useSyncApi } from '@/sync/SyncProvider';
 import { goBack } from '@/ui/nav';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 
 const LABELS: Record<string, string> = {
@@ -102,7 +103,7 @@ export default function BackupScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={() => goBack()}>
         <BackLabel />
       </Pressable>
@@ -179,7 +180,7 @@ export default function BackupScreen() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {message ? <Text style={styles.success}>{message}</Text> : null}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
@@ -191,7 +192,7 @@ function countLabel(n: number): string {
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32, gap: 12 },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     title: { fontSize: 22, fontWeight: '800', color: colors.textDark, marginBottom: 4 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 10 },

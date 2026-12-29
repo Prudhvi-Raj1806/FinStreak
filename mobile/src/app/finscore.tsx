@@ -1,10 +1,11 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { useStreak } from '@/data/streak';
 import { computeFinScore } from '@/domain/finscore';
 import { goBack } from '@/ui/nav';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 
 /** The FinScore breakdown: the total, then each part with its score and what to do next. */
@@ -29,7 +30,7 @@ export default function FinScoreScreen() {
   );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={goBack}>
         <BackLabel />
       </Pressable>
@@ -53,14 +54,14 @@ export default function FinScoreScreen() {
           <Text style={styles.recommendation}>{c.recommendation}</Text>
         </View>
       ))}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32, gap: 12 },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     title: { fontSize: 22, fontWeight: '700', color: colors.textDark },
     hero: { backgroundColor: colors.surface, borderRadius: 16, padding: 20, alignItems: 'center', gap: 4 },

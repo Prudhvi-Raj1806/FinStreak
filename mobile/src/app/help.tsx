@@ -1,6 +1,7 @@
 import { BackLabel } from '@/ui/BackLabel';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { goBack } from '@/ui/nav';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 
 const SUPPORT_EMAIL = 'finstreak1203@gmail.com';
@@ -32,7 +33,7 @@ const FAQS: { question: string; answer: string }[] = [
 export default function HelpScreen() {
   const styles = useStyles();
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable accessibilityRole="button" onPress={goBack}>
         <BackLabel />
       </Pressable>
@@ -56,14 +57,14 @@ export default function HelpScreen() {
           <Text style={styles.primaryText}>{SUPPORT_EMAIL}</Text>
         </Pressable>
       </View>
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32, gap: 12 },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     title: { fontSize: 22, fontWeight: '700', color: colors.textDark, marginBottom: 4 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16, gap: 8 },

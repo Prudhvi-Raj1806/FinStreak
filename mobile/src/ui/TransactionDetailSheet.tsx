@@ -4,13 +4,12 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { categoryNames } from '@/domain/categories';
 import { formatRupees } from '@/domain/money';
 import { resolveTag } from '@/domain/tags';
 import { splitMatches } from '@/domain/transactionSplits';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
 import { confirmAction } from '@/ui/confirm';
-import { PickerSheet } from '@/ui/PickerSheet';
+import { CategoryPicker } from '@/ui/CategoryPicker';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 
@@ -36,7 +35,7 @@ export function formatDetailDate(d: Date): string {
 export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { txns, splits, accounts, customCategories, customTags, updateTxn, removeTxn } = useLedger();
+  const { txns, splits, accounts, customTags, updateTxn, removeTxn } = useLedger();
   const [picking, setPicking] = useState(false);
 
   const txn = txns.find((t) => t.id === id);
@@ -160,12 +159,8 @@ export function TransactionDetailSheet({ id, onClose }: { id: string; onClose: (
       </View>
 
       {picking ? (
-        <PickerSheet
-          title="Category"
-          options={categoryNames(isExpense ? 'expense' : 'income', customCategories).map((name) => {
-            const style = categoryStyleFor(name);
-            return { key: name, label: name, icon: { name: style.icon, color: style.fg, background: style.bg } };
-          })}
+        <CategoryPicker
+          type={isExpense ? 'expense' : 'income'}
           selectedKey={txn.category}
           onSelect={(category) => updateTxn(txn.id, { category })}
           onClose={() => setPicking(false)}

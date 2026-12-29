@@ -3,7 +3,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { ACTIVITY_FILTERS, monthLabel, type Txn } from '@/domain/activity';
+import { ACTIVITY_FILTERS, isUncategorized, monthLabel, type Txn } from '@/domain/activity';
 import { activeFilterCount, applyActivityFilter, NO_FILTER, type ActivityFilterState } from '@/domain/activityFilter';
 import { splitMatches, type SplitsByTxn } from '@/domain/transactionSplits';
 import { recurringCards, type RecurringCardItem } from '@/domain/recurring';
@@ -33,6 +33,7 @@ export default function ActivityScreen() {
   const { txns, splits, accounts, bills, customTags } = useLedger();
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<Tab>('Categorized');
   const [openId, setOpenId] = useState<string | null>(null);
   const [custom, setCustom] = useState<ActivityFilterState>(NO_FILTER);
   const [filtering, setFiltering] = useState(false);
@@ -50,15 +51,22 @@ export default function ActivityScreen() {
     [bills, txns, accountName],
   );
   // applyActivityFilter drops transfer_in rows: each transfer is shown once, as transfer_out.
+  // Both tabs follow the search and filters, so each count says where the matches are.
+  const byTab = useMemo(() => {
+    const found = applyFilter(applyActivityFilter(txns, custom), splits, filter, query);
+    const loose = (t: Txn) => categoriesOf(t, splits).every((category) => isUncategorized({ type: t.type, category }));
+    return { Categorized: found.filter((t) => !loose(t)), Uncategorized: found.filter(loose) };
+  }, [txns, custom, splits, filter, query]);
+  const searching = query.trim() !== '' || filter !== 'All' || inUse > 0;
   const rows = useMemo(
     () =>
-      buildRows(applyFilter(applyActivityFilter(txns, custom), splits, filter, query), ACTIVITY_AI_ALERTS, {
+      buildRows(byTab[tab], ACTIVITY_AI_ALERTS, {
         // A filtered list shows only what was asked for, without the alerts and recurring cards.
-        alerts: premium && inUse === 0,
-        recurring: recurring.length > 0 && inUse === 0,
+        alerts: premium && inUse === 0 && tab === 'Categorized',
+        recurring: recurring.length > 0 && inUse === 0 && tab === 'Categorized',
         months: custom.sort === 'newest' || custom.sort === 'oldest',
       }),
-    [txns, splits, filter, query, custom, inUse, premium, recurring.length],
+    [byTab, tab, custom.sort, inUse, premium, recurring.length],
   );
 
   return (
@@ -113,6 +121,20 @@ export default function ActivityScreen() {
         })}
       </ScrollView>
 
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {TABS.map((t) => (
+          <Pressable
+            key={t}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: t === tab }}
+            onPress={() => setTab(t)}
+            style={[styles.tab, t === tab && styles.tabOn]}
+          >
+            <Text style={[styles.tabText, t === tab && styles.tabTextOn]}>{`${t} (${byTab[t].length})`}</Text>
+          </Pressable>
+        ))}
+      </View>
+
       <FlatList
         data={rows}
         keyExtractor={(row) => row.key}
@@ -151,7 +173,7 @@ export default function ActivityScreen() {
             />
           );
         }}
-        ListEmptyComponent={<Text style={styles.empty}>No transactions match.</Text>}
+        ListEmptyComponent={<Text style={styles.empty}>{searching ? 'No transactions match.' : EMPTY[tab]}</Text>}
         contentContainerStyle={styles.list}
       />
 
@@ -178,7 +200,14 @@ type Row =
   | { kind: 'alert'; key: string; alert: AiAlert }
   | { kind: 'recurring'; key: string };
 
-const CATEGORY_CHIPS = ['Food', 'Travel', 'EMI', 'Shopping'];
+const TABS = ['Categorized', 'Uncategorized'] as const;
+type Tab = (typeof TABS)[number];
+const EMPTY: Record<Tab, string> = {
+  Categorized: 'No categorized transactions yet.',
+  Uncategorized: 'No uncategorized transactions.\nEverything here has a category. 🎉',
+};
+
+const CATEGORY_CHIPS = ['Food', 'Travel', 'Bills', 'EMI', 'Shopping'];
 
 /** The categories a transaction counts in: its own, or those of its parts when it is split. */
 function categoriesOf(t: Txn, splits: SplitsByTxn): string[] {
@@ -196,7 +225,8 @@ function applyFilter(txns: readonly Txn[], splits: SplitsByTxn, filter: string, 
       if (filter === 'Expenses') return t.type === 'expense';
       // "Food" has to catch "Food & Drink", so the chip matches part of the category name.
       if (CATEGORY_CHIPS.includes(filter)) return categoriesOf(t, splits).some((c) => c.includes(filter));
-      return true; // Others, Pending and Premium Alerts show everything, as in the Flutter app.
+      if (filter === 'Others') return categoriesOf(t, splits).some((c) => !CATEGORY_CHIPS.some((chip) => c.includes(chip)));
+      return true; // Pending and Premium Alerts show everything, as in the Flutter app.
     })
     .filter((t) => q === '' || t.payee.toLowerCase().includes(q) || categoriesOf(t, splits).some((c) => c.toLowerCase().includes(q)));
 }
@@ -334,6 +364,11 @@ const useStyles = makeStyles(() =>
     },
     filterButton: { flexDirection: 'row', alignItems: 'center', marginLeft: 8 },
     filterCount: { marginLeft: 4, fontFamily: FONT.bold, fontSize: 12, color: colors.primary },
+    tabs: { flexDirection: 'row', marginTop: 8, marginHorizontal: 16, borderBottomWidth: 1, borderBottomColor: colors.chipBorder },
+    tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
+    tabOn: { borderBottomColor: colors.primary },
+    tabText: { fontFamily: FONT.semibold, fontSize: 13, color: colors.textGray },
+    tabTextOn: { fontFamily: FONT.bold, color: colors.primary },
     chipsScroll: { height: 36, marginTop: 12, flexGrow: 0, flexShrink: 0 },
     chips: { paddingHorizontal: 16 },
     chip: {

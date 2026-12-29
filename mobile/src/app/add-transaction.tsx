@@ -7,11 +7,10 @@ import { useLedger } from '@/data/transactions';
 import { accountsState, type Account } from '@/domain/accounts';
 import type { Txn } from '@/domain/activity';
 import { classifyMerchant } from '@/domain/categoryClassifier';
-import { categoryNames } from '@/domain/categories';
 import { parseRupeesToPaise, groupIndian } from '@/domain/money';
 import { PREDEFINED_TAGS } from '@/domain/tags';
 import { bankLogoFor } from '@/ui/bankLogos';
-import { categoryStyleFor } from '@/ui/categoryCatalog';
+import { CategoryPicker, TagPicker } from '@/ui/CategoryPicker';
 import { PickerSheet, type PickerOption } from '@/ui/PickerSheet';
 import { CalendarSheet } from '@/ui/CalendarSheet';
 import { colors, makeStyles } from '@/ui/theme';
@@ -71,7 +70,7 @@ function amountText(paise: number): string {
 function TransactionForm({ editing }: { editing: Txn | null }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const { accounts, addTxn, addBankAccount, addTransfer, customCategories, customTags, txns, updateTxn } = useLedger();
+  const { accounts, addTxn, addBankAccount, addTransfer, customTags, txns, updateTxn } = useLedger();
   const now = new Date();
 
   const [mode, setMode] = useState<Mode>(editing?.type === 'income' ? 'income' : 'expense');
@@ -98,7 +97,6 @@ function TransactionForm({ editing }: { editing: Txn | null }) {
   const account = accounts.find((a) => a.id === accountId) ?? null;
   const fromAccount = accounts.find((a) => a.id === fromId) ?? null;
   const toAccount = accounts.find((a) => a.id === toId) ?? null;
-  const categories = categoryNames(mode === 'income' ? 'income' : 'expense', customCategories);
   const tags = [...PREDEFINED_TAGS, ...customTags];
   const selectedTag = tags.find((t) => t.id === tagId) ?? null;
   const balances = accountsState(accounts, txns).accounts;
@@ -186,21 +184,16 @@ function TransactionForm({ editing }: { editing: Txn | null }) {
     logo: bankLogoFor(a.name),
   }));
 
-  const pickerOptions: Record<'account' | 'from' | 'to' | 'category' | 'tag', PickerOption[]> = {
+  const pickerOptions: Record<'account' | 'from' | 'to', PickerOption[]> = {
     account: accountOptions,
     from: accountOptions,
     to: accountOptions.filter((o) => o.key !== fromId),
-    category: categories.map((name) => {
-      const look = categoryStyleFor(name);
-      return { key: name, label: name, icon: { name: look.icon, color: look.fg, background: look.bg } };
-    }),
-    tag: tags.map((t) => ({ key: t.id, label: t.label, emoji: t.emoji })),
   };
 
-  const pickerTitle = { account: 'Account', from: 'From', to: 'To', category: 'Category', tag: 'Tag' };
+  const pickerTitle = { account: 'Account', from: 'From', to: 'To' };
 
   const selectedKey =
-    picker === 'account' ? accountId : picker === 'from' ? fromId : picker === 'to' ? toId : picker === 'category' ? category : tagId;
+    picker === 'account' ? accountId : picker === 'from' ? fromId : toId;
 
   function onPick(key: string) {
     setError(null);
@@ -210,11 +203,6 @@ function TransactionForm({ editing }: { editing: Txn | null }) {
       if (toId === key) setToId(null);
     }
     if (picker === 'to') setToId(key);
-    if (picker === 'category') {
-      setCategory(key);
-      setCategoryPicked(true);
-    }
-    if (picker === 'tag') setTagId(key);
   }
 
   const accountValue = (acc: Account | null) =>
@@ -387,7 +375,20 @@ function TransactionForm({ editing }: { editing: Txn | null }) {
         </Pressable>
       </View>
 
-      {picker ? (
+      {picker === 'category' ? (
+        <CategoryPicker
+          type={mode === 'income' ? 'income' : 'expense'}
+          selectedKey={category}
+          onSelect={(name) => {
+            setError(null);
+            setCategory(name);
+            setCategoryPicked(true);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      ) : picker === 'tag' ? (
+        <TagPicker selectedKey={tagId} onSelect={setTagId} onClose={() => setPicker(null)} />
+      ) : picker ? (
         <PickerSheet
           title={pickerTitle[picker]}
           options={pickerOptions[picker]}

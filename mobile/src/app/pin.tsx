@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { FONT } from '@/ui/fonts';
 import { usePinLock } from '@/auth/PinLock';
 import { PinPad } from '@/ui/PinPad';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
@@ -99,7 +100,7 @@ export default function PinScreen() {
           : 'Enter your PIN to turn it off';
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} style={styles.back}>
           <Ionicons name="chevron-back" size={22} color={colors.textDark} />
@@ -139,14 +140,14 @@ export default function PinScreen() {
           </Pressable>
         </View>
       )}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32, gap: 12 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32, gap: 12 },
     header: { flexDirection: 'row', alignItems: 'center' },
     back: { padding: 4, marginRight: 4 },
     headerTitle: { fontFamily: FONT.bold, fontSize: 17, color: colors.primary },

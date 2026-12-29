@@ -1,4 +1,4 @@
-import { filterTxns, groupByMonth, monthLabel, monthTotals, type Txn } from '../activity';
+import { filterTxns, groupByMonth, isUncategorized, monthLabel, monthTotals, type Txn } from '../activity';
 
 const txn = (over: Partial<Txn> & Pick<Txn, 'id'>): Txn => ({
   type: 'expense',
@@ -77,5 +77,17 @@ describe('monthTotals', () => {
 
   it('returns zeros for a month with no activity', () => {
     expect(monthTotals(sample, new Date(2025, 0, 1))).toEqual({ incomePaise: 0, expensePaise: 0 });
+  });
+});
+
+describe('isUncategorized', () => {
+  it('catches a blank category and the "Other" the imports use when unsure', () => {
+    expect(isUncategorized({ type: 'expense', category: 'Other' })).toBe(true);
+    expect(isUncategorized({ type: 'income', category: ' ' })).toBe(true);
+    expect(isUncategorized({ type: 'expense', category: 'Groceries' })).toBe(false);
+  });
+
+  it('never asks for a category on a transfer', () => {
+    expect(isUncategorized({ type: 'transfer_out', category: '' })).toBe(false);
   });
 });

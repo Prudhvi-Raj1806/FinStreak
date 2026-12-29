@@ -4,14 +4,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useLedger } from '@/data/transactions';
-import { categoryNames } from '@/domain/categories';
 import { formatRupees, parseRupeesToPaise } from '@/domain/money';
 import { checkSplit } from '@/domain/transactionSplits';
 import { categoryStyleFor } from '@/ui/categoryCatalog';
 import { confirmAction } from '@/ui/confirm';
 import { formatTxDate } from '@/ui/MerchantRow';
 import { goBack } from '@/ui/nav';
-import { PickerSheet } from '@/ui/PickerSheet';
+import { CategoryPicker } from '@/ui/CategoryPicker';
 import { colors, makeStyles } from '@/ui/theme';
 import { FONT } from '@/ui/fonts';
 
@@ -33,7 +32,7 @@ export default function SplitTransactionScreen() {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { txns, splits, customCategories, saveSplit, removeSplit } = useLedger();
+  const { txns, splits, saveSplit, removeSplit } = useLedger();
   const txn = txns.find((t) => t.id === id);
   const saved = id ? splits.get(id) : undefined;
 
@@ -208,12 +207,8 @@ export default function SplitTransactionScreen() {
       </View>
 
       {picking !== null ? (
-        <PickerSheet
-          title="Category"
-          options={categoryNames(txn.type, customCategories).map((name) => {
-            const style = categoryStyleFor(name);
-            return { key: name, label: name, icon: { name: style.icon, color: style.fg, background: style.bg } };
-          })}
+        <CategoryPicker
+          type={txn.type}
           selectedKey={parts.find((p) => p.key === picking)?.category ?? null}
           onSelect={(category) => change(picking, { category })}
           onClose={() => setPicking(null)}
