@@ -1,10 +1,12 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLedger } from '@/data/transactions';
 import { ME, computeNetBalances, memberName } from '@/domain/split';
 import { formatRupees } from '@/domain/money';
+import { shareInvite } from '@/files/invite';
+import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
 import { goBack } from '@/ui/nav';
 
@@ -14,6 +16,8 @@ export default function SplitScreen() {
 
   const [friendName, setFriendName] = useState('');
   const [friendError, setFriendError] = useState<string | null>(null);
+
+  const [inviteNote, setInviteNote] = useState<string | null>(null);
 
   const [creating, setCreating] = useState(false);
   const [groupName, setGroupName] = useState('');
@@ -28,6 +32,13 @@ export default function SplitScreen() {
     }
     setFriendName('');
     setFriendError(null);
+  }
+
+  function invite() {
+    setInviteNote(null);
+    shareInvite()
+      .then(setInviteNote)
+      .catch(() => setInviteNote('Could not open the share sheet. Try again.'));
   }
 
   function togglePick(id: string) {
@@ -46,7 +57,7 @@ export default function SplitScreen() {
   }
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" onPress={() => goBack()}>
           <BackLabel />
@@ -83,6 +94,10 @@ export default function SplitScreen() {
           </Pressable>
         </View>
         {friendError ? <Text style={styles.error}>{friendError}</Text> : null}
+        <Pressable accessibilityRole="button" onPress={invite} style={styles.invite}>
+          <Text style={styles.link}>Invite friends to FinStreak</Text>
+        </Pressable>
+        {inviteNote ? <Text style={styles.meta}>{inviteNote}</Text> : null}
       </View>
 
       <View style={styles.sectionRow}>
@@ -165,20 +180,21 @@ export default function SplitScreen() {
           })}
         </View>
       )}
-    </ScrollView>
+    </ScreenScroll>
   );
 }
 
 const useStyles = makeStyles(() =>
   StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-    content: { padding: 16, paddingTop: 56, paddingBottom: 32 },
+    content: { padding: 16, paddingTop: 8, paddingBottom: 32 },
     header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
     title: { fontSize: 18, fontWeight: '700', color: colors.textDark },
     link: { fontSize: 15, fontWeight: '700', color: colors.primary },
     section: { fontSize: 12, fontWeight: '700', color: colors.textGray, marginTop: 20, marginBottom: 8 },
     sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 8 },
     card: { backgroundColor: colors.surface, borderRadius: 16, padding: 16 },
+    invite: { minHeight: 44, justifyContent: 'center', marginTop: 8 },
     addRow: { flexDirection: 'row', gap: 8, marginTop: 12, alignItems: 'center' },
     smallButton: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14 },
     smallButtonText: { color: colors.white, fontSize: 13, fontWeight: '700' },
