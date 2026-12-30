@@ -8,6 +8,7 @@ import { reportDate } from '@/domain/reportHtml';
 import { billsFrom, groupDetailsLabel, sharesByAmount, sharesByPercent, type SplitBill } from '@/domain/splitBills';
 import { ME, computeNetBalances, memberName, suggestSettlements } from '@/domain/split';
 import { confirmAction } from '@/ui/confirm';
+import { ShareGroup } from '@/ui/ShareGroup';
 import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
@@ -317,6 +318,7 @@ export default function GroupDetailScreen() {
       >
         <Text style={styles.removeText}>Delete group</Text>
       </Pressable>
+      <ShareGroup groupId={id} />
     </ScreenScroll>
   );
 }

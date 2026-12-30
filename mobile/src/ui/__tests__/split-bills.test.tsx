@@ -6,6 +6,9 @@ import { ME } from '@/domain/split';
 import { friendToRow, groupToRow, liveRows } from '@/sync/entities';
 import { createMemoryStore, type LocalStore } from '@/sync/store';
 import { renderScreen } from '@/testing/render';
+jest.mock('@/auth/session', () => ({
+  useSession: () => ({ uid: 'u1', displayName: 'Asha', getIdToken: async () => null }),
+}));
 
 jest.setTimeout(30000);
 

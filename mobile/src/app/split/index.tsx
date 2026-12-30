@@ -9,6 +9,7 @@ import { formatIsoDate } from '@/domain/dates';
 import { friendBalances, groupDetailsLabel } from '@/domain/splitBills';
 import { formatRupees } from '@/domain/money';
 import { shareInvite } from '@/files/invite';
+import { SharedGroups } from '@/ui/SharedGroups';
 import { DateField } from '@/ui/DateField';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 import { colors, makeStyles } from '@/ui/theme';
@@ -257,6 +258,7 @@ export default function SplitScreen() {
           })}
         </View>
       )}
+        <SharedGroups />
     </ScreenScroll>
   );
 }
