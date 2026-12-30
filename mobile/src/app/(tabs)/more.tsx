@@ -44,6 +44,7 @@ const MORE_TOOLS: { label: string; about?: string; route: string }[] = [
   { label: 'Tags', about: 'Manage who your transactions are for', route: '/tags' },
   { label: 'Budgets', route: '/budgets' },
   { label: 'Backup & Restore', about: 'Backup your data and restore anytime', route: '/backup' },
+  { label: 'Financial lessons', about: 'Six short lessons, each with a quiz', route: '/lessons' },
   { label: 'Help & Support', route: '/help' },
   { label: 'About FinStreak', about: 'App info, terms & policies', route: '/about' },
 ];

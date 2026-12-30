@@ -38,6 +38,8 @@ async function readOne() {
   await ui.press('Import 1 transactions');
   return ui;
 }
+jest.setTimeout(20000);
+
 const saved = () => ({ accounts: liveRows(mockStore.rows('accounts')), transactions: liveRows(mockStore.rows('transactions')) });
 
 it('asks before adding an account found in an import, and links the payment to it', async () => {

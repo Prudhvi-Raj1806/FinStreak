@@ -15,6 +15,7 @@ import { budgetsForMonth } from '@/domain/budgets';
 import { BudgetsPreview } from '@/ui/BudgetsPreview';
 import { NotificationsSheet } from '@/ui/NotificationsSheet';
 import { ScoreExplainerSheet } from '@/ui/ScoreExplainerSheet';
+import { useLessonResults } from '@/data/lessonStore';
 import { accountsState, type AccountType } from '@/domain/accounts';
 import { computeFinScore } from '@/domain/finscore';
 import { formatDay, monthConsistency } from '@/domain/streak';
@@ -474,6 +475,7 @@ export function PhoneHome() {
     [ledger.budgets, ledger.spend, now],
   );
 
+  const lessons = useLessonResults();
   const finScore = useMemo(
     () =>
       computeFinScore({
@@ -485,8 +487,9 @@ export function PhoneHome() {
         contributions: ledger.contributions,
         loans: ledger.loans,
         streak,
+        learning: Object.values(lessons),
       }).score,
-    [now, ledger, streak],
+    [now, ledger, streak, lessons],
   );
   const topPercent = Math.min(Math.max(100 - finScore, 1), 99);
 
