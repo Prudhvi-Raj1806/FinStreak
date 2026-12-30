@@ -10,12 +10,13 @@ import { goBack } from '@/ui/nav';
 import { ChallengeCards } from '@/ui/ChallengeCards';
 import { ScreenScroll } from '@/ui/ScreenScroll';
 
-type RuleKind = 'round_up' | 'pay_day';
+type RuleKind = 'round_up' | 'pay_day' | 'weekly' | 'salary_percent';
 
 function ruleSummary(r: StoredSavingsRule): string {
-  return r.type === 'round_up'
-    ? `Round each expense up to ${formatRupees(r.amountPaise)}`
-    : `${formatRupees(r.amountPaise)} on day ${r.dayOfMonth ?? 1} of each month`;
+  if (r.type === 'round_up') return `Round each expense up to ${formatRupees(r.amountPaise)}`;
+  if (r.type === 'weekly') return `${formatRupees(r.amountPaise)} each week`;
+  if (r.type === 'salary_percent') return `${r.percent ?? 0}% of each salary credit`;
+  return `${formatRupees(r.amountPaise)} on day ${r.dayOfMonth ?? 1} of each month`;
 }
 
 export default function SavingsScreen() {
@@ -43,14 +44,24 @@ export default function SavingsScreen() {
   const [kind, setKind] = useState<RuleKind>('round_up');
   const [amount, setAmount] = useState('');
   const [day, setDay] = useState('1');
+  const [percent, setPercent] = useState('10');
   const [goalId, setGoalId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function saveRule() {
     if (name.trim() === '') return setError('Give the rule a name.');
-    const amountPaise = parseRupeesToPaise(amount);
-    if (amountPaise === null) {
-      return setError(kind === 'round_up' ? 'Enter the round-up step, such as 10.' : 'Enter the amount to save each month.');
+    let amountPaise = 0;
+    let percentShare: number | undefined;
+    if (kind === 'salary_percent') {
+      const p = Number(percent);
+      if (!Number.isInteger(p) || p < 1 || p > 100) return setError('Enter a share between 1 and 100.');
+      percentShare = p;
+    } else {
+      const parsed = parseRupeesToPaise(amount);
+      if (parsed === null || parsed <= 0) {
+        return setError(kind === 'round_up' ? 'Enter the round-up step, such as 10.' : 'Enter the amount to save.');
+      }
+      amountPaise = parsed;
     }
     let dayOfMonth: number | undefined;
     if (kind === 'pay_day') {
@@ -58,7 +69,7 @@ export default function SavingsScreen() {
       if (!Number.isInteger(d) || d < 1 || d > 28) return setError('Pick a day between 1 and 28.');
       dayOfMonth = d;
     }
-    addSavingsRule({ name: name.trim(), type: kind, amountPaise, dayOfMonth, goalId });
+    addSavingsRule({ name: name.trim(), type: kind, amountPaise, dayOfMonth, percent: percentShare, goalId });
     setName('');
     setAmount('');
     setDay('1');
@@ -132,6 +143,8 @@ export default function SavingsScreen() {
               [
                 { id: 'round_up', label: 'Round up expenses' },
                 { id: 'pay_day', label: 'Monthly sweep' },
+                { id: 'weekly', label: 'Weekly amount' },
+                { id: 'salary_percent', label: 'Share of salary' },
               ] as const
             ).map((k) => {
               const active = k.id === kind;
@@ -148,19 +161,39 @@ export default function SavingsScreen() {
               );
             })}
           </View>
-          <Text style={styles.fieldLabel}>{kind === 'round_up' ? 'Round each expense up to (₹)' : 'Amount each month (₹)'}</Text>
-          <TextInput
-            value={amount}
-            onChangeText={(v) => {
-              setAmount(v);
-              setError(null);
-            }}
-            keyboardType="decimal-pad"
-            placeholder={kind === 'round_up' ? '10' : '5,000'}
-            placeholderTextColor={colors.textLight}
-            style={styles.input}
-            accessibilityLabel="Amount in rupees"
-          />
+          {kind !== 'salary_percent' ? (
+            <>
+            <Text style={styles.fieldLabel}>{kind === 'round_up' ? 'Round each expense up to (₹)' : kind === 'weekly' ? 'Amount each week (₹)' : 'Amount each month (₹)'}</Text>
+            <TextInput
+              value={amount}
+              onChangeText={(v) => {
+                setAmount(v);
+                setError(null);
+              }}
+              keyboardType="decimal-pad"
+              placeholder={kind === 'round_up' ? '10' : '5,000'}
+              placeholderTextColor={colors.textLight}
+              style={styles.input}
+              accessibilityLabel="Amount in rupees"
+            />
+            </>
+          ) : (
+            <>
+              <Text style={styles.fieldLabel}>Share of each salary credit (%)</Text>
+              <TextInput
+                value={percent}
+                onChangeText={(v) => {
+                  setPercent(v);
+                  setError(null);
+                }}
+                keyboardType="number-pad"
+                placeholder="10"
+                placeholderTextColor={colors.textLight}
+                style={styles.input}
+                accessibilityLabel="Share of salary in percent"
+              />
+            </>
+          )}
           {kind === 'pay_day' ? (
             <>
               <Text style={styles.fieldLabel}>Day of the month (1 to 28)</Text>

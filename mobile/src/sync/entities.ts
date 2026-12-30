@@ -340,6 +340,7 @@ export function savingsRuleToRow(r: StoredSavingsRule): ServerRow {
     type: r.type,
     amount_paise: r.amountPaise,
     day_of_month: r.dayOfMonth ?? null,
+    percent: r.percent ?? null,
     goal_id: r.goalId ?? null,
     active: r.active,
     // Sent every time so an edit (such as pausing) never moves the start date.
@@ -355,6 +356,7 @@ export function savingsRuleFromRow(r: ServerRow): StoredSavingsRule {
     type: r.type as SavingsRuleType,
     amountPaise: Number(r.amount_paise),
     dayOfMonth: r.day_of_month === null || r.day_of_month === undefined ? undefined : Number(r.day_of_month),
+    percent: r.percent === null || r.percent === undefined ? undefined : Number(r.percent),
     goalId: r.goal_id === null || r.goal_id === undefined ? null : String(r.goal_id),
     active: Boolean(r.active),
     createdAt: new Date(String(r.created_at ?? r.updated_at)),

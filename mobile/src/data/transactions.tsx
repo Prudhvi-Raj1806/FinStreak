@@ -11,7 +11,7 @@ import type { Contribution, Goal } from '@/domain/goals';
 import { advanceSipDate, type StoredHolding, type StoredSip } from '@/domain/investments';
 import { addCustomCategory, type CategoryType, type CustomCategory } from '@/domain/categories';
 import { addCustomTag, type TransactionTag } from '@/domain/tags';
-import { cashEntriesFrom, pendingSweeps, type StoredSavingsRule, type SweepRecord } from '@/domain/savings';
+import { cashEntriesFrom, pendingSweeps, type SavingsRuleType, type StoredSavingsRule, type SweepRecord } from '@/domain/savings';
 import { addFriend, type SplitExpense, type SplitFriend, type SplitGroup, type SplitSettlement } from '@/domain/split';
 import { reconcileLoan, type Loan } from '@/domain/loans';
 import { useSyncApi } from '@/sync/SyncProvider';
@@ -158,7 +158,7 @@ export interface Ledger {
   removeCustomTag: (id: string) => void;
   savingsRules: StoredSavingsRule[];
   sweeps: SweepRecord[];
-  addSavingsRule: (draft: { name: string; type: 'round_up' | 'pay_day'; amountPaise: number; dayOfMonth?: number; goalId?: string | null }) => void;
+  addSavingsRule: (draft: { name: string; type: SavingsRuleType; amountPaise: number; dayOfMonth?: number; percent?: number; goalId?: string | null }) => void;
   toggleSavingsRule: (id: string) => void;
   removeSavingsRule: (id: string) => void;
   /** Records any savings the rules have earned since last time. Returns the amount saved now. */
@@ -652,7 +652,7 @@ export function TransactionsProvider({ uid, children }: { uid: string; children:
   );
 
   const addSavingsRule = useCallback(
-    (draft: { name: string; type: 'round_up' | 'pay_day'; amountPaise: number; dayOfMonth?: number; goalId?: string | null }) => {
+    (draft: { name: string; type: SavingsRuleType; amountPaise: number; dayOfMonth?: number; percent?: number; goalId?: string | null }) => {
       const rule: StoredSavingsRule = {
         ...draft,
         id: newUuid(),

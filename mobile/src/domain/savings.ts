@@ -1,12 +1,14 @@
-import { startOfDay } from './dates';
+import { addDays, startOfDay } from './dates';
 
-export type SavingsRuleType = 'round_up' | 'pay_day';
+export type SavingsRuleType = 'round_up' | 'pay_day' | 'weekly' | 'salary_percent';
 
 export interface SavingsRule {
   id: string;
   type: SavingsRuleType;
   amountPaise: number;
   dayOfMonth?: number;
+  /** For the salary kind: the share of each income entry to save, from 1 to 100. */
+  percent?: number;
   goalId?: string | null;
   active: boolean;
   createdAt: Date;
@@ -62,6 +64,26 @@ export function pendingSweeps(
         const amount = roundUpAmount(e.amountPaise, rule.amountPaise);
         if (amount === 0) continue;
         out.push({ key, ruleId: rule.id, amountPaise: amount, goalId: rule.goalId ?? null, date: e.date });
+      }
+    } else if (rule.type === 'salary_percent') {
+      const share = rule.percent ?? 0;
+      if (share <= 0) continue;
+      for (const e of entries) {
+        if (!e.isIncome) continue;
+        const day = startOfDay(e.date);
+        if (day < start || day > today) continue;
+        const key = `sp_${rule.id}_${e.id}`;
+        if (appliedKeys.has(key)) continue;
+        const amount = Math.round((e.amountPaise * share) / 100);
+        if (amount <= 0) continue;
+        out.push({ key, ruleId: rule.id, amountPaise: amount, goalId: rule.goalId ?? null, date: e.date });
+      }
+    } else if (rule.type === 'weekly') {
+      if (rule.amountPaise <= 0) continue;
+      for (let week = start; week <= today; week = addDays(week, 7)) {
+        const key = `wk_${rule.id}_${week.getFullYear()}-${week.getMonth() + 1}-${week.getDate()}`;
+        if (appliedKeys.has(key)) continue;
+        out.push({ key, ruleId: rule.id, amountPaise: rule.amountPaise, goalId: rule.goalId ?? null, date: week });
       }
     } else {
       const day = rule.dayOfMonth ?? 1;

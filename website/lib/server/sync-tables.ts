@@ -66,7 +66,7 @@ export const SYNC_TABLES: Readonly<Record<string, SyncTable>> = {
   },
   savings_rules: {
     pk: "id",
-    columns: ["id", "name", "type", "amount_paise", "day_of_month", "goal_id", "active", ...timestamps],
+    columns: ["id", "name", "type", "amount_paise", "day_of_month", "percent", "goal_id", "active", ...timestamps],
   },
   savings_sweeps: {
     pk: "key",
