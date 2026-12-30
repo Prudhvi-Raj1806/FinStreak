@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { TransactionsProvider } from '@/data/transactions';
@@ -14,6 +14,7 @@ import { ThemeProvider } from '@/ui/ThemeProvider';
 import { PinLockProvider } from '@/auth/PinLock';
 import { OnboardingGate } from '@/onboarding/OnboardingGate';
 import { NotificationTaps } from '@/reminders/NotificationTaps';
+import { purgeWebDocuments } from '@/data/documents';
 import { useFonts } from 'expo-font';
 import { FONT_FILES } from '@/ui/fonts';
 
@@ -39,6 +40,10 @@ function AppFrame({ children }: { children: React.ReactNode }) {
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(FONT_FILES);
+  useEffect(() => {
+    // Documents are never kept on the web; remove any left by an earlier build.
+    void purgeWebDocuments().catch(() => undefined);
+  }, []);
   if (!fontsLoaded) {
     // Hold the first frame until Open Sans is ready, so no text flashes in another face.
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;

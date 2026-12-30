@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearDocumentFiles, keepDocument, removeDocument } from '@/files/documents';
 import { cleanDocumentName, parseDocuments, sortDocuments, type DocumentKind, type StoredDocument } from '@/domain/documents';
@@ -47,7 +48,8 @@ export function useDocuments(uid: string | null): {
   const list = useSyncExternalStore(subscribe, () => lists.get(key), () => undefined);
 
   useEffect(() => {
-    if (lists.has(key)) return;
+    // Nothing is kept on the web, so there is nothing to read there.
+    if (Platform.OS === 'web' || lists.has(key)) return;
     AsyncStorage.getItem(key)
       .catch(() => null)
       .then((raw) => {
@@ -90,6 +92,17 @@ export function useDocuments(uid: string | null): {
   );
 
   return { documents: list ? sortDocuments(list) : [], loaded: list !== undefined, add, remove };
+}
+
+/**
+ * Removes every saved document list on the web, for every user, including any
+ * left by an earlier build. Run at startup, since the browser keeps its storage.
+ */
+export async function purgeWebDocuments(): Promise<void> {
+  if (Platform.OS !== 'web') return;
+  const keys = await AsyncStorage.getAllKeys();
+  const ours = keys.filter((k) => k.startsWith('finstreak:documents:'));
+  if (ours.length > 0) await AsyncStorage.multiRemove(ours);
 }
 
 /** Forgets every document for this user and deletes the files from this phone. */

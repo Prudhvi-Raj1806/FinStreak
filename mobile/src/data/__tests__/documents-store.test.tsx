@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearDocumentFiles, keepDocument, removeDocument } from '@/files/documents';
 import type { StoredDocument } from '@/domain/documents';
 import { renderScreen } from '@/testing/render';
-import { clearDocuments, useDocuments } from '../documents';
+import { clearDocuments, purgeWebDocuments, useDocuments } from '../documents';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -91,4 +91,21 @@ it('clears this user\'s documents and their files', async () => {
   expect(clearDocumentFiles).toHaveBeenCalledWith('docs-d');
   expect(latest?.documents).toEqual([]);
   expect(await AsyncStorage.getItem('finstreak:documents:docs-d')).toBeNull();
+});
+
+it('removes document lists for every user on the web at startup, and nothing else', async () => {
+  const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+  try {
+    await AsyncStorage.setItem('finstreak:documents:old-user', '[]');
+    await AsyncStorage.setItem('finstreak:documents:signed-out', '[]');
+    await AsyncStorage.setItem('finstreak:receipts:old-user', '{}');
+    await purgeWebDocuments();
+    expect(await AsyncStorage.getItem('finstreak:documents:old-user')).toBeNull();
+    expect(await AsyncStorage.getItem('finstreak:documents:signed-out')).toBeNull();
+    expect(await AsyncStorage.getItem('finstreak:receipts:old-user')).toBe('{}');
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+  }
 });
