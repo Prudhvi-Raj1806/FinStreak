@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useSession } from '@/auth/session';
 import { useLessonResults, recordLesson } from '@/data/lessonStore';
 import { LESSONS, type Lesson } from '@/domain/lessons';
 import { FONT } from '@/ui/fonts';
@@ -16,7 +17,9 @@ const RED = '#D32F2F';
 
 export default function LessonsScreen() {
   const insets = useSafeAreaInsets();
-  const results = useLessonResults();
+  const session = useSession();
+  const uid = session.uid ?? null;
+  const results = useLessonResults(uid);
   const [open, setOpen] = useState<Lesson | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
 
@@ -28,7 +31,7 @@ export default function LessonsScreen() {
   function answer(lesson: Lesson, index: number) {
     if (picked !== null) return;
     setPicked(index);
-    recordLesson(lesson.id, index === lesson.answer);
+    recordLesson(uid, lesson.id, index === lesson.answer);
   }
 
   if (open) {

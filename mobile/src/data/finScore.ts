@@ -8,7 +8,7 @@ import { useLessonResults } from './lessonStore';
 export function useFinScore(now: Date): number {
   const ledger = useLedger();
   const { streak } = useStreak();
-  const lessons = useLessonResults();
+  const lessons = useLessonResults(ledger.uid);
   return useMemo(
     () =>
       computeFinScore({

@@ -475,7 +475,7 @@ export function PhoneHome() {
     [ledger.budgets, ledger.spend, now],
   );
 
-  const lessons = useLessonResults();
+  const lessons = useLessonResults(ledger.uid);
   const finScore = useMemo(
     () =>
       computeFinScore({
