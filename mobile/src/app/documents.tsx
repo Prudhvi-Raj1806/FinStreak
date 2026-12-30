@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { forSystemScreen } from '@/auth/away';
@@ -25,6 +25,25 @@ export default function DocumentsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const groups = documentsByKind(documents);
+
+  // The browser keeps its storage after sign-out, so documents are not kept on the web.
+  if (Platform.OS === 'web') {
+    return (
+      <ScreenScroll style={styles.screen} contentContainerStyle={styles.content}>
+        <View style={styles.header}>
+          <Pressable accessibilityRole="button" onPress={() => goBack()}>
+            <BackLabel />
+          </Pressable>
+          <Text style={styles.title}>Documents</Text>
+          <View style={{ width: 56 }} />
+        </View>
+        <Text style={styles.intro}>
+          Documents are kept on the FinStreak phone app only, so they are not stored in this browser. Open the app on
+          your phone to add them.
+        </Text>
+      </ScreenScroll>
+    );
+  }
 
   async function addDocument() {
     if (busy) return;

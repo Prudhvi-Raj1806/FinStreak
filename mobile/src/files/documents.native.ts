@@ -8,12 +8,15 @@ function folderFor(owner: string): Directory {
   return new Directory(Paths.document, 'documents', encodeURIComponent(owner));
 }
 
-/** Copies the picked file into the user's folder, where it stays until removed. */
+/**
+ * Moves the picked file into the user's folder, where it stays until removed. A
+ * move, not a copy, so the picker's cache copy does not stay behind on the phone.
+ */
 export async function keepDocument(sourceUri: string, owner: string, name: string): Promise<string> {
   const folder = folderFor(owner);
   if (!folder.exists) folder.create({ intermediates: true });
   const target = new File(folder, name);
-  await new File(sourceUri).copy(target);
+  await new File(sourceUri).move(target);
   return target.uri;
 }
 
