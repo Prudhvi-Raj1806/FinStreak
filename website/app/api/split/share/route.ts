@@ -46,15 +46,27 @@ export async function POST(request: Request) {
     return Response.json({ share: { shareId: existing[0].id, code: existing[0].invite_code, ownerLabel: existing[0].owner_label } });
   }
 
-  // A code clash is rare with eight characters, but it is retried rather than failing the request.
+  // The partial unique index allows one active share per group. A second request that
+  // loses the race gets the share the first one made. A clash on the code itself is retried.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const made = await sql`
-      insert into split_group_shares (user_id, group_id, owner_label, invite_code)
-      values (${uid}, ${groupId}, ${ownerLabel}, ${makeInviteCode()})
-      on conflict (invite_code) do nothing
-      returning id, invite_code`;
+    let made;
+    try {
+      made = await sql`
+        insert into split_group_shares (user_id, group_id, owner_label, invite_code)
+        values (${uid}, ${groupId}, ${ownerLabel}, ${makeInviteCode()})
+        on conflict (group_id) where revoked_at is null do nothing
+        returning id, invite_code`;
+    } catch {
+      continue;
+    }
     if (made[0]) {
       return Response.json({ share: { shareId: made[0].id, code: made[0].invite_code, ownerLabel } });
+    }
+    const winner = await sql`
+      select id, invite_code, owner_label from split_group_shares
+      where group_id = ${groupId} and revoked_at is null limit 1`;
+    if (winner[0]) {
+      return Response.json({ share: { shareId: winner[0].id, code: winner[0].invite_code, ownerLabel: winner[0].owner_label } });
     }
   }
   return Response.json({ error: "Could not make a code. Try again." }, { status: 503 });

@@ -302,6 +302,8 @@ create table split_group_shares (
   revoked_at timestamptz
 );
 create index split_group_shares_user on split_group_shares (user_id);
+-- At most one active share per group, so two requests at once cannot make two codes.
+create unique index split_group_shares_one_active on split_group_shares (group_id) where revoked_at is null;
 
 create table split_group_joins (
   share_id uuid not null references split_group_shares(id) on delete cascade,
