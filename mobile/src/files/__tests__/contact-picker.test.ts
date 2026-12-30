@@ -1,11 +1,11 @@
 import { Platform } from 'react-native';
+import { pickContact } from '../../../modules/contact-picker';
 
 const mockPickContact = jest.fn(async () => ({ name: 'Asha Rao', phone: '+919999900000' }));
 jest.mock('expo-modules-core', () => ({
   requireNativeModule: () => ({ pickContact: mockPickContact }),
 }));
 
-import { pickContact } from '../../../modules/contact-picker';
 
 afterEach(() => {
   Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
