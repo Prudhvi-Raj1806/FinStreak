@@ -55,8 +55,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Reports', icon: 'document-text-outline', route: '/reports' },
       { label: 'Split', icon: 'git-network-outline', route: '/split' },
-      { label: 'Tax Returns', icon: 'receipt-outline' },
-      { label: 'Documents', icon: 'folder-outline' },
+      { label: 'Tax Returns', icon: 'receipt-outline', route: '/tax' },
+      { label: 'Documents', icon: 'folder-outline', route: '/documents' },
       { label: 'Investments', icon: 'trending-up-outline', route: '/investments' },
     ],
   },

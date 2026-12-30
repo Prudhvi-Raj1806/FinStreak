@@ -17,15 +17,15 @@ import { FONT } from '@/ui/fonts';
 const GREEN = '#2E7D32';
 
 type IconName = React.ComponentProps<typeof Ionicons>['name'];
-type Tile = { label: string; about: string; icon: IconName } & ({ route: string } | { soon: true });
+type Tile = { label: string; about: string; icon: IconName; route: string };
 
 const TILES: Tile[] = [
   { label: 'Reports', about: 'Where your money went', icon: 'stats-chart-outline', route: '/reports' },
   { label: 'Split', about: 'Share bills, settle up', icon: 'swap-horizontal', route: '/split' },
   { label: 'Settings', about: 'Security, data & more', icon: 'settings-outline', route: '/settings' },
-  { label: 'Tax Returns', about: 'File & manage', icon: 'document-text-outline', soon: true },
+  { label: 'Tax Returns', about: 'Summary & exports', icon: 'document-text-outline', route: '/tax' },
   { label: 'Money Saving', about: 'Small habits, big savings', icon: 'wallet-outline', route: '/savings' },
-  { label: 'Documents', about: 'Store & organize', icon: 'folder-outline', soon: true },
+  { label: 'Documents', about: 'Store & organize', icon: 'folder-outline', route: '/documents' },
   { label: 'Net Worth', about: 'All your accounts', icon: 'business-outline', route: '/accounts' },
   { label: 'Investments', about: 'Put your savings to work', icon: 'trending-up', route: '/investments' },
   { label: 'Loans', about: 'EMIs & what is left', icon: 'business-outline', route: '/loans' },
@@ -90,11 +90,7 @@ export default function MoreScreen() {
             key={tile.label}
             accessibilityRole="button"
             accessibilityLabel={tile.label}
-            onPress={() =>
-              'soon' in tile
-                ? router.push({ pathname: '/coming-soon', params: { title: tile.label } })
-                : router.push(tile.route as never)
-            }
+            onPress={() => router.push(tile.route as never)}
             style={styles.tile}
           >
             <View style={styles.tileIcon}>
