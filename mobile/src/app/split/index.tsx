@@ -1,7 +1,8 @@
 import { BackLabel } from '@/ui/BackLabel';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { pickContact } from '../../../modules/contact-picker';
 import { useLedger } from '@/data/transactions';
 import { GROUP_TYPES, ME, computeNetBalances, memberName, type GroupType } from '@/domain/split';
 import { formatIsoDate } from '@/domain/dates';
@@ -45,6 +46,16 @@ export default function SplitScreen() {
     }
     setFriendName('');
     setFriendError(null);
+  }
+
+  async function fillFromContacts() {
+    setFriendError(null);
+    try {
+      const contact = await pickContact();
+      if (contact?.name) setFriendName(contact.name);
+    } catch {
+      setFriendError('Could not open your contacts. Type the name instead.');
+    }
   }
 
   function invite() {
@@ -125,6 +136,11 @@ export default function SplitScreen() {
             <Text style={styles.smallButtonText}>Add friend</Text>
           </Pressable>
         </View>
+        {Platform.OS === 'android' ? (
+          <Pressable accessibilityRole="button" onPress={() => void fillFromContacts()} style={styles.invite}>
+            <Text style={styles.link}>Pick a name from contacts</Text>
+          </Pressable>
+        ) : null}
         {friendError ? <Text style={styles.error}>{friendError}</Text> : null}
         <Pressable accessibilityRole="button" onPress={invite} style={styles.invite}>
           <Text style={styles.link}>Invite friends to FinStreak</Text>
