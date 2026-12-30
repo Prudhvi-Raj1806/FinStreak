@@ -170,3 +170,18 @@ create policy owner_only on sync_devices
   using (user_id = current_setting('app.user_id', true))
   with check (user_id = current_setting('app.user_id', true));
 
+-- Shared split: the share and join routes read another user's group, so they need a
+-- read path (a function or a policy) before this is applied. See the shared split routes.
+alter table split_group_shares enable row level security;
+alter table split_group_shares force row level security;
+drop policy if exists owner_only on split_group_shares;
+create policy owner_only on split_group_shares
+  using (user_id = current_setting('app.user_id', true))
+  with check (user_id = current_setting('app.user_id', true));
+
+alter table split_group_joins enable row level security;
+alter table split_group_joins force row level security;
+drop policy if exists owner_only on split_group_joins;
+create policy owner_only on split_group_joins
+  using (user_id = current_setting('app.user_id', true))
+  with check (user_id = current_setting('app.user_id', true));

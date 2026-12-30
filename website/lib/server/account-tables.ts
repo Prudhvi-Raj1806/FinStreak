@@ -26,6 +26,8 @@ export const ACCOUNT_TABLES: readonly string[] = [
   "split_group_members",
   "split_expenses",
   "split_settlements",
+  "split_group_shares",
+  "split_group_joins",
   "streaks",
   "unparsed_messages",
   "sync_devices",
