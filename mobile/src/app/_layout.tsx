@@ -13,6 +13,7 @@ import { colors } from '@/ui/theme';
 import { ThemeProvider } from '@/ui/ThemeProvider';
 import { PinLockProvider } from '@/auth/PinLock';
 import { OnboardingGate } from '@/onboarding/OnboardingGate';
+import { NotificationTaps } from '@/reminders/NotificationTaps';
 import { useFonts } from 'expo-font';
 import { FONT_FILES } from '@/ui/fonts';
 
@@ -74,6 +75,7 @@ function AppGate() {
         <SyncProvider key={`sync-${session.uid ?? 'none'}-${epoch}`}>
           <TransactionsProvider key={`${session.uid ?? 'none'}-${epoch}`} uid={session.uid ?? 'none'}>
             <OnboardingGate uid={session.uid ?? 'none'}>
+              <NotificationTaps />
               <AppFrame>
                 <Stack screenOptions={{ headerShown: false }}>
                   <Stack.Screen name="(tabs)" />
